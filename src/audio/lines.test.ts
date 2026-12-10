@@ -1,0 +1,21 @@
+import { describe, expect, it } from 'vitest';
+import { STORY } from '../content/story.ts';
+import { lineKey, speakable, spokenLines, UI_LINES } from './lines.ts';
+
+describe('spoken line list (what gets recorded)', () => {
+  const keys = new Set(spokenLines().map((l) => lineKey(l.speaker, l.text)));
+  it('covers every story line with its own speaker', () => {
+    for (const t of STORY.triggers) for (const l of t.lines) expect(keys.has(lineKey(l.speaker ?? 'narrator', l.text))).toBe(true);
+  });
+  it('covers the app lines and the question lines', () => {
+    expect(keys.has(lineKey('narrator', UI_LINES.intro))).toBe(true);
+    expect(keys.has(lineKey('narrator', 'How many deck tiles are in 2 rows of 6?'))).toBe(true);
+    expect(keys.has(lineKey('narrator', 'Not quite. Look at the picture again, or try a hint.'))).toBe(true);
+  });
+  it('reads maths symbols as words', () => {
+    expect(speakable('2 × 6 = 12')).toBe('2 times 6 equals 12');
+    expect(speakable('6 + 6 = ?')).toBe('6 plus 6 equals what?');
+    expect(speakable('a 1:2 ratio')).toBe('a 1 to 2 ratio');
+    expect(speakable('Don’t start… again')).toBe("Don't start... again");
+  });
+});

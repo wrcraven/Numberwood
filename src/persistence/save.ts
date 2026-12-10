@@ -16,8 +16,9 @@ import { initialLearning, validateLearningState, type ChallengeContext, type Lea
 /**
  * v1: M0 world edits + checkpoint + settings. v2: adds story. v3: adds learning (readiness, pending question, evidence, tokens).
  * v4: adds the explorer's appearance and sound settings (read aloud, music volume).
+ * v5: the explorer gets a name chosen from a fixed list.
  */
-export const SAVE_SCHEMA_VERSION = 4;
+export const SAVE_SCHEMA_VERSION = 5;
 
 export interface Settings {
   readonly reducedMotion: boolean;
@@ -30,7 +31,7 @@ export interface Settings {
 export const DEFAULT_SOUND = { readAloud: true, music: 0.6 } as const;
 
 export interface Save {
-  readonly schemaVersion: 4;
+  readonly schemaVersion: 5;
   readonly contentVersion: string;
   readonly profileId: string;
   /** milliseconds since epoch from the injected clock */
@@ -95,6 +96,11 @@ export function migrate(raw: Record<string, unknown>, ctx: ValidationContext): R
     const settings = isObj(r.settings) ? { ...r.settings, ...DEFAULT_SOUND } : r.settings;
     r = { ...r, schemaVersion: 4, settings, appearance: DEFAULT_APPEARANCE };
   }
+  if (r.schemaVersion === 4) {
+    // v4 → v5: the explorer gets the default name; the look is kept.
+    const appearance = isObj(r.appearance) ? { name: DEFAULT_APPEARANCE.name, ...r.appearance } : r.appearance;
+    r = { ...r, schemaVersion: 5, appearance };
+  }
   return r.schemaVersion === SAVE_SCHEMA_VERSION ? r : null;
 }
 
@@ -137,7 +143,7 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
   return {
     ok: true,
     save: {
-      schemaVersion: 4,
+      schemaVersion: 5,
       contentVersion: r.contentVersion,
       profileId: r.profileId,
       savedAt: r.savedAt,

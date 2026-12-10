@@ -22,6 +22,7 @@ import { ChallengePanel, renderGradeOptions, type GradeChoice } from './ui/chall
 import { Creator } from './ui/creator.ts';
 import { ExplainerView } from './ui/explainerView.ts';
 import { ReadAloud } from './audio/voice.ts';
+import { UI_LINES } from './audio/lines.ts';
 import { Music } from './audio/music.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -280,6 +281,7 @@ async function boot(): Promise<void> {
   const journal = $('journal');
   const openJournal = () => {
     lastFocus = document.activeElement as HTMLElement | null;
+    $('journal-title').textContent = `${game.appearance.name}'s journal`;
     $('journal-objective').textContent = game.objective();
     const list = $('journal-list');
     list.replaceChildren(...game.story.journal.map((id) => {
@@ -322,6 +324,7 @@ async function boot(): Promise<void> {
     game,
     say,
     speak: (t) => voice.say(t, 'narrator'),
+    speakAll: (ts) => voice.sayAll(ts.map((text) => ({ text }))),
     explainer,
     onClosed: () => {
       voice.stop();
@@ -355,7 +358,7 @@ async function boot(): Promise<void> {
   const showIntro = () => {
     intro.hidden = false;
     $('btn-intro-ok').focus({ preventScroll: true });
-    voice.say('Follow the golden arrow by your feet. It always points to your next goal. Just walk right up to it.', 'narrator');
+    voice.say(UI_LINES.intro, 'narrator');
   };
   $('btn-intro-ok').addEventListener('click', () => {
     intro.hidden = true;
@@ -385,7 +388,7 @@ async function boot(): Promise<void> {
   readAloudBox.addEventListener('change', () => {
     game.setSound({ readAloud: readAloudBox.checked });
     voice.setEnabled(readAloudBox.checked);
-    if (readAloudBox.checked) voice.say('I will read things out loud for you.', 'narrator');
+    if (readAloudBox.checked) voice.say(UI_LINES.readAloudOn, 'narrator');
   });
   musicSlider.addEventListener('input', () => {
     const vol = Number(musicSlider.value) / 100;

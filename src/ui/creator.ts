@@ -3,7 +3,7 @@
  * close-up of the real 3D explorer behind the card. Cosmetic only.
  */
 import {
-  CLOTH, FUR, HATS, HAT_LABEL, MARKINGS, MARKING_LABEL, PACKS, PACK_LABEL, SPECIES, SPECIES_LABEL, surpriseAppearance,
+  CLOTH, FUR, HATS, NAMES, HAT_LABEL, MARKINGS, MARKING_LABEL, PACKS, PACK_LABEL, SPECIES, SPECIES_LABEL, surpriseAppearance,
   type Appearance, type Swatch,
 } from '../domain/avatar/appearance.ts';
 
@@ -21,6 +21,7 @@ type Row = { key: keyof Appearance; label: string; options: readonly { id: strin
 
 const swatches = (list: readonly Swatch[]) => list.map((s) => ({ id: s.id, label: s.label, color: s.color }));
 const ROWS: readonly Row[] = [
+  { key: 'name', label: 'Pick a name', options: NAMES.map((id) => ({ id, label: id })) },
   { key: 'species', label: 'Animal', options: SPECIES.map((id) => ({ id, label: SPECIES_LABEL[id] })) },
   { key: 'fur', label: 'Fur or feathers', options: swatches(FUR) },
   { key: 'cloth', label: 'Scarf', options: swatches(CLOTH) },
@@ -30,8 +31,11 @@ const ROWS: readonly Row[] = [
   { key: 'marking', label: 'Markings', options: MARKINGS.map((id) => ({ id, label: MARKING_LABEL[id] })) },
 ];
 
+const NAME_PAGE = 10;
+
 /** One tab per kind of choice keeps the card short on phones (no scrolling card). */
 const TABS: readonly { id: string; label: string; rows: readonly (keyof Appearance)[] }[] = [
+  { id: 'name', label: 'Name', rows: ['name'] },
   { id: 'animal', label: 'Animal', rows: ['species'] },
   { id: 'fur', label: 'Fur', rows: ['fur'] },
   { id: 'scarf', label: 'Scarf', rows: ['cloth'] },
@@ -44,13 +48,15 @@ export class Creator {
   readonly el = document.getElementById('creator')!;
   private current: Appearance;
   private tab = 'animal';
+  /** names are shown 10 at a time so the card never needs to scroll */
+  private namePage = 0;
   private readonly deps: CreatorDeps;
 
   constructor(deps: CreatorDeps) {
     this.deps = deps;
     this.current = deps.get();
     document.getElementById('btn-creator-surprise')!.addEventListener('click', () => {
-      this.current = surpriseAppearance(Math.floor(this.deps.random() * 2 ** 32));
+      this.current = surpriseAppearance(Math.floor(this.deps.random() * 2 ** 32), this.current.name);
       this.render();
       this.deps.preview(this.current);
     });
@@ -68,6 +74,7 @@ export class Creator {
   show(): void {
     this.current = this.deps.get();
     this.tab = 'animal';
+    this.namePage = Math.floor(NAMES.indexOf(this.current.name) / NAME_PAGE);
     this.render();
     this.el.hidden = false;
     document.body.classList.add('creating');
@@ -104,7 +111,8 @@ export class Creator {
         fs.append(lg);
         const list = document.createElement('div');
         list.className = 'creator-options';
-        for (const o of row.options) {
+        const shown = row.key === 'name' ? row.options.slice(this.namePage * NAME_PAGE, (this.namePage + 1) * NAME_PAGE) : row.options;
+        for (const o of shown) {
           const label = document.createElement('label');
           label.className = o.color !== undefined ? 'swatch-choice' : 'chip-choice';
           const input = document.createElement('input');
@@ -131,6 +139,19 @@ export class Creator {
             label.append(input, face);
           }
           list.append(label);
+        }
+        if (row.key === 'name') {
+          const more = document.createElement('button');
+          more.type = 'button';
+          more.id = 'btn-creator-more-names';
+          more.className = 'chip-more';
+          more.textContent = 'More names';
+          more.addEventListener('click', () => {
+            this.namePage = (this.namePage + 1) % Math.ceil(NAMES.length / NAME_PAGE);
+            this.render();
+            document.getElementById('btn-creator-more-names')?.focus({ preventScroll: true });
+          });
+          list.append(more);
         }
         fs.append(list);
         return fs;

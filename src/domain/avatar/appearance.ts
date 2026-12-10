@@ -1,8 +1,17 @@
 /**
  * The player's explorer: original animal silhouettes and dress-up choices.
  * Pure data; the renderer builds the model from it. Nothing here is personal
- * data (no names, no photos). Every choice is cosmetic: no stats, no prices.
+ * data: the name is picked from a fixed list (no typing, so no real names), and
+ * there are no photos. Every choice is cosmetic: no stats, no prices.
  */
+
+/** Explorer names: a fixed, gender-neutral woodland list. Children choose; they never type. */
+export const NAMES = [
+  'Pip', 'Bramble', 'Juniper', 'Rowan', 'Sage', 'Wren', 'Clover', 'Ember', 'Fern', 'Hazel',
+  'Moss', 'Pebble', 'River', 'Maple', 'Robin', 'Quill', 'Sunny', 'Birch', 'Indigo', 'Poppy',
+  'Tumble', 'Acorn', 'Sparrow', 'Willow', 'Basil', 'Comet', 'Dewdrop', 'Echo', 'Finch', 'Nutmeg',
+] as const;
+export type ExplorerName = (typeof NAMES)[number];
 export const SPECIES = ['cub', 'fox', 'rabbit', 'hedgehog', 'otter', 'owlet'] as const;
 export type Species = (typeof SPECIES)[number];
 
@@ -42,6 +51,7 @@ export const MARKINGS = ['plain', 'freckles', 'socks', 'mask'] as const;
 export type Marking = (typeof MARKINGS)[number];
 
 export interface Appearance {
+  readonly name: ExplorerName;
   readonly species: Species;
   readonly fur: string;
   readonly cloth: string;
@@ -51,7 +61,7 @@ export interface Appearance {
   readonly marking: Marking;
 }
 
-export const DEFAULT_APPEARANCE: Appearance = { species: 'cub', fur: 'honey', cloth: 'teal', hat: 'none', hatColor: 'sun', pack: 'satchel', marking: 'plain' };
+export const DEFAULT_APPEARANCE: Appearance = { name: 'Pip', species: 'cub', fur: 'honey', cloth: 'teal', hat: 'none', hatColor: 'sun', pack: 'satchel', marking: 'plain' };
 
 export const SPECIES_LABEL: Readonly<Record<Species, string>> = {
   cub: 'Bear cub', fox: 'Fox', rabbit: 'Rabbit', hedgehog: 'Hedgehog', otter: 'Otter', owlet: 'Owlet',
@@ -68,19 +78,21 @@ export const swatch = (list: readonly Swatch[], id: string): Swatch => list.find
 export function validateAppearance(raw: unknown): Appearance | null {
   if (typeof raw !== 'object' || raw === null) return null;
   const r = raw as Record<string, unknown>;
+  if (!NAMES.includes(r.name as ExplorerName)) return null;
   if (!SPECIES.includes(r.species as Species) || !has(FUR, r.fur) || !has(CLOTH, r.cloth) || !HATS.includes(r.hat as Hat)) return null;
   if (!has(CLOTH, r.hatColor) || !PACKS.includes(r.pack as Pack) || !MARKINGS.includes(r.marking as Marking)) return null;
-  return { species: r.species as Species, fur: r.fur as string, cloth: r.cloth as string, hat: r.hat as Hat, hatColor: r.hatColor as string, pack: r.pack as Pack, marking: r.marking as Marking };
+  return { name: r.name as ExplorerName, species: r.species as Species, fur: r.fur as string, cloth: r.cloth as string, hat: r.hat as Hat, hatColor: r.hatColor as string, pack: r.pack as Pack, marking: r.marking as Marking };
 }
 
-/** "Surprise me": a deterministic pick from a seed (the caller supplies randomness). */
-export function surpriseAppearance(seed: number): Appearance {
+/** "Surprise me": a deterministic pick from a seed (the caller supplies randomness). Keeps the chosen name. */
+export function surpriseAppearance(seed: number, name: ExplorerName = DEFAULT_APPEARANCE.name): Appearance {
   let s = seed >>> 0 || 1;
   const next = (n: number) => {
     s ^= s << 13; s >>>= 0; s ^= s >>> 17; s ^= s << 5; s >>>= 0;
     return s % n;
   };
   return {
+    name,
     species: SPECIES[next(SPECIES.length)]!, fur: FUR[next(FUR.length)]!.id, cloth: CLOTH[next(CLOTH.length)]!.id,
     hat: HATS[next(HATS.length)]!, hatColor: CLOTH[next(CLOTH.length)]!.id, pack: PACKS[next(PACKS.length)]!, marking: MARKINGS[next(MARKINGS.length)]!,
   };

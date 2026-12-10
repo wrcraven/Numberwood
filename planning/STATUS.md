@@ -1,8 +1,14 @@
 # Current implementation status
 
 **State:** M0 gate met. M1 tasks 1–3 (story beats and journal, readiness and adaptive planning question, exact deck outline and placing the 12 planks) done and tested in a cloud container (desktop Chromium + phone emulation). Not yet tried on a real phone or tablet. Art is procedural PROTOTYPE art.
-**Current milestone:** M1, task 3 of 6 complete, plus a playtest polish round (2026-12-10).
+**Current milestone:** M1, task 3 of 6 complete, plus two playtest polish rounds (2026-12-10).
 **Next task (M1 task 4):** completion transaction. Talking to the inventor with all 12 planks matched checks the four `completion_requires` items (matched components, learning resolution token, energy configuration [4, 8], walkable bank-to-bank connection), consumes the planning token once, grants 40 XP once with a receipt, locks the 12 deck cells, moves the quest to done, writes a journal entry, and sends a resident across the deck on an authored route. Reload and repeat must never double the reward.
+
+## Playtest round 2 (2026-12-10): recorded voices, explorer names, orchestral music
+- **Delivered:** name picker from a fixed list (D34, save v5); recorded-voice playback and the full list of 81 spoken lines with a recording script (D35); new orchestral theme rendered from code with real instrument samples (D36). The single-file preview now inlines audio as data URLs.
+- **Blocked:** the voices themselves are not recorded yet: the Kokoro model downloads from huggingface.co, which this build environment blocks. Until then read-aloud is silent (device voices were removed at the person's request). To finish: allow that host, then `python scripts/voices/record.py` (Python 3.10–3.12 with `kokoro>=0.9.4`) and rerun content validation.
+- **Tests:** `npm run check` pass (13 files, 179 unit tests; new: spoken line list covers every story and question line, maths read as words, v4→v5 name migration, typed name refused). Browser (`npx playwright test`, 3 sizes): 40 passed, 14 skipped by design, 0 failed (the creator test now also picks a name from the second page and checks the journal title).
+- **Checked:** the AAC theme decodes in Chromium at its exact length (no padding), so it loops without a gap. Not listened to by a person yet.
 
 ## Playtest round (2026-12-10): voices, explorer, music, explainer, guide arrow, bump to act
 - **Delivered:** explorer creator after the grade card (D28), per-character read-aloud with a speaker button on questions (D29), new procedural music with a volume slider (D30), animated explainer after two wrong answers (D31), golden guide arrow plus a "How to find your way" card (D32), walking up to the objective acts on its own (D33). Save schema v4.

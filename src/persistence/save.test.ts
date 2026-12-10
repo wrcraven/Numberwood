@@ -51,7 +51,7 @@ describe('save store', () => {
 
   it('refuses a newer schema without touching the stored data', async () => {
     const backend = new MemoryBackend();
-    const newer = JSON.stringify({ ...base(), schemaVersion: 5, writeCount: 1 });
+    const newer = JSON.stringify({ ...base(), schemaVersion: 6, writeCount: 1 });
     backend.slot = { current: newer, previous: null };
     const r = await new SaveStore(backend, ctx).open();
     expect(r).toMatchObject({ kind: 'blocked', reason: 'unsupported_newer_version' });
@@ -83,7 +83,7 @@ describe('save store', () => {
 });
 
 describe('save validation', () => {
-  const text = (over: Record<string, unknown>) => JSON.stringify({ ...base(), schemaVersion: 4, writeCount: 1, ...over });
+  const text = (over: Record<string, unknown>) => JSON.stringify({ ...base(), schemaVersion: 5, writeCount: 1, ...over });
   it.each([
     ['tampered edit into protected land', { edits: [{ cell: [17, 1, 15], material: 'timber', rotation: 0 }] }, 'invalid_content'],
     ['quest-only material', { edits: [{ cell: [5, 2, 5], material: 'timber_deck', rotation: 0 }] }, 'invalid_content'],
@@ -118,11 +118,11 @@ describe('save migration', () => {
     edits: [{ cell: [5, 2, 5], material: 'timber', rotation: 0 }, { cell: [5, 3, 5], material: 'moss', rotation: 0 }],
     checkpoint: [6.5, 2, 6.5], heading: 1, settings: { reducedMotion: true }, schemaVersion: 1,
   });
-  it('upgrades a v1 save to v4: keeps every block and setting, starts the chapter fresh', () => {
+  it('upgrades a v1 save to v5: keeps every block and setting, starts the chapter fresh', () => {
     const r = parseSave(m0, ctx);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.save.schemaVersion).toBe(4);
+    expect(r.save.schemaVersion).toBe(5);
     expect(r.save.appearance).toEqual(DEFAULT_APPEARANCE);
     expect(r.save.settings).toEqual({ reducedMotion: true, readAloud: true, music: 0.6 });
     expect(r.save.learning).toEqual(initialLearning('unsure'));
@@ -144,7 +144,16 @@ describe('save migration', () => {
     expect(r.ok && r.save.appearance).toEqual(DEFAULT_APPEARANCE);
     expect(r.ok && r.save.settings.readAloud).toBe(true);
   });
-  it('a store holding a v1 save loads it and the next write is v4 without a false conflict', async () => {
+  it('a v4 save keeps its look and gains the default name', () => {
+    const { name: _n, ...look } = base().appearance;
+    const r = parseSave(JSON.stringify({ ...base(), appearance: look, schemaVersion: 4, writeCount: 1 }), ctx);
+    expect(r.ok && r.save.appearance).toEqual({ ...look, name: 'Pip' });
+  });
+  it('refuses a typed name that is not on the list', () => {
+    const r = parseSave(JSON.stringify({ ...base(), appearance: { ...base().appearance, name: 'Alex Smith' }, schemaVersion: 5, writeCount: 1 }), ctx);
+    expect(r).toMatchObject({ ok: false, reason: 'invalid_content' });
+  });
+  it('a store holding a v1 save loads it and the next write is v5 without a false conflict', async () => {
     const backend = new MemoryBackend();
     backend.slot = { current: m0, previous: null };
     const store = new SaveStore(backend, ctx);
@@ -153,7 +162,7 @@ describe('save migration', () => {
     if (opened.kind !== 'loaded') return;
     const { writeCount: _w, schemaVersion: _s, ...rest } = opened.save;
     expect((await store.write(rest)).ok).toBe(true);
-    expect(JSON.parse(backend.slot.current!).schemaVersion).toBe(4);
+    expect(JSON.parse(backend.slot.current!).schemaVersion).toBe(5);
     expect(backend.slot.previous).toBe(m0); // the original v1 text is kept as the backup
   });
 });

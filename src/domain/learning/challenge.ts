@@ -169,13 +169,19 @@ export interface Feedback {
   readonly offerReveal: boolean;
 }
 
-const FORMAT_TEXT: Readonly<Record<string, string>> = {
+export const FORMAT_TEXT: Readonly<Record<string, string>> = {
   empty: 'Type a number in each box first.',
   invalid_format: 'Use digits, like 12.',
   too_long: 'That number is too long. Try a shorter one.',
   zero_denominator: 'A fraction cannot have 0 on the bottom.',
   wrong_count: 'Fill in every box.',
 };
+
+export const TRY_AGAIN_TEXT = {
+  offerReveal: 'Not quite yet. You can look at a hint, or I can show you how it works.',
+  plain: 'Not quite. Look at the picture again, or try a hint.',
+} as const;
+export const correctText = (worked: string): string => `Yes! ${worked}`;
 
 export function canReveal(p: Pending, v: VariantInstance): boolean {
   return !p.solved && (p.attempts >= 2 || p.hintsShown >= v.hints.length);
@@ -212,12 +218,12 @@ export function submitAnswer(ls: LearningState, ctx: ChallengeContext, inputs: r
   const attempts = [...ls.attempts, record].slice(-MAX_ATTEMPT_RECORDS);
   const offerReveal = !correct && canReveal(next, v);
   const text = correct
-    ? `Yes! ${v.worked}`
+    ? correctText(v.worked)
     : mis
       ? mis.feedback
       : offerReveal
-        ? 'Not quite yet. You can look at a hint, or I can show you how it works.'
-        : 'Not quite. Look at the picture again, or try a hint.';
+        ? TRY_AGAIN_TEXT.offerReveal
+        : TRY_AGAIN_TEXT.plain;
   return { kind: 'evaluated', state: { ...ls, attempts, pending: next }, evaluation, feedback: { tone: correct ? 'correct' : 'try_again', text, misconception: mis?.tag ?? null, offerReveal } };
 }
 

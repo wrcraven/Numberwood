@@ -10,6 +10,12 @@ test.describe('Playtest round: explorer, guide arrow, bump to act, explainer, so
     await page.locator('#welcome-options input[value="2"]').check();
     await page.locator('#btn-welcome-go').click();
     await expect(page.locator('#creator')).toBeVisible();
+    // names come from a fixed list (no typing); a later page is reached with "More names"
+    await page.locator('#creator-tabs [data-tab="name"]').click();
+    await expect(page.locator('#creator input[type="text"]')).toHaveCount(0);
+    await expect(page.locator('#creator input[name="creator-name"]')).toHaveCount(10);
+    await page.locator('#btn-creator-more-names').click();
+    await page.locator('#creator input[name="creator-name"][value="Maple"]').check();
     const tabFor = { species: 'animal', fur: 'fur', cloth: 'scarf', hat: 'hat', hatColor: 'hat', pack: 'carry', marking: 'marks' } as const;
     for (const [name, value] of [['species', 'fox'], ['fur', 'snow'], ['cloth', 'plum'], ['hat', 'knit_beanie'], ['hatColor', 'sun'], ['pack', 'lantern'], ['marking', 'freckles']] as const) {
       await page.locator(`#creator-tabs [data-tab="${tabFor[name]}"]`).click();
@@ -24,7 +30,7 @@ test.describe('Playtest round: explorer, guide arrow, bump to act, explainer, so
     await page.locator('#btn-intro-ok').click();
 
     let s = await snap(page);
-    expect(s.appearance).toEqual({ species: 'fox', fur: 'snow', cloth: 'plum', hat: 'knit_beanie', hatColor: 'sun', pack: 'lantern', marking: 'freckles' });
+    expect(s.appearance).toEqual({ name: 'Maple', species: 'fox', fur: 'snow', cloth: 'plum', hat: 'knit_beanie', hatColor: 'sun', pack: 'lantern', marking: 'freckles' });
     // the guide arrow shows and points at the inventor's workshop
     await page.waitForTimeout(300);
     s = await snap(page);
@@ -39,7 +45,9 @@ test.describe('Playtest round: explorer, guide arrow, bump to act, explainer, so
     await page.waitForFunction(() => (window as unknown as { __nw?: { ready: boolean } }).__nw?.ready === true);
     await expect(page.locator('#welcome')).toBeHidden();
     await expect(page.locator('#creator')).toBeHidden();
-    expect((await snap(page)).appearance.species).toBe('fox');
+    expect((await snap(page)).appearance).toMatchObject({ species: 'fox', name: 'Maple' });
+    await page.locator('#btn-journal').click();
+    await expect(page.locator('#journal-title')).toHaveText("Maple's journal");
     expect(errors).toEqual([]);
   });
 
