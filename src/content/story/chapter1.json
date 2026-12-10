@@ -1,0 +1,145 @@
+{
+  "schema_version": 1,
+  "chapter": "ch1_crossing",
+  "status": "proposed story data (role labels only, not approved canon)",
+  "npcs": [
+    {
+      "id": "npc_inventor",
+      "role_label": "Inventor",
+      "species": "beaver",
+      "position": [20.1, 2, 7.6],
+      "facing": -1.5708,
+      "talk_radius": 2.2,
+      "fallback_lines": [
+        "Mind the plank-launcher. It is not finished. It may never be finished."
+      ]
+    },
+    {
+      "id": "npc_field_mouse",
+      "role_label": "Field mouse",
+      "species": "field_mouse",
+      "position": [14.6, 2, 11.3],
+      "facing": 0.6,
+      "talk_radius": 2.0,
+      "fallback_lines": [
+        "Page forty-one. Or is it fourteen? My notebook is organized by feelings."
+      ]
+    }
+  ],
+  "inspectables": [
+    { "id": "poi_crossing", "position": [17.9, 2, 11.5], "radius": 2.6, "action_label": "Look at the crossing" },
+    { "id": "poi_plot", "position": [6.9, 2, 5.9], "radius": 4.5, "action_label": "Read the plot sign" }
+  ],
+  "journal_entries": [
+    { "id": "j_gap", "kind": "observation", "text": "The crossing is missing two rows of six deck planks. The water underneath is too deep to wade." },
+    { "id": "j_thrum_heard", "kind": "report", "text": "The field mouse heard a faint, repeating thrum from downstream." },
+    { "id": "j_thrum_frog", "kind": "theory", "text": "The field mouse thinks it might be a very large frog. Nobody has seen the frog." },
+    { "id": "j_flood", "kind": "report", "text": "The inventor says the deck washed away in the spring flood." }
+  ],
+  "flags": ["met_inventor", "gap_inspected", "heard_thrum", "plan_requested"],
+  "quests": [
+    {
+      "id": "q_bridge_01",
+      "version": 1,
+      "location": "woodland_hub",
+      "why_the_child_cares": "Everyone is getting ready for the gathering, and nobody can reach the meadow across the stream until the crossing is fixed.",
+      "stages": [
+        { "id": "meet", "objective": "Someone at the hollow-tree workshop is calling for help. Go and say hello." },
+        { "id": "inspect", "objective": "Look closely at the broken crossing by the stream." },
+        { "id": "report", "objective": "Tell the inventor what is missing from the crossing." },
+        { "id": "plan", "objective": "Plan the repair with the inventor." }
+      ],
+      "initial_stage": "meet",
+      "reward_receipt_id": "rcpt_q_bridge_01_v1"
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_inventor_meet_after_inspect",
+      "target": "npc_inventor",
+      "when": { "quest": "q_bridge_01", "stage_in": ["meet", "inspect"], "flags_all": ["gap_inspected"] },
+      "lines": [
+        { "speaker": "npc_inventor", "text": "Oh! A new neighbor, and you have already looked at my crossing." },
+        { "speaker": "npc_inventor", "text": "Two rows of six planks, gone in the spring flood. I like to say it saves on maintenance." },
+        { "speaker": "npc_inventor", "text": "My plank-launcher would fling them across, but it keeps flinging them into the stream. Let's plan it properly instead." }
+      ],
+      "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "plan" }, "add_flags": ["met_inventor", "plan_requested"], "add_journal": ["j_flood"] }
+    },
+    {
+      "id": "t_inventor_meet",
+      "target": "npc_inventor",
+      "when": { "quest": "q_bridge_01", "stage_in": ["meet"] },
+      "lines": [
+        { "speaker": "npc_inventor", "text": "Oh! A new neighbor. Perfect timing, I need a fresh pair of eyes." },
+        { "speaker": "npc_inventor", "text": "The crossing lost its deck in the spring flood. I like to say it saves on maintenance." },
+        { "speaker": "npc_inventor", "text": "Could you look at the gap and tell me what is missing? I would look myself, but I am busy building a plank-launcher." }
+      ],
+      "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "inspect" }, "add_flags": ["met_inventor"], "add_journal": ["j_flood"] }
+    },
+    {
+      "id": "t_inventor_waiting",
+      "target": "npc_inventor",
+      "when": { "quest": "q_bridge_01", "stage_in": ["inspect"] },
+      "lines": [
+        { "speaker": "npc_inventor", "text": "The crossing is just up the path, by the stream. Count what is missing while I keep launching. Carefully!" }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_inventor_report",
+      "target": "npc_inventor",
+      "when": { "quest": "q_bridge_01", "stage_in": ["report"] },
+      "lines": [
+        { "speaker": "npc_inventor", "text": "Two rows of six? Hmm. My launcher would have thrown all of them into the stream." },
+        { "speaker": "npc_inventor", "text": "Let's do this the slow way, with a plan. Slow is a kind of fast if you only do it once." }
+      ],
+      "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "plan" }, "add_flags": ["plan_requested"] }
+    },
+    {
+      "id": "t_inventor_plan",
+      "target": "npc_inventor",
+      "when": { "quest": "q_bridge_01", "stage_in": ["plan"] },
+      "lines": [
+        { "speaker": "npc_inventor", "text": "I have drawn the outline of the new deck right over the gap. Go and have a look while I sharpen a pencil. Or three." }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_crossing_first",
+      "target": "poi_crossing",
+      "when": { "flags_none": ["gap_inspected"] },
+      "lines": [
+        { "speaker": null, "text": "The old crossing is broken. Two rows of six deck planks are missing, and the water is too deep to wade." }
+      ],
+      "effects": { "add_flags": ["gap_inspected"], "add_journal": ["j_gap"], "advance_if": { "quest": "q_bridge_01", "from": ["inspect"], "to": "report" } }
+    },
+    {
+      "id": "t_crossing_again",
+      "target": "poi_crossing",
+      "when": { "flags_all": ["gap_inspected"] },
+      "lines": [
+        { "speaker": null, "text": "Two rows. Six planks in each row. The posts on both banks still look strong." }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_mouse_first",
+      "target": "npc_field_mouse",
+      "when": { "flags_none": ["heard_thrum"] },
+      "lines": [
+        { "speaker": "npc_field_mouse", "text": "Shh! Did you hear that? A sort of thrum, thrum, thrum from downstream." },
+        { "speaker": "npc_field_mouse", "text": "I am writing it down. I think it is a very large frog. A very large, very regular frog." }
+      ],
+      "effects": { "add_flags": ["heard_thrum"], "add_journal": ["j_thrum_heard", "j_thrum_frog"] }
+    },
+    {
+      "id": "t_plot_sign",
+      "target": "poi_plot",
+      "when": {},
+      "lines": [
+        { "speaker": null, "text": "This patch of land is yours. Open Build to place and remove blocks here. Basic materials never run out." }
+      ],
+      "effects": {}
+    }
+  ]
+}

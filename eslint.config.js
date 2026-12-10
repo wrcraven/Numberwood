@@ -9,7 +9,7 @@ export default tseslint.config(
     languageOptions: { globals: { window: 'readonly', document: 'readonly', console: 'readonly' } },
     rules: {
       'no-restricted-syntax': ['error', { selector: "CallExpression[callee.name='eval']", message: 'No eval: content must never execute code.' }],
-      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_' }],
+      '@typescript-eslint/no-unused-vars': ['error', { argsIgnorePattern: '^_', varsIgnorePattern: '^_' }],
     },
   },
   {

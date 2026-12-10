@@ -7,15 +7,17 @@
 import { cellKey, isCell, ROTATIONS, type Rotation, type Vec3i } from '../domain/world/grid.ts';
 import { zoneAt, type Region } from '../domain/world/region.ts';
 import { MAX_EDITS, type BlockEdit, type WorldState } from '../domain/world/state.ts';
+import { initialStory, validateStoryState, type StoryDefs, type StoryState } from '../domain/narrative/story.ts';
 
-export const SAVE_SCHEMA_VERSION = 1;
+/** v1: M0 world edits + checkpoint + settings. v2: adds story (quests, flags, journal). */
+export const SAVE_SCHEMA_VERSION = 2;
 
 export interface Settings {
   readonly reducedMotion: boolean;
 }
 
-export interface SaveV1 {
-  readonly schemaVersion: 1;
+export interface Save {
+  readonly schemaVersion: 2;
   readonly contentVersion: string;
   readonly profileId: string;
   /** milliseconds since epoch from the injected clock */
@@ -27,10 +29,11 @@ export interface SaveV1 {
   readonly checkpoint: readonly [number, number, number];
   readonly heading: number;
   readonly settings: Settings;
+  readonly story: StoryState;
 }
 
 export type LoadFailure = 'corrupt' | 'unsupported_newer_version' | 'wrong_region' | 'invalid_content';
-export type Loaded = { ok: true; save: SaveV1 } | { ok: false; reason: LoadFailure; detail: string };
+export type Loaded = { ok: true; save: Save } | { ok: false; reason: LoadFailure; detail: string };
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
@@ -38,6 +41,7 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 export interface ValidationContext {
   readonly region: Region;
   readonly placeableMaterials: ReadonlySet<string>;
+  readonly story: StoryDefs;
 }
 
 /** Parse and validate untrusted stored text. Never throws. */
@@ -52,17 +56,22 @@ export function parseSave(text: string, ctx: ValidationContext): Loaded {
   if ((raw.schemaVersion as number) > SAVE_SCHEMA_VERSION) {
     return { ok: false, reason: 'unsupported_newer_version', detail: `schema ${String(raw.schemaVersion)}` };
   }
-  const migrated = migrate(raw);
+  const migrated = migrate(raw, ctx);
   if (!migrated) return { ok: false, reason: 'corrupt', detail: 'unknown schema' };
-  return validateV1(migrated, ctx);
+  return validateCurrent(migrated, ctx);
 }
 
-/** Explicit migrations. Only v1 exists; future versions add steps here. */
-function migrate(raw: Record<string, unknown>): Record<string, unknown> | null {
-  return raw.schemaVersion === 1 ? raw : null;
+/** Explicit, ordered migrations. Each step upgrades exactly one version. */
+export function migrate(raw: Record<string, unknown>, ctx: ValidationContext): Record<string, unknown> | null {
+  let r = raw;
+  if (r.schemaVersion === 1) {
+    // v1 → v2: M0 saves had no story yet; the player starts the chapter fresh, keeping every block they built.
+    r = { ...r, schemaVersion: 2, story: initialStory(ctx.story) };
+  }
+  return r.schemaVersion === SAVE_SCHEMA_VERSION ? r : null;
 }
 
-function validateV1(r: Record<string, unknown>, ctx: ValidationContext): Loaded {
+function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Loaded {
   const bad = (detail: string): Loaded => ({ ok: false, reason: 'corrupt', detail });
   if (r.contentVersion !== ctx.region.contentVersion) {
     return { ok: false, reason: 'wrong_region', detail: `content ${String(r.contentVersion)}` };
@@ -71,7 +80,7 @@ function validateV1(r: Record<string, unknown>, ctx: ValidationContext): Loaded 
   if (!finite(r.savedAt) || !Number.isSafeInteger(r.writeCount) || !Number.isSafeInteger(r.worldRevision)) return bad('counters');
   if (!Array.isArray(r.edits) || r.edits.length > MAX_EDITS) return bad('edits');
   const seen = new Set<string>();
-  const edits: SaveV1['edits'][number][] = [];
+  const edits: Save['edits'][number][] = [];
   for (const e of r.edits as unknown[]) {
     if (!isObj(e) || !isCell(e.cell) || typeof e.material !== 'string' || !ROTATIONS.includes(e.rotation as Rotation)) return bad('edit shape');
     if (!ctx.placeableMaterials.has(e.material)) return { ok: false, reason: 'invalid_content', detail: `material ${e.material}` };
@@ -87,10 +96,12 @@ function validateV1(r: Record<string, unknown>, ctx: ValidationContext): Loaded 
   if (!finite(r.heading)) return bad('heading');
   const s = r.settings;
   if (!isObj(s) || typeof s.reducedMotion !== 'boolean') return bad('settings');
+  const story = validateStoryState(ctx.story, r.story);
+  if (!story) return { ok: false, reason: 'invalid_content', detail: 'story' };
   return {
     ok: true,
     save: {
-      schemaVersion: 1,
+      schemaVersion: 2,
       contentVersion: r.contentVersion,
       profileId: r.profileId,
       savedAt: r.savedAt,
@@ -100,17 +111,18 @@ function validateV1(r: Record<string, unknown>, ctx: ValidationContext): Loaded 
       checkpoint: [cp[0] as number, cp[1] as number, cp[2] as number],
       heading: r.heading,
       settings: { reducedMotion: s.reducedMotion },
+      story,
     },
   };
 }
 
-export function worldFromSave(save: SaveV1): WorldState {
+export function worldFromSave(save: Save): WorldState {
   const edits = new Map<string, BlockEdit>();
   for (const e of save.edits) edits.set(cellKey(e.cell), { material: e.material, rotation: e.rotation });
   return { revision: save.worldRevision, edits, recentCommands: [] };
 }
 
-export function editsForSave(world: WorldState): SaveV1['edits'] {
+export function editsForSave(world: WorldState): Save['edits'] {
   return [...world.edits].map(([k, v]) => {
     const [x, y, z] = k.split(',').map(Number) as [number, number, number];
     return { cell: [x, y, z] as Vec3i, material: v.material, rotation: v.rotation };
@@ -134,11 +146,11 @@ export interface SaveBackend {
   update(decide: (slot: StoredSlot) => StoredSlot | null): Promise<boolean>;
 }
 
-export type WriteResult = { ok: true; save: SaveV1 } | { ok: false; reason: 'conflict' | 'storage_error'; detail: string };
+export type WriteResult = { ok: true; save: Save } | { ok: false; reason: 'conflict' | 'storage_error'; detail: string };
 
 export type OpenResult =
   | { kind: 'fresh' }
-  | { kind: 'loaded'; save: SaveV1; usedBackup: boolean }
+  | { kind: 'loaded'; save: Save; usedBackup: boolean }
   | { kind: 'blocked'; reason: LoadFailure; detail: string };
 
 export class SaveStore {
@@ -172,8 +184,8 @@ export class SaveStore {
   }
 
   /** Write a new snapshot; the old current becomes previous. Rejects if another tab wrote since. */
-  async write(save: Omit<SaveV1, 'writeCount' | 'schemaVersion'>): Promise<WriteResult> {
-    const next: SaveV1 = { ...save, schemaVersion: 1, writeCount: this.lastWriteCount + 1 };
+  async write(save: Omit<Save, 'writeCount' | 'schemaVersion'>): Promise<WriteResult> {
+    const next: Save = { ...save, schemaVersion: 2, writeCount: this.lastWriteCount + 1 };
     const text = JSON.stringify(next);
     let conflict = '';
     try {

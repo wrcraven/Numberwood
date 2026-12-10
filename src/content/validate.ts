@@ -13,6 +13,8 @@ import { fits } from '../domain/world/movement.ts';
 import { groundHeight, isAuthoredSolid, zoneAt, type Region } from '../domain/world/region.ts';
 import { emptyWorld, isSolid } from '../domain/world/state.ts';
 import { MATERIAL_IDS } from './materials.ts';
+import { validateStory } from '../domain/narrative/story.ts';
+import { inBoundsXZ } from '../domain/world/region.ts';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number.NaN);
@@ -160,11 +162,26 @@ export function validateRegion(region: Region): ContentReport {
   return { errors, facts };
 }
 
-export function validateAll(skillsRaw: unknown, sliceRaw: unknown, region: Region): ContentReport {
+export function validateStoryContent(raw: unknown, region: Region): ContentReport {
+  const r = validateStory(raw);
+  if (!r.ok) return { errors: r.errors.map((e) => `story: ${e}`), facts: [] };
+  const errors: string[] = [];
+  for (const p of [...r.value.npcs.map((n) => ({ id: n.id, at: n.position })), ...r.value.inspectables.map((i) => ({ id: i.id, at: i.position }))]) {
+    const x = Math.floor(p.at[0]), z = Math.floor(p.at[2]);
+    if (!inBoundsXZ(region, x, z)) errors.push(`story: ${p.id} is outside the region`);
+    else if (groundHeight(region, x, z) !== p.at[1]) errors.push(`story: ${p.id} is not standing on the ground (y ${p.at[1]} vs ${groundHeight(region, x, z)})`);
+    else if (isAuthoredSolid(region, [x, p.at[1], z])) errors.push(`story: ${p.id} is inside scenery`);
+  }
+  const q = [...r.value.quests.values()];
+  return { errors, facts: [`story ${r.value.chapter}: ${q.length} quest(s), ${r.value.triggers.length} conversations, ${r.value.journal.size} journal entries; every stage reachable`] };
+}
+
+export function validateAll(skillsRaw: unknown, sliceRaw: unknown, region: Region, storyRaw?: unknown): ContentReport {
   const g = validateSkillGraph(skillsRaw);
   const errors = g.ok ? [] : g.errors.map((e) => `skills: ${e}`);
   const facts = g.ok ? [`${g.value.skills.size} starter skills, acyclic`] : [];
   const slice = validateSliceContract(sliceRaw, g.ok ? g.value : null, region);
   const reg = validateRegion(region);
-  return { errors: [...errors, ...slice.errors, ...reg.errors], facts: [...facts, ...slice.facts, ...reg.facts] };
+  const story = storyRaw === undefined ? { errors: [], facts: [] } : validateStoryContent(storyRaw, region);
+  return { errors: [...errors, ...slice.errors, ...reg.errors, ...story.errors], facts: [...facts, ...slice.facts, ...reg.facts, ...story.facts] };
 }

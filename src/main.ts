@@ -6,12 +6,14 @@ import { createFixedStep } from './app/loop.ts';
 import { Game, type SaveStatus } from './app/game.ts';
 import { BASIC_MATERIAL_IDS, MATERIALS } from './content/materials.ts';
 import { WOODLAND } from './content/woodland.ts';
+import { STORY } from './content/story.ts';
 import { groundHeight } from './domain/world/region.ts';
 import type { Vec3i } from './domain/world/grid.ts';
 import { InputController, type Action } from './input/input.ts';
 import { openIndexedDbBackend } from './persistence/indexedDbBackend.ts';
 import { SaveStore, type OpenResult } from './persistence/save.ts';
 import { REJECT_TEXT } from './domain/world/state.ts';
+import type { Line } from './domain/narrative/story.ts';
 import { CAMERA_LIMITS, WorldView } from './render/view.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
@@ -50,7 +52,7 @@ async function boot(): Promise<void> {
   let store: SaveStore;
   let opened: OpenResult;
   try {
-    store = new SaveStore(await openIndexedDbBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS });
+    store = new SaveStore(await openIndexedDbBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY });
     opened = await store.open();
   } catch {
     return showFallback('This browser is blocking local saving (for example, a private window with storage turned off). Try a normal window.');
@@ -100,7 +102,7 @@ async function boot(): Promise<void> {
   const canvas = $<HTMLCanvasElement>('world');
   const quality = isTouch ? { maxDpr: 1.5, shadows: true, shadowSize: 1024 } : { maxDpr: 2, shadows: true, shadowSize: 2048 };
   try {
-    view = new WorldView(canvas, WOODLAND, quality);
+    view = new WorldView(canvas, WOODLAND, STORY, quality);
   } catch {
     return showFallback();
   }
@@ -110,6 +112,7 @@ async function boot(): Promise<void> {
 
   // ---------------------------------------------------------------- HUD wiring
   const hud = $('hud');
+  let lastFocus: HTMLElement | null = null;
   const buildBtn = $('btn-build');
   const buildPanel = $('build-panel');
   const confirmBtn = $('btn-confirm');
@@ -193,12 +196,56 @@ async function boot(): Promise<void> {
     }
     refreshBuildUi();
   };
-  const openSpeech = (text: string) => {
-    $('speech-text').textContent = text;
+  // Conversations: one line at a time, Next to continue, Skip to close. Always skippable.
+  let queue: Line[] = [];
+  const speakerName = (id: string | null) => (id ? (STORY.npcs.find((n) => n.id === id)?.roleLabel ?? '') : '');
+  const showLine = () => {
+    const l = queue.shift();
+    if (!l) {
+      speech.hidden = true;
+      canvas.focus({ preventScroll: true });
+      return;
+    }
+    $('speech-speaker').textContent = speakerName(l.speaker);
+    $('speech-text').textContent = l.text;
+    $('btn-speech-next').textContent = queue.length ? 'Next' : 'Close';
+    $('btn-speech-skip').hidden = queue.length === 0;
     speech.hidden = false;
-    $('btn-speech-close').focus({ preventScroll: true });
+    $('btn-speech-next').focus({ preventScroll: true });
   };
-  let lastFocus: HTMLElement | null = null;
+  const openConversation = (lines: readonly Line[]) => {
+    queue = [...lines];
+    showLine();
+    refreshObjective();
+  };
+  const objectiveEl = $('objective-text');
+  const refreshObjective = () => {
+    const text = game.objective();
+    if (objectiveEl.textContent !== text) objectiveEl.textContent = text;
+  };
+  const journal = $('journal');
+  const openJournal = () => {
+    lastFocus = document.activeElement as HTMLElement | null;
+    $('journal-objective').textContent = game.objective();
+    const list = $('journal-list');
+    list.replaceChildren(...game.story.journal.map((id) => {
+      const e = STORY.journal.get(id)!;
+      const li = document.createElement('li');
+      const kind = document.createElement('span');
+      kind.className = `kind kind-${e.kind}`;
+      kind.textContent = e.kind === 'observation' ? 'I saw' : e.kind === 'report' ? 'I was told' : 'An idea';
+      li.append(kind, document.createTextNode(e.text));
+      li.dataset.entry = id;
+      return li;
+    }));
+    $('journal-empty').hidden = game.story.journal.length > 0;
+    journal.hidden = false;
+    $('btn-journal-close').focus();
+  };
+  const closeJournal = () => {
+    journal.hidden = true;
+    lastFocus?.focus({ preventScroll: true });
+  };
   const openSettings = () => {
     lastFocus = document.activeElement as HTMLElement | null;
     settings.hidden = false;
@@ -208,13 +255,15 @@ async function boot(): Promise<void> {
     settings.hidden = true;
     lastFocus?.focus({ preventScroll: true });
   };
-  settings.addEventListener('keydown', (e) => {
-    if (e.key !== 'Tab') return;
-    const f = [...settings.querySelectorAll<HTMLElement>('input, button')];
-    const first = f[0]!, last = f[f.length - 1]!;
-    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
-  });
+  for (const dlg of [settings, journal]) {
+    dlg.addEventListener('keydown', (e) => {
+      if (e.key !== 'Tab') return;
+      const f = [...dlg.querySelectorAll<HTMLElement>('input, button')];
+      const first = f[0]!, last = f[f.length - 1]!;
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    });
+  }
 
   const nudge = (dir: string) => {
     const { forward } = v.cameraBasis();
@@ -231,19 +280,22 @@ async function boot(): Promise<void> {
   };
 
   const handleAction = (a: Action) => {
-    if (!settings.hidden && a !== 'escape') return;
+    const modal = !settings.hidden || !journal.hidden;
+    if (modal && a !== 'escape') return;
     switch (a) {
       case 'toggleBuild': return setBuild(!game.build.active);
       case 'interact': {
-        const text = game.interact();
-        if (text) openSpeech(text);
+        if (!speech.hidden) return showLine(); // E also advances the conversation
+        const c = game.interact();
+        if (c && c.lines.length) openConversation(c.lines);
         return;
       }
       case 'zoomIn': v.rig.distance = Math.max(CAMERA_LIMITS.minDistance, v.rig.distance - 1); return;
       case 'zoomOut': v.rig.distance = Math.min(CAMERA_LIMITS.maxDistance, v.rig.distance + 1); return;
       case 'escape':
         if (!settings.hidden) return closeSettings();
-        if (!speech.hidden) { speech.hidden = true; return; }
+        if (!journal.hidden) return closeJournal();
+        if (!speech.hidden) { queue = []; return showLine(); }
         if (game.build.active) setBuild(false);
         return;
       default:
@@ -291,7 +343,10 @@ async function boot(): Promise<void> {
   toolRemove.addEventListener('click', () => setTool('remove'));
   $('btn-jump').addEventListener('click', () => input.queueJump());
   interactBtn.addEventListener('click', () => handleAction('interact'));
-  $('btn-speech-close').addEventListener('click', () => { speech.hidden = true; });
+  $('btn-speech-next').addEventListener('click', showLine);
+  $('btn-speech-skip').addEventListener('click', () => { queue = []; showLine(); });
+  $('btn-journal').addEventListener('click', openJournal);
+  $('btn-journal-close').addEventListener('click', closeJournal);
   $('btn-settings').addEventListener('click', openSettings);
   $('btn-settings-close').addEventListener('click', closeSettings);
   $('btn-zoom-in').addEventListener('click', () => handleAction('zoomIn'));
@@ -341,7 +396,7 @@ async function boot(): Promise<void> {
     last = now;
     if (paused || contextLost) { step.reset(); return; }
     const { ticks } = step.advance(elapsed);
-    const blocked = !settings.hidden;
+    const blocked = !settings.hidden || !journal.hidden;
     for (let i = 0; i < ticks; i++) {
       const intent = blocked ? { forward: 0, right: 0 } : input.moveIntent();
       const { forward, right } = v.cameraBasis();
@@ -352,12 +407,15 @@ async function boot(): Promise<void> {
     }
     const sec = Math.min(0.25, elapsed / 1000);
     time += sec;
-    const poi = game.nearbyPoi();
-    if ((poi?.id ?? null) !== lastPoi) {
-      lastPoi = poi?.id ?? null;
-      interactBtn.hidden = !poi;
-      if (poi) $('interact-label').textContent = poi.actionLabel;
+    const near = game.nearbyTarget();
+    if ((near?.id ?? null) !== lastPoi) {
+      lastPoi = near?.id ?? null;
+      interactBtn.hidden = !near;
+      if (near) $('interact-label').textContent = near.label;
     }
+    const news = new Set<string>();
+    for (const n of STORY.npcs) if (game.hasNews(n.id)) news.add(n.id);
+    for (const p of STORY.inspectables) if (game.hasNews(p.id)) news.add(p.id);
     const pos = game.avatar.pos;
     const intent = input.moveIntent();
     const preview = game.build.active ? game.previewCursor() : { valid: false };
@@ -370,10 +428,12 @@ async function boot(): Promise<void> {
       time,
       reducedMotion: game.settings.reducedMotion,
       build: { active: game.build.active, cursor: game.build.cursor, tool: game.build.tool, valid: preview.valid, material: game.build.material },
-      inspected: game.inspected,
+      news,
+      showPlan: game.bridgeStage() === 'plan',
     }, sec);
   };
 
+  refreshObjective();
   $('loading').hidden = true;
   hud.hidden = false;
   requestAnimationFrame((t) => { last = t; frame(t); });
@@ -387,12 +447,15 @@ async function boot(): Promise<void> {
         revision: game.world.revision,
         edits: [...game.world.edits].map(([k, e]) => ({ cell: k, material: e.material })),
         saveStatus: game.saveStatus,
+        story: game.story,
         build: { ...game.build, cursor: game.build.cursor ? [...game.build.cursor] : null },
         yaw: v.rig.yaw,
       }),
       projectCell: (c: Vec3i) => v.projectCell(c),
       distinctColors: () => v.distinctColors(),
       flush: () => game.flush(),
+      /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
+      placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),
     };
   }
 }

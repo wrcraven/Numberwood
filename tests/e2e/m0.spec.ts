@@ -8,6 +8,7 @@ type Snapshot = {
   saveStatus: string;
   build: { active: boolean; tool: string; material: string; cursor: [number, number, number] | null };
   yaw: number;
+  story: { quests: Record<string, { stage: string }>; flags: string[]; journal: string[] };
 };
 
 const snap = (page: Page) => page.evaluate(() => (window as unknown as { __nw: { snapshot(): Snapshot } }).__nw.snapshot());
@@ -45,6 +46,13 @@ test.describe('M0 woodland', () => {
       expect(b.x + b.width).toBeLessThanOrEqual(vp.width + 0.5);
       expect(b.y + b.height).toBeLessThanOrEqual(vp.height + 0.5);
       if (sel.startsWith('#btn')) expect(Math.min(b.width, b.height)).toBeGreaterThanOrEqual(44);
+    }
+    // fixed HUD pieces must not overlap each other
+    const boxes = await Promise.all(['#objective', '.top-right', '.zoom', '.actions'].map(async (sel) => ({ sel, b: (await page.locator(sel).boundingBox())! })));
+    for (let i = 0; i < boxes.length; i++) for (let j = i + 1; j < boxes.length; j++) {
+      const a = boxes[i]!.b, c = boxes[j]!.b;
+      const overlap = a.x < c.x + c.width && c.x < a.x + a.width && a.y < c.y + c.height && c.y < a.y + a.height;
+      expect(overlap, `${boxes[i]!.sel} overlaps ${boxes[j]!.sel}`).toBe(false);
     }
     await page.screenshot({ path: `artifacts/screens/${info.project.name}-start.png` });
     expect(errors.filter((e) => !e.includes('GPU stall'))).toEqual([]);
@@ -159,18 +167,100 @@ test.describe('M0 woodland', () => {
       const cx = j.x + j.width / 2, cy = j.y + j.height / 2;
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] });
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx, y: cy - j.height / 2 }] });
-      await expect(page.locator('#btn-interact')).toBeVisible({ timeout: 5000 });
+      // walking past the field mouse first is fine; keep going until the crossing is in reach
+      await expect(page.locator('#interact-label')).toHaveText('Look at the crossing', { timeout: 6000 });
       await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
     } else {
       await page.keyboard.down('KeyW');
-      await expect(page.locator('#btn-interact')).toBeVisible({ timeout: 5000 });
+      await expect(page.locator('#interact-label')).toHaveText('Look at the crossing', { timeout: 6000 });
       await page.keyboard.up('KeyW');
     }
     await expect(page.locator('#interact-label')).toHaveText('Look at the crossing');
     await page.locator('#btn-interact').click();
     await expect(page.locator('#speech-text')).toContainText('Two rows of six');
     await page.screenshot({ path: `artifacts/screens/${info.project.name}-crossing.png` });
-    await page.locator('#btn-speech-close').click();
+    await page.locator('#btn-speech-next').click();
     await expect(page.locator('#speech')).toBeHidden();
+  });
+});
+
+const place = (page: Page, x: number, z: number) =>
+  page.evaluate(([px, pz]) => (window as unknown as { __nw: { placeAvatar(x: number, z: number): void } }).__nw.placeAvatar(px!, pz!), [x, z]);
+
+/** Advance a whole conversation with the on-screen Next button, returning every line shown. */
+async function readConversation(page: Page): Promise<string[]> {
+  const lines: string[] = [];
+  await expect(page.locator('#speech')).toBeVisible();
+  for (let i = 0; i < 6 && (await page.locator('#speech').isVisible()); i++) {
+    lines.push((await page.locator('#speech-text').textContent()) ?? '');
+    await page.locator('#btn-speech-next').click();
+  }
+  await expect(page.locator('#speech')).toBeHidden();
+  return lines;
+}
+
+test.describe('M1 bridge quest story', () => {
+  test('meet the inventor, inspect the gap, report back; journal and stage survive reload', async ({ page }, info) => {
+    const errors: string[] = [];
+    await start(page, errors);
+    await expect(page.locator('#objective-text')).toContainText('workshop');
+
+    await place(page, 18.6, 7.4);
+    await expect(page.locator('#interact-label')).toHaveText('Talk to the inventor');
+    await page.locator('#btn-interact').click();
+    const meet = await readConversation(page);
+    expect(meet.join(' ')).toContain('fresh pair of eyes');
+    await expect(page.locator('#objective-text')).toContainText('broken crossing');
+
+    await place(page, 17.5, 10.6);
+    await expect(page.locator('#interact-label')).toHaveText('Look at the crossing');
+    await page.locator('#btn-interact').click();
+    expect((await readConversation(page)).join(' ')).toContain('Two rows of six');
+    await expect(page.locator('#objective-text')).toContainText('Tell the inventor');
+
+    await place(page, 18.6, 7.4);
+    await page.locator('#btn-interact').click();
+    await readConversation(page);
+    await expect(page.locator('#objective-text')).toContainText('Plan the repair');
+
+    // optional: the field mouse adds a report and a theory
+    await place(page, 13.9, 10.6);
+    await expect(page.locator('#interact-label')).toHaveText('Talk to the field mouse');
+    await page.locator('#btn-interact').click();
+    await readConversation(page);
+
+    await page.locator('#btn-journal').click();
+    await expect(page.locator('#journal-list li')).toHaveCount(4);
+    await expect(page.locator('#journal-list li[data-entry="j_gap"] .kind')).toHaveText('I saw');
+    await expect(page.locator('#journal-list li[data-entry="j_thrum_frog"] .kind')).toHaveText('An idea');
+    await page.screenshot({ path: `artifacts/screens/${info.project.name}-journal.png` });
+    await page.locator('#btn-journal-close').click();
+
+    await place(page, 17.5, 10.3);
+    await page.waitForTimeout(800);
+    await page.screenshot({ path: `artifacts/screens/${info.project.name}-plan.png` });
+
+    await flush(page);
+    await page.reload();
+    await page.waitForFunction(() => (window as unknown as { __nw?: { ready: boolean } }).__nw?.ready === true);
+    const s = await snap(page);
+    expect(s.story.quests['q_bridge_01']!.stage).toBe('plan');
+    expect(s.story.journal).toEqual(['j_flood', 'j_gap', 'j_thrum_heard', 'j_thrum_frog']);
+    await expect(page.locator('#objective-text')).toContainText('Plan the repair');
+    expect(errors.filter((e) => !e.includes('GPU stall'))).toEqual([]);
+  });
+
+  test('conversations can be skipped and Escape closes them', async ({ page }, info) => {
+    test.skip(isTouch(info.project.name), 'keyboard path');
+    await start(page, []);
+    await place(page, 18.6, 7.4);
+    await page.keyboard.press('KeyE');
+    await expect(page.locator('#speech')).toBeVisible();
+    await page.keyboard.press('Escape');
+    await expect(page.locator('#speech')).toBeHidden();
+    // the effect still applied once; talking again gives the waiting line, not the intro
+    await page.keyboard.press('KeyE');
+    await expect(page.locator('#speech-text')).toContainText('just up the path');
+    await page.locator('#btn-speech-skip').isHidden();
   });
 });

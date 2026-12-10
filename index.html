@@ -13,12 +13,13 @@
 
     <div id="hud" hidden>
       <section class="card objective" id="objective" aria-labelledby="objective-title">
-        <h1 id="objective-title">Your new home in the woods</h1>
-        <p id="objective-text">Look around. Visit the old crossing by the stream, then try building on your own plot.</p>
+        <h1 id="objective-title">The broken crossing</h1>
+        <p id="objective-text" aria-live="polite"></p>
       </section>
 
       <div class="top-right">
         <span class="pill" id="save-status" role="status" aria-live="polite">Saved</span>
+        <button class="icon-btn" id="btn-journal" aria-haspopup="dialog" aria-controls="journal" title="Journal"><span aria-hidden="true">📔</span><span class="sr-only">Journal</span></button>
         <button class="icon-btn" id="btn-settings" aria-haspopup="dialog" aria-controls="settings" title="Settings and help"><span aria-hidden="true">⚙</span><span class="sr-only">Settings and help</span></button>
       </div>
 
@@ -63,13 +64,25 @@
         </details>
       </section>
 
-      <section class="card speech" id="speech" role="dialog" aria-modal="false" aria-labelledby="speech-text" hidden>
-        <p id="speech-text"></p>
-        <button class="action" id="btn-speech-close">Close</button>
+      <section class="card speech" id="speech" role="dialog" aria-modal="false" aria-labelledby="speech-speaker" aria-describedby="speech-text" hidden>
+        <p class="speaker" id="speech-speaker"></p>
+        <p id="speech-text" aria-live="polite"></p>
+        <div class="row">
+          <button class="action subtle" id="btn-speech-skip">Skip</button>
+          <button class="action primary" id="btn-speech-next">Next</button>
+        </div>
       </section>
 
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
     </div>
+
+    <section class="card settings journal" id="journal" role="dialog" aria-modal="true" aria-labelledby="journal-title" hidden>
+      <h2 id="journal-title">Journal</h2>
+      <p class="journal-objective"><strong>Now:</strong> <span id="journal-objective"></span></p>
+      <ul class="journal-list" id="journal-list"></ul>
+      <p class="small" id="journal-empty">Nothing written yet. Talk to neighbours and look closely at things.</p>
+      <button class="action" id="btn-journal-close">Close</button>
+    </section>
 
     <section class="card settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
       <h2 id="settings-title">Settings and help</h2>

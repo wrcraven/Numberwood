@@ -1,0 +1,301 @@
+/**
+ * Authored story data (quests, dialogue triggers, journal) and the pure rules
+ * that apply them. Quest stages only move forward; journal and flags are
+ * de-duplicated, so repeating a conversation never changes state twice.
+ */
+
+export type JournalKind = 'observation' | 'report' | 'theory';
+
+export interface Line {
+  readonly speaker: string | null;
+  readonly text: string;
+}
+
+export interface NpcDef {
+  readonly id: string;
+  readonly roleLabel: string;
+  readonly species: string;
+  readonly position: readonly [number, number, number];
+  readonly facing: number;
+  readonly talkRadius: number;
+  readonly fallbackLines: readonly string[];
+}
+
+export interface InspectableDef {
+  readonly id: string;
+  readonly position: readonly [number, number, number];
+  readonly radius: number;
+  readonly actionLabel: string;
+}
+
+export interface JournalDef {
+  readonly id: string;
+  readonly kind: JournalKind;
+  readonly text: string;
+}
+
+export interface QuestDef {
+  readonly id: string;
+  readonly version: number;
+  readonly stages: readonly { readonly id: string; readonly objective: string }[];
+  readonly initialStage: string;
+  readonly rewardReceiptId: string;
+}
+
+export interface Condition {
+  readonly quest?: string;
+  readonly stageIn?: readonly string[];
+  readonly flagsAll?: readonly string[];
+  readonly flagsNone?: readonly string[];
+}
+
+export interface Effects {
+  readonly setStage?: { readonly quest: string; readonly stage: string };
+  readonly advanceIf?: { readonly quest: string; readonly from: readonly string[]; readonly to: string };
+  readonly addFlags?: readonly string[];
+  readonly addJournal?: readonly string[];
+}
+
+export interface TriggerDef {
+  readonly id: string;
+  readonly target: string;
+  readonly when: Condition;
+  readonly lines: readonly Line[];
+  readonly effects: Effects;
+}
+
+export interface StoryDefs {
+  readonly chapter: string;
+  readonly npcs: readonly NpcDef[];
+  readonly inspectables: readonly InspectableDef[];
+  readonly journal: ReadonlyMap<string, JournalDef>;
+  readonly flags: ReadonlySet<string>;
+  readonly quests: ReadonlyMap<string, QuestDef>;
+  readonly triggers: readonly TriggerDef[];
+}
+
+export interface StoryState {
+  readonly quests: Readonly<Record<string, { readonly stage: string; readonly version: number }>>;
+  readonly flags: readonly string[];
+  /** journal entry ids in the order they were learned */
+  readonly journal: readonly string[];
+}
+
+// ---------------------------------------------------------------- validation
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const strArr = (v: unknown): v is string[] => Array.isArray(v) && v.every((s) => typeof s === 'string');
+const vec3 = (v: unknown): v is [number, number, number] => Array.isArray(v) && v.length === 3 && v.every((n) => typeof n === 'number' && Number.isFinite(n));
+const ID = /^[a-z][a-z0-9_]*$/;
+const MAX_LINE = 220;
+
+export type Validated<T> = { ok: true; value: T } | { ok: false; errors: string[] };
+
+export function validateStory(raw: unknown): Validated<StoryDefs> {
+  const errors: string[] = [];
+  if (!isObj(raw) || raw.schema_version !== 1) return { ok: false, errors: ['story: schema_version must be 1'] };
+  const ids = new Set<string>();
+  const claim = (id: unknown, where: string): id is string => {
+    if (typeof id !== 'string' || !ID.test(id)) return void errors.push(`${where}: bad id ${String(id)}`), false;
+    if (ids.has(id)) errors.push(`${where}: duplicate id ${id}`);
+    ids.add(id);
+    return true;
+  };
+  const text = (t: unknown, where: string): string => {
+    if (typeof t !== 'string' || t.trim() === '') errors.push(`${where}: text required`);
+    else if (t.length > MAX_LINE) errors.push(`${where}: line longer than ${MAX_LINE} characters`);
+    return typeof t === 'string' ? t : '';
+  };
+
+  const npcs: NpcDef[] = [];
+  for (const [i, n] of (Array.isArray(raw.npcs) ? raw.npcs : []).entries()) {
+    if (!isObj(n) || !claim(n.id, `npcs[${i}]`)) continue;
+    if (!vec3(n.position)) errors.push(`${n.id}: position`);
+    if (typeof n.role_label !== 'string' || typeof n.species !== 'string') errors.push(`${n.id}: role_label/species`);
+    if (typeof n.talk_radius !== 'number' || n.talk_radius <= 0 || n.talk_radius > 5) errors.push(`${n.id}: talk_radius`);
+    const fb = strArr(n.fallback_lines) ? n.fallback_lines : [];
+    if (fb.length === 0) errors.push(`${n.id}: needs at least one fallback line`);
+    fb.forEach((l, j) => text(l, `${n.id}.fallback_lines[${j}]`));
+    npcs.push({
+      id: n.id, roleLabel: String(n.role_label), species: String(n.species), position: vec3(n.position) ? n.position : [0, 0, 0],
+      facing: typeof n.facing === 'number' ? n.facing : 0, talkRadius: Number(n.talk_radius), fallbackLines: fb,
+    });
+  }
+  const inspectables: InspectableDef[] = [];
+  for (const [i, p] of (Array.isArray(raw.inspectables) ? raw.inspectables : []).entries()) {
+    if (!isObj(p) || !claim(p.id, `inspectables[${i}]`)) continue;
+    if (!vec3(p.position)) errors.push(`${p.id}: position`);
+    inspectables.push({ id: p.id, position: vec3(p.position) ? p.position : [0, 0, 0], radius: Number(p.radius), actionLabel: text(p.action_label, `${p.id}.action_label`) });
+  }
+  const journal = new Map<string, JournalDef>();
+  for (const [i, j] of (Array.isArray(raw.journal_entries) ? raw.journal_entries : []).entries()) {
+    if (!isObj(j) || !claim(j.id, `journal[${i}]`)) continue;
+    if (j.kind !== 'observation' && j.kind !== 'report' && j.kind !== 'theory') errors.push(`${j.id}: kind must be observation, report or theory`);
+    journal.set(j.id, { id: j.id, kind: j.kind as JournalKind, text: text(j.text, `${j.id}.text`) });
+  }
+  const flags = new Set<string>();
+  for (const f of strArr(raw.flags) ? raw.flags : []) if (claim(f, 'flags')) flags.add(f);
+  const quests = new Map<string, QuestDef>();
+  for (const [i, q] of (Array.isArray(raw.quests) ? raw.quests : []).entries()) {
+    if (!isObj(q) || !claim(q.id, `quests[${i}]`)) continue;
+    const stages = Array.isArray(q.stages) ? q.stages.filter(isObj).map((s) => ({ id: String(s.id), objective: text(s.objective, `${q.id}.objective`) })) : [];
+    if (stages.length === 0) errors.push(`${q.id}: no stages`);
+    if (new Set(stages.map((s) => s.id)).size !== stages.length) errors.push(`${q.id}: duplicate stage`);
+    if (!stages.some((s) => s.id === q.initial_stage)) errors.push(`${q.id}: initial_stage not a stage`);
+    if (!Number.isSafeInteger(q.version) || (q.version as number) < 1) errors.push(`${q.id}: version`);
+    if (typeof q.reward_receipt_id !== 'string') errors.push(`${q.id}: reward_receipt_id`);
+    if (typeof q.why_the_child_cares !== 'string' || q.why_the_child_cares.length < 10) errors.push(`${q.id}: why_the_child_cares required`);
+    quests.set(q.id, { id: q.id, version: Number(q.version), stages, initialStage: String(q.initial_stage), rewardReceiptId: String(q.reward_receipt_id) });
+  }
+
+  const targets = new Set([...npcs.map((n) => n.id), ...inspectables.map((p) => p.id)]);
+  const speakers = new Set(npcs.map((n) => n.id));
+  const stageOk = (quest: string | undefined, stage: string, where: string) => {
+    const q = quest ? quests.get(quest) : undefined;
+    if (!q) errors.push(`${where}: unknown quest ${String(quest)}`);
+    else if (!q.stages.some((s) => s.id === stage)) errors.push(`${where}: ${quest} has no stage ${stage}`);
+  };
+  const flagsOk = (list: unknown, where: string): string[] => {
+    if (list === undefined) return [];
+    if (!strArr(list)) return void errors.push(`${where}: must be string[]`), [];
+    for (const f of list) if (!flags.has(f)) errors.push(`${where}: unknown flag ${f}`);
+    return list;
+  };
+  const triggers: TriggerDef[] = [];
+  for (const [i, t] of (Array.isArray(raw.triggers) ? raw.triggers : []).entries()) {
+    if (!isObj(t) || !claim(t.id, `triggers[${i}]`)) continue;
+    if (typeof t.target !== 'string' || !targets.has(t.target)) errors.push(`${t.id}: unknown target ${String(t.target)}`);
+    const w = isObj(t.when) ? t.when : {};
+    const when: Condition = {
+      ...(typeof w.quest === 'string' ? { quest: w.quest } : {}),
+      ...(w.stage_in !== undefined ? { stageIn: strArr(w.stage_in) ? w.stage_in : [] } : {}),
+      ...(w.flags_all !== undefined ? { flagsAll: flagsOk(w.flags_all, `${t.id}.flags_all`) } : {}),
+      ...(w.flags_none !== undefined ? { flagsNone: flagsOk(w.flags_none, `${t.id}.flags_none`) } : {}),
+    };
+    if (when.stageIn) for (const s of when.stageIn) stageOk(when.quest, s, `${t.id}.when`);
+    const lines: Line[] = [];
+    for (const [j, l] of (Array.isArray(t.lines) ? t.lines : []).entries()) {
+      if (!isObj(l)) continue;
+      if (l.speaker !== null && (typeof l.speaker !== 'string' || !speakers.has(l.speaker))) errors.push(`${t.id}.lines[${j}]: unknown speaker`);
+      lines.push({ speaker: (l.speaker as string | null) ?? null, text: text(l.text, `${t.id}.lines[${j}]`) });
+    }
+    if (lines.length === 0 || lines.length > 4) errors.push(`${t.id}: 1-4 lines per conversation`);
+    const e = isObj(t.effects) ? t.effects : {};
+    const effects: { -readonly [K in keyof Effects]: Effects[K] } = {};
+    if (isObj(e.set_stage)) {
+      stageOk(String(e.set_stage.quest), String(e.set_stage.stage), `${t.id}.set_stage`);
+      effects.setStage = { quest: String(e.set_stage.quest), stage: String(e.set_stage.stage) };
+    }
+    if (isObj(e.advance_if)) {
+      const a = e.advance_if;
+      const from = strArr(a.from) ? a.from : [];
+      for (const s of from) stageOk(String(a.quest), s, `${t.id}.advance_if.from`);
+      stageOk(String(a.quest), String(a.to), `${t.id}.advance_if.to`);
+      effects.advanceIf = { quest: String(a.quest), from, to: String(a.to) };
+    }
+    if (e.add_flags !== undefined) effects.addFlags = flagsOk(e.add_flags, `${t.id}.add_flags`);
+    if (e.add_journal !== undefined) {
+      const js = strArr(e.add_journal) ? e.add_journal : [];
+      for (const j of js) if (!journal.has(j)) errors.push(`${t.id}: unknown journal entry ${j}`);
+      effects.addJournal = js;
+    }
+    triggers.push({ id: t.id, target: String(t.target), when, lines, effects });
+  }
+  // every stage after the first must be reachable by some effect
+  for (const q of quests.values()) {
+    for (const s of q.stages) {
+      if (s.id === q.initialStage) continue;
+      const reachable = triggers.some((t) => (t.effects.setStage?.quest === q.id && t.effects.setStage.stage === s.id) || (t.effects.advanceIf?.quest === q.id && t.effects.advanceIf.to === s.id));
+      if (!reachable) errors.push(`${q.id}: stage ${s.id} is unreachable`);
+    }
+  }
+  return errors.length
+    ? { ok: false, errors }
+    : { ok: true, value: { chapter: String(raw.chapter), npcs, inspectables, journal, flags, quests, triggers } };
+}
+
+// ---------------------------------------------------------------- rules
+
+export function initialStory(defs: StoryDefs): StoryState {
+  const quests: Record<string, { stage: string; version: number }> = {};
+  for (const q of defs.quests.values()) quests[q.id] = { stage: q.initialStage, version: q.version };
+  return { quests, flags: [], journal: [] };
+}
+
+const stageIndex = (defs: StoryDefs, quest: string, stage: string): number =>
+  defs.quests.get(quest)?.stages.findIndex((s) => s.id === stage) ?? -1;
+
+export function matches(c: Condition, s: StoryState): boolean {
+  if (c.stageIn && (!c.quest || !c.stageIn.includes(s.quests[c.quest]?.stage ?? ''))) return false;
+  if (c.flagsAll && !c.flagsAll.every((f) => s.flags.includes(f))) return false;
+  if (c.flagsNone && c.flagsNone.some((f) => s.flags.includes(f))) return false;
+  return true;
+}
+
+/** Advance a quest only forward; an earlier or unknown stage is ignored. */
+function advance(defs: StoryDefs, s: StoryState, quest: string, to: string): StoryState {
+  const cur = s.quests[quest];
+  if (!cur || stageIndex(defs, quest, to) <= stageIndex(defs, quest, cur.stage)) return s;
+  return { ...s, quests: { ...s.quests, [quest]: { ...cur, stage: to } } };
+}
+
+export function applyEffects(defs: StoryDefs, s: StoryState, e: Effects): StoryState {
+  let next = s;
+  if (e.addFlags) {
+    const add = e.addFlags.filter((f) => !next.flags.includes(f));
+    if (add.length) next = { ...next, flags: [...next.flags, ...add] };
+  }
+  if (e.addJournal) {
+    const add = e.addJournal.filter((j) => !next.journal.includes(j));
+    if (add.length) next = { ...next, journal: [...next.journal, ...add] };
+  }
+  if (e.setStage) next = advance(defs, next, e.setStage.quest, e.setStage.stage);
+  if (e.advanceIf && e.advanceIf.from.includes(next.quests[e.advanceIf.quest]?.stage ?? '')) next = advance(defs, next, e.advanceIf.quest, e.advanceIf.to);
+  return next;
+}
+
+export interface Conversation {
+  readonly state: StoryState;
+  readonly lines: readonly Line[];
+  readonly triggerId: string | null;
+  readonly changed: boolean;
+}
+
+export function interact(defs: StoryDefs, s: StoryState, target: string): Conversation {
+  const t = defs.triggers.find((tr) => tr.target === target && matches(tr.when, s));
+  if (t) {
+    const next = applyEffects(defs, s, t.effects);
+    return { state: next, lines: t.lines, triggerId: t.id, changed: next !== s };
+  }
+  const npc = defs.npcs.find((n) => n.id === target);
+  return { state: s, lines: npc ? npc.fallbackLines.map((text) => ({ speaker: npc.id, text })) : [], triggerId: null, changed: false };
+}
+
+/** True when talking to this target would change something (drives the "!" marker). */
+export function hasNews(defs: StoryDefs, s: StoryState, target: string): boolean {
+  const t = defs.triggers.find((tr) => tr.target === target && matches(tr.when, s));
+  return !!t && applyEffects(defs, s, t.effects) !== s;
+}
+
+export function currentObjective(defs: StoryDefs, s: StoryState, quest: string): string {
+  const q = defs.quests.get(quest);
+  return q?.stages.find((st) => st.id === s.quests[quest]?.stage)?.objective ?? '';
+}
+
+/** Validate loaded story state against definitions. */
+export function validateStoryState(defs: StoryDefs, raw: unknown): StoryState | null {
+  if (!isObj(raw) || !isObj(raw.quests) || !strArr(raw.flags) || !strArr(raw.journal)) return null;
+  if (!raw.flags.every((f) => defs.flags.has(f)) || !raw.journal.every((j) => defs.journal.has(j))) return null;
+  if (new Set(raw.flags).size !== raw.flags.length || new Set(raw.journal).size !== raw.journal.length) return null;
+  const quests: Record<string, { stage: string; version: number }> = {};
+  for (const q of defs.quests.values()) {
+    const v = raw.quests[q.id];
+    if (v === undefined) {
+      quests[q.id] = { stage: q.initialStage, version: q.version }; // quest added by newer content: starts fresh
+      continue;
+    }
+    if (!isObj(v) || typeof v.stage !== 'string' || stageIndex(defs, q.id, v.stage) < 0 || v.version !== q.version) return null;
+    quests[q.id] = { stage: v.stage, version: q.version };
+  }
+  return { quests, flags: [...raw.flags], journal: [...raw.journal] };
+}

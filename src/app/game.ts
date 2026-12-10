@@ -3,13 +3,15 @@
  * state, then persists and notifies views. No Three.js or DOM here.
  */
 import { BASIC_MATERIAL_IDS, MATERIALS } from '../content/materials.ts';
-import { PLOT, POINTS_OF_INTEREST } from '../content/woodland.ts';
+import { PLOT } from '../content/woodland.ts';
+import { BRIDGE_QUEST, STORY } from '../content/story.ts';
+import { currentObjective, hasNews, initialStory, interact as storyInteract, type Line, type StoryState } from '../domain/narrative/story.ts';
 import type { Clock } from '../domain/math/rng.ts';
 import { cellKey, type Vec3i } from '../domain/world/grid.ts';
 import { avatarBox, initialAvatar, stepAvatar, type AvatarState, type MoveEvent, type MoveInput, type MoveWorld } from '../domain/world/movement.ts';
 import { columnKey, groundHeight, type Region } from '../domain/world/region.ts';
 import { applyEdit, emptyWorld, isSolid, REJECT_TEXT, type CommandResult, type RejectReason, type WorldState } from '../domain/world/state.ts';
-import { editsForSave, worldFromSave, type SaveStore, type SaveV1, type Settings } from '../persistence/save.ts';
+import { editsForSave, worldFromSave, type SaveStore, type Save, type Settings } from '../persistence/save.ts';
 
 export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'conflict' | 'error';
 export type BuildTool = 'place' | 'remove';
@@ -38,7 +40,9 @@ export class Game {
   settings: Settings;
   readonly profileId: string;
   readonly build: BuildState = { active: false, tool: 'place', material: 'timber', cursor: null };
-  readonly inspected = new Set<string>();
+  story: StoryState;
+  /** NPCs stand in a cell; the avatar walks around them, not through them */
+  private readonly npcCells: ReadonlySet<string>;
   saveStatus: SaveStatus = 'saved';
   private readonly store: SaveStore;
   private readonly clock: Clock;
@@ -50,7 +54,7 @@ export class Game {
   private commandCounter = 0;
   readonly moveWorld: MoveWorld;
 
-  constructor(opts: { region: Region; store: SaveStore; clock: Clock; events: GameEvents; save: SaveV1 | null; profileId: string; settings: Settings }) {
+  constructor(opts: { region: Region; store: SaveStore; clock: Clock; events: GameEvents; save: Save | null; profileId: string; settings: Settings }) {
     this.region = opts.region;
     this.store = opts.store;
     this.clock = opts.clock;
@@ -58,11 +62,13 @@ export class Game {
     this.profileId = opts.save?.profileId ?? opts.profileId;
     this.settings = opts.save?.settings ?? opts.settings;
     this.world = opts.save ? worldFromSave(opts.save) : emptyWorld();
+    this.story = opts.save?.story ?? initialStory(STORY);
+    this.npcCells = new Set(STORY.npcs.map((n) => cellKey([Math.floor(n.position[0]), Math.floor(n.position[1]), Math.floor(n.position[2])])));
     this.avatar = initialAvatar(opts.save?.checkpoint ?? opts.region.spawn, opts.save?.heading ?? opts.region.spawnHeading);
     this.prevAvatar = this.avatar;
     this.lastSavedPos = this.avatar.pos;
     this.moveWorld = {
-      isSolid: (c) => isSolid(this.region, this.world, c),
+      isSolid: (c) => isSolid(this.region, this.world, c) || this.npcCells.has(cellKey(c)),
       isWaterColumn: (x, z) => this.region.waterColumns.has(columnKey(x, z)),
       waterSurfaceY: this.region.waterSurfaceY,
     };
@@ -90,6 +96,12 @@ export class Game {
       this.lastCheckpointAt = now;
       if (moved) this.persist();
     }
+  }
+
+  /** Test builds only (called from the test hook). Places the avatar on the ground at (x, z). */
+  placeAvatarForTest(x: number, z: number): void {
+    const y = Math.max(0, groundHeight(this.region, Math.floor(x), Math.floor(z)));
+    this.avatar = this.prevAvatar = { ...initialAvatar([x, y, z], this.avatar.heading) };
   }
 
   // ----------------------------------------------------------------- building
@@ -168,25 +180,45 @@ export class Game {
 
   // -------------------------------------------------------------- interaction
 
-  nearbyPoi(): (typeof POINTS_OF_INTEREST)[number] | null {
+  /** The nearest NPC or inspectable within reach, with its button label. */
+  nearbyTarget(): { id: string; label: string } | null {
     const [x, , z] = this.avatar.pos;
-    let best: (typeof POINTS_OF_INTEREST)[number] | null = null;
+    let best: { id: string; label: string } | null = null;
     let bestD = Infinity;
-    for (const p of POINTS_OF_INTEREST) {
-      const d = Math.hypot(p.at[0] - x, p.at[2] - z);
-      if (d <= p.radius && d < bestD) {
-        best = p;
+    const consider = (id: string, at: readonly number[], radius: number, label: string) => {
+      const d = Math.hypot(at[0]! - x, at[2]! - z);
+      if (d <= radius && d < bestD) {
+        best = { id, label };
         bestD = d;
       }
-    }
+    };
+    for (const n of STORY.npcs) consider(n.id, n.position, n.talkRadius, `Talk to the ${n.roleLabel.toLowerCase()}`);
+    for (const p of STORY.inspectables) consider(p.id, p.position, p.radius, p.actionLabel);
     return best;
   }
 
-  interact(): string | null {
-    const p = this.nearbyPoi();
-    if (!p) return null;
-    this.inspected.add(p.id);
-    return p.text;
+  /** Talk to or inspect the nearest target. Story changes are saved immediately. */
+  interact(): { target: string; lines: readonly Line[] } | null {
+    const t = this.nearbyTarget();
+    if (!t) return null;
+    const c = storyInteract(STORY, this.story, t.id);
+    if (c.changed) {
+      this.story = c.state;
+      this.persist();
+    }
+    return { target: t.id, lines: c.lines };
+  }
+
+  objective(): string {
+    return currentObjective(STORY, this.story, BRIDGE_QUEST);
+  }
+
+  hasNews(target: string): boolean {
+    return hasNews(STORY, this.story, target);
+  }
+
+  bridgeStage(): string {
+    return this.story.quests[BRIDGE_QUEST]?.stage ?? '';
   }
 
   setReducedMotion(on: boolean): void {
@@ -196,7 +228,7 @@ export class Game {
 
   // -------------------------------------------------------------- persistence
 
-  snapshot(): Omit<SaveV1, 'writeCount' | 'schemaVersion'> {
+  snapshot(): Omit<Save, 'writeCount' | 'schemaVersion'> {
     const a = this.avatar.onGround ? this.avatar.pos : this.avatar.safe;
     return {
       contentVersion: this.region.contentVersion,
@@ -207,6 +239,7 @@ export class Game {
       checkpoint: [a[0], a[1], a[2]],
       heading: this.avatar.heading,
       settings: this.settings,
+      story: this.story,
     };
   }
 

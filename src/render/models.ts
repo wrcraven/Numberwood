@@ -9,8 +9,9 @@ import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeom
 import { cellNoise } from '../domain/math/rng.ts';
 import { DIRS, terrainFaces, type Face, type Surface } from '../domain/world/mesher.ts';
 import { columnKey, groundHeight, type Region } from '../domain/world/region.ts';
+import type { NpcDef, StoryDefs } from '../domain/narrative/story.ts';
 import {
-  BANK, BRIDGE_POSTS, PATH_COLUMNS, PLOT, POINTS_OF_INTEREST, STREAM_MAX_Z, STREAM_MIN_Z, TREES, WHEEL, WORKSHOP, isPlotColumn,
+  BANK, BRIDGE_POSTS, PATH_COLUMNS, PLOT, STREAM_MAX_Z, STREAM_MIN_Z, TREES, WHEEL, WORKSHOP, isPlotColumn,
 } from '../content/woodland.ts';
 
 const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
@@ -363,7 +364,7 @@ export interface Scenery {
   poiMarkers: Map<string, THREE.Object3D>;
 }
 
-export function buildScenery(region: Region): Scenery {
+export function buildScenery(region: Region, story: StoryDefs): Scenery {
   const group = new THREE.Group();
   group.name = 'scenery';
   for (const [x, z] of TREES) group.add(tree(x, z, groundHeight(region, x, z), z > 20 ? 1.15 : 1));
@@ -373,9 +374,10 @@ export function buildScenery(region: Region): Scenery {
   group.add(wheel.group);
   const poiMarkers = new Map<string, THREE.Object3D>();
   const markerMat = std(0xffe08a, { emissive: 0xffc84a, emissiveIntensity: 0.9 });
-  for (const p of POINTS_OF_INTEREST) {
+  for (const p of [...story.npcs.map((n) => ({ id: n.id, at: n.position, h: 1.55 })), ...story.inspectables.map((i) => ({ id: i.id, at: i.position, h: 1.8 }))]) {
     const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), markerMat);
-    m.position.set(p.at[0], p.at[1] + 1.8, p.at[2]);
+    m.position.set(p.at[0], p.at[1] + p.h, p.at[2]);
+    m.userData.baseY = p.at[1] + p.h;
     m.name = `marker-${p.id}`;
     poiMarkers.set(p.id, m);
     group.add(m);
@@ -461,4 +463,197 @@ export function buildAvatar(): AvatarModel {
   shadow.rotation.x = -Math.PI / 2;
   shadow.renderOrder = 1;
   return { root, body, shadow };
+}
+
+// ---------------------------------------------------------------------------
+// Residents (original designs). Role labels only; no final names.
+
+export interface NpcModel {
+  readonly def: NpcDef;
+  readonly root: THREE.Group;
+  readonly body: THREE.Group;
+}
+
+function eyes(head: THREE.Object3D, spread: number, y: number, z: number, r = 0.04): void {
+  const dark = std(0x24180f, { roughness: 0.35 });
+  const shine = std(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.6 });
+  for (const s of [-1, 1]) {
+    const e = new THREE.Mesh(new THREE.SphereGeometry(r, 10, 8), dark);
+    e.position.set(spread * s, y, z);
+    head.add(e);
+    const g = new THREE.Mesh(new THREE.SphereGeometry(r * 0.3, 6, 6), shine);
+    g.position.set(spread * s + r * 0.3, y + r * 0.35, z + r * 0.8);
+    head.add(g);
+  }
+}
+
+/** Beaver inventor: goggles pushed up, tool belt, broad flat tail. */
+function beaver(): { root: THREE.Group; body: THREE.Group } {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const fur = std(0x7a4b2a, { roughness: 0.85 });
+  const light = std(0xc79a6b, { roughness: 0.85 });
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 14), fur);
+  torso.scale.set(1, 1.15, 0.95);
+  torso.position.y = 0.5;
+  torso.castShadow = true;
+  body.add(torso);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.3, 14, 10), light);
+  belly.scale.set(1, 1.2, 0.6);
+  belly.position.set(0, 0.45, 0.2);
+  body.add(belly);
+  const head = new THREE.Group();
+  head.position.set(0, 1.05, 0.05);
+  body.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.3, 18, 14), fur);
+  skull.castShadow = true;
+  head.add(skull);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.16, 12, 10), light);
+  muzzle.scale.set(1.2, 0.85, 1);
+  muzzle.position.set(0, -0.07, 0.22);
+  head.add(muzzle);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.055, 8, 8), std(0x2b1a10));
+  nose.position.set(0, -0.01, 0.37);
+  head.add(nose);
+  const teeth = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.09, 0.03), std(0xfff4d6));
+  teeth.position.set(0, -0.17, 0.33);
+  head.add(teeth);
+  eyes(head, 0.12, 0.06, 0.25);
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 8), fur);
+    ear.position.set(0.24 * sx, 0.2, -0.02);
+    head.add(ear);
+    // goggles pushed up on the forehead
+    const ring = new THREE.Mesh(new THREE.TorusGeometry(0.075, 0.022, 6, 14), std(0xc9963a, { metalness: 0.6, roughness: 0.35 }));
+    ring.position.set(0.09 * sx, 0.2, 0.22);
+    ring.rotation.x = -0.5;
+    head.add(ring);
+    const lens = new THREE.Mesh(new THREE.CircleGeometry(0.06, 14), std(0x9fd4e6, { metalness: 0.2, roughness: 0.1, emissive: 0x2a6a80, emissiveIntensity: 0.3 }));
+    lens.position.set(0.09 * sx, 0.2, 0.225);
+    lens.rotation.x = -0.5;
+    head.add(lens);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.12, 10, 8), std(0x3d2617));
+    foot.scale.set(1, 0.5, 1.5);
+    foot.position.set(0.18 * sx, 0.05, 0.1);
+    body.add(foot);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.07, 0.22, 4, 8), fur);
+    arm.position.set(0.4 * sx, 0.6, 0.1);
+    arm.rotation.z = 0.5 * sx;
+    arm.name = sx < 0 ? 'arm-l' : 'arm-r';
+    body.add(arm);
+  }
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.025, 6, 20), std(0x3b2a1e));
+  strap.rotation.x = Math.PI / 2;
+  strap.position.y = 1.18;
+  head.position.y = 1.05;
+  body.add(strap);
+  const belt = new THREE.Mesh(new THREE.TorusGeometry(0.41, 0.05, 8, 22), std(0x5b3a22));
+  belt.rotation.x = Math.PI / 2;
+  belt.position.y = 0.38;
+  body.add(belt);
+  const tools = [std(0x9a9488, { metalness: 0.6, roughness: 0.4 }), std(0xc9963a, { metalness: 0.5 }), std(0xb5543a)];
+  for (let i = 0; i < 3; i++) {
+    const a = -0.9 + i * 0.9;
+    const t = new THREE.Mesh(new THREE.BoxGeometry(0.06, 0.2, 0.05), tools[i]!);
+    t.position.set(Math.sin(a) * 0.44, 0.33, Math.cos(a) * 0.44);
+    t.rotation.y = a;
+    body.add(t);
+  }
+  const tail = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.06, 0.55), std(0x4a3426, { roughness: 0.6 }));
+  tail.position.set(0, 0.06, -0.55);
+  tail.rotation.x = 0.15;
+  body.add(tail);
+  return { root, body };
+}
+
+/** Field mouse: big round ears, long tail, oversized satchel and a notebook. */
+function fieldMouse(): { root: THREE.Group; body: THREE.Group } {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const fur = std(0xa98b72, { roughness: 0.85 });
+  const pale = std(0xeadbc8, { roughness: 0.85 });
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), fur);
+  torso.scale.set(1, 1.2, 0.95);
+  torso.position.y = 0.3;
+  torso.castShadow = true;
+  body.add(torso);
+  const head = new THREE.Group();
+  head.position.set(0, 0.62, 0.04);
+  body.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.19, 16, 12), fur);
+  skull.castShadow = true;
+  head.add(skull);
+  const snout = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 12), pale);
+  snout.rotation.x = Math.PI / 2;
+  snout.position.set(0, -0.03, 0.22);
+  head.add(snout);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 8), std(0xd36d7a));
+  nose.position.set(0, -0.03, 0.33);
+  head.add(nose);
+  eyes(head, 0.08, 0.04, 0.16, 0.032);
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.CircleGeometry(0.13, 18), fur);
+    ear.position.set(0.17 * sx, 0.17, -0.02);
+    ear.rotation.y = -0.3 * sx;
+    head.add(ear);
+    const inner = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16), std(0xe9a3a0));
+    inner.position.set(0.17 * sx, 0.17, -0.01);
+    inner.rotation.y = -0.3 * sx;
+    head.add(inner);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 6), std(0xe0b7a8));
+    foot.scale.set(1, 0.5, 1.6);
+    foot.position.set(0.1 * sx, 0.03, 0.08);
+    body.add(foot);
+  }
+  const satchel = new THREE.Mesh(new RoundedBoxGeometry(0.26, 0.24, 0.12, 2, 0.04), std(0x4f7d54));
+  satchel.position.set(-0.22, 0.26, 0.04);
+  satchel.rotation.y = -0.3;
+  body.add(satchel);
+  const notebook = new THREE.Mesh(new THREE.BoxGeometry(0.2, 0.26, 0.03), std(0xf2e3c2));
+  notebook.position.set(0.1, 0.38, 0.24);
+  notebook.rotation.set(-0.5, -0.2, 0.1);
+  notebook.name = 'notebook';
+  body.add(notebook);
+  const pages = new THREE.Mesh(new THREE.BoxGeometry(0.21, 0.27, 0.01), std(0xb5543a));
+  pages.position.set(0.1, 0.38, 0.225);
+  pages.rotation.set(-0.5, -0.2, 0.1);
+  body.add(pages);
+  const tail = new THREE.Mesh(new THREE.TorusGeometry(0.25, 0.018, 6, 16, Math.PI * 1.2), std(0xd9a99a));
+  tail.position.set(0, 0.12, -0.35);
+  tail.rotation.set(Math.PI / 2, 0, 0.4);
+  body.add(tail);
+  return { root, body };
+}
+
+export function buildNpcs(story: StoryDefs): NpcModel[] {
+  return story.npcs.map((def) => {
+    const m = def.species === 'beaver' ? beaver() : fieldMouse();
+    m.root.position.set(def.position[0], def.position[1], def.position[2]);
+    m.root.rotation.y = def.facing;
+    m.root.name = def.id;
+    return { def, ...m };
+  });
+}
+
+/** Plan preview: the inventor's outline of the 12 missing deck planks, drawn over the real gap. Not solid. */
+export function buildPlanPreview(cells: readonly (readonly [number, number, number])[]): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'bridge-plan';
+  const fill = new THREE.MeshBasicMaterial({ color: 0xfff1c9, transparent: true, opacity: 0.28, depthWrite: false });
+  const line = new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.14, gapSize: 0.09, transparent: true, opacity: 0.95 });
+  const plank = new THREE.BoxGeometry(0.96, 0.16, 0.96);
+  const edges = new THREE.EdgesGeometry(plank);
+  for (const [x, y, z] of cells) {
+    const f = new THREE.Mesh(plank, fill);
+    f.position.set(x + 0.5, y + 0.92, z + 0.5);
+    g.add(f);
+    const l = new THREE.LineSegments(edges, line);
+    l.position.copy(f.position);
+    l.computeLineDistances();
+    g.add(l);
+  }
+  g.visible = false;
+  return g;
 }

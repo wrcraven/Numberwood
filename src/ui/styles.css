@@ -159,3 +159,18 @@ kbd { background: var(--paper-2); border: 1px solid var(--edge); border-radius: 
 }
 .materials .chip { flex: 1 1 0; min-width: 0; padding: 0 6px; }
 @media (max-width: 420px) { .materials .chip { font-size: 0.9rem; gap: 4px; } }
+
+.speech .speaker { font-weight: 800; font-size: 0.9rem; text-transform: uppercase; letter-spacing: 0.04em; color: #6b4b2a; margin: 0; }
+.speech .speaker:empty { display: none; }
+.speech .row { display: flex; gap: 8px; justify-content: flex-end; }
+.action.subtle { background: transparent; box-shadow: none; }
+.journal-list { list-style: none; padding: 0; margin: 0 0 12px; display: flex; flex-direction: column; gap: 8px; }
+.journal-list li { background: var(--paper-2); border-radius: 12px; padding: 8px 10px; line-height: 1.35; }
+.journal-list .kind { display: inline-block; font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: 0.04em; margin-right: 6px; padding: 1px 6px; border-radius: 6px; }
+.kind-observation { background: #d6efe0; color: #1f5a3a; }
+.kind-report { background: #dfe9f7; color: #1f3f6a; }
+.kind-theory { background: #f7e3c9; color: #6a3f12; }
+/* Narrow portrait: the status row takes the top line; the objective sits below it, beside the camera buttons. */
+@media (max-width: 520px) and (orientation: portrait) {
+  .objective { top: calc(var(--safe-t) + 70px); max-width: calc(100vw - 150px); }
+}

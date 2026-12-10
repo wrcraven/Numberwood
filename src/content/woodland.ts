@@ -103,30 +103,6 @@ function buildRegion(): Region {
 
 export const WOODLAND: Region = buildRegion();
 
-/** Points of interest the player can inspect in M0. */
-export const POINTS_OF_INTEREST = [
-  {
-    id: 'poi_crossing',
-    at: [17.9, BANK, 11.5] as const,
-    radius: 3,
-    actionLabel: 'Look at the crossing',
-    text: 'The old crossing is broken. Two rows of six deck planks are missing, and the water is too deep to wade.',
-  },
-  {
-    id: 'poi_plot',
-    at: [6.9, BANK, 5.9] as const,
-    radius: 4.5,
-    actionLabel: 'Read the plot sign',
-    text: 'This patch of land is yours. Open Build to place and remove blocks here. Basic materials never run out.',
-  },
-  {
-    id: 'poi_workshop',
-    at: [19.6, BANK, 7.5] as const,
-    radius: 2.5,
-    actionLabel: 'Knock on the door',
-    text: 'Nobody answers. Somewhere inside, something goes clunk, then whirr, then clunk again.',
-  },
-] as const;
 
 /** Worn footpaths (surface tint only), as polylines rasterized two cells wide. */
 const PATH_LINES: readonly (readonly (readonly [number, number])[])[] = [

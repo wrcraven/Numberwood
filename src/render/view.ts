@@ -6,12 +6,14 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { MATERIALS, type MaterialDef } from '../content/materials.ts';
-import { PLOT, POINTS_OF_INTEREST } from '../content/woodland.ts';
+import { PLOT } from '../content/woodland.ts';
+import { blueprintCells } from '../domain/world/blueprint.ts';
+import type { StoryDefs } from '../domain/narrative/story.ts';
 import { cellNoise } from '../domain/math/rng.ts';
 import { parseCellKey, type Vec3i } from '../domain/world/grid.ts';
 import type { Region } from '../domain/world/region.ts';
 import type { WorldState } from '../domain/world/state.ts';
-import { buildAvatar, buildScenery, buildTerrain, buildWater, type AvatarModel, type Scenery, type Water } from './models.ts';
+import { buildAvatar, buildNpcs, buildPlanPreview, buildScenery, buildTerrain, buildWater, type AvatarModel, type NpcModel, type Scenery, type Water } from './models.ts';
 
 export interface CameraRig {
   yaw: number;
@@ -28,7 +30,10 @@ export interface FrameInput {
   readonly time: number;
   readonly reducedMotion: boolean;
   readonly build: { readonly active: boolean; readonly cursor: Vec3i | null; readonly tool: 'place' | 'remove'; readonly valid: boolean; readonly material: string };
-  readonly inspected: ReadonlySet<string>;
+  /** targets whose next conversation changes something (show a marker) */
+  readonly news: ReadonlySet<string>;
+  /** show the inventor's outline of the missing deck */
+  readonly showPlan: boolean;
 }
 
 export interface Pick {
@@ -103,6 +108,8 @@ export class WorldView {
   private readonly water: Water;
   private readonly scenery: Scenery;
   private readonly avatar: AvatarModel;
+  private readonly npcs: NpcModel[];
+  private readonly plan: THREE.Group;
   private readonly blocks = new BlockLayer(MATERIALS);
   private readonly ghost: THREE.Group;
   private readonly ghostFill: THREE.Mesh;
@@ -115,7 +122,7 @@ export class WorldView {
   private wasOnGround = true;
   private stepPhase = 0;
 
-  constructor(canvas: HTMLCanvasElement, region: Region, quality: { maxDpr: number; shadows: boolean; shadowSize: number }) {
+  constructor(canvas: HTMLCanvasElement, region: Region, story: StoryDefs, quality: { maxDpr: number; shadows: boolean; shadowSize: number }) {
     this.region = region;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.maxDpr));
@@ -146,9 +153,12 @@ export class WorldView {
 
     this.terrain = buildTerrain(region);
     this.water = buildWater(region);
-    this.scenery = buildScenery(region);
+    this.scenery = buildScenery(region, story);
     this.avatar = buildAvatar();
-    this.scene.add(this.terrain, this.water.mesh, this.scenery.group, this.avatar.root, this.avatar.shadow, this.blocks.group);
+    this.npcs = buildNpcs(story);
+    this.plan = buildPlanPreview(blueprintCells(region.bridge));
+    this.scene.add(this.terrain, this.water.mesh, this.scenery.group, this.avatar.root, this.avatar.shadow, this.blocks.group, this.plan);
+    for (const n of this.npcs) this.scene.add(n.root);
 
     // build ghost: translucent fill + outline; distinct from solid blocks, no collision
     this.ghost = new THREE.Group();
@@ -276,13 +286,29 @@ export class WorldView {
     // the wheel turns slowly the wrong way: a mystery for the next chapter
     this.scenery.wheel.rotor.rotation.z = f.reducedMotion ? 0.3 : t * 0.35;
     if (this.scenery.gear && !f.reducedMotion) this.scenery.gear.rotation.z = t * 0.8;
-    for (const p of POINTS_OF_INTEREST) {
-      const m = this.scenery.poiMarkers.get(p.id);
-      if (!m) continue;
-      m.visible = !f.inspected.has(p.id) && !f.build.active;
-      m.position.y = p.at[1] + 1.8 + (f.reducedMotion ? 0 : Math.sin(t * 2 + p.at[0]) * 0.12);
+    for (const [id, m] of this.scenery.poiMarkers) {
+      m.visible = f.news.has(id) && !f.build.active;
+      m.position.y = (m.userData.baseY as number) + (f.reducedMotion ? 0 : Math.sin(t * 2 + m.position.x) * 0.12);
       m.rotation.y = f.reducedMotion ? 0 : t;
     }
+    // residents: idle breathing, and turn to face the player when close
+    for (const n of this.npcs) {
+      const dx = x - n.def.position[0], dz = z - n.def.position[2];
+      const near = Math.hypot(dx, dz) < n.def.talkRadius + 1;
+      const want = near ? Math.atan2(dx, dz) : n.def.facing;
+      let d = want - n.root.rotation.y;
+      d = Math.atan2(Math.sin(d), Math.cos(d));
+      n.root.rotation.y += d * Math.min(1, dt * 5);
+      if (!f.reducedMotion) {
+        const phase = t * 2.1 + n.def.position[0];
+        n.body.scale.y = 1 + Math.sin(phase) * 0.02;
+        const arm = n.body.getObjectByName('arm-r');
+        if (arm) arm.rotation.x = Math.sin(t * 3) * 0.35; // the inventor tinkers
+        const book = n.body.getObjectByName('notebook');
+        if (book) book.rotation.z = 0.1 + Math.sin(t * 1.3) * 0.08;
+      }
+    }
+    this.plan.visible = f.showPlan;
 
     // build mode visuals
     this.plotGrid.visible = f.build.active;

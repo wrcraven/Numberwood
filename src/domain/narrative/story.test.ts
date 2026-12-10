@@ -1,0 +1,100 @@
+import { describe, expect, it } from 'vitest';
+import { BRIDGE_QUEST, STORY, STORY_RAW } from '../../content/story.ts';
+import { currentObjective, hasNews, initialStory, interact, validateStory, validateStoryState, type StoryState } from './story.ts';
+
+const talk = (s: StoryState, ...targets: string[]) => targets.reduce((acc, t) => interact(STORY, acc, t).state, s);
+const stage = (s: StoryState) => s.quests[BRIDGE_QUEST]!.stage;
+
+describe('chapter 1 bridge quest', () => {
+  it('starts at meet with a child-facing objective', () => {
+    const s = initialStory(STORY);
+    expect(stage(s)).toBe('meet');
+    expect(currentObjective(STORY, s, BRIDGE_QUEST)).toMatch(/workshop/);
+    expect(hasNews(STORY, s, 'npc_inventor')).toBe(true);
+  });
+
+  it('normal order: inventor → crossing → inventor reaches plan', () => {
+    let s = initialStory(STORY);
+    const meet = interact(STORY, s, 'npc_inventor');
+    expect(meet.triggerId).toBe('t_inventor_meet');
+    expect(meet.lines.length).toBeGreaterThan(0);
+    s = meet.state;
+    expect(stage(s)).toBe('inspect');
+    s = talk(s, 'poi_crossing');
+    expect(stage(s)).toBe('report');
+    expect(s.journal).toContain('j_gap');
+    s = talk(s, 'npc_inventor');
+    expect(stage(s)).toBe('plan');
+    expect(s.flags).toEqual(expect.arrayContaining(['met_inventor', 'gap_inspected', 'plan_requested']));
+  });
+
+  it('inspecting the crossing first still works and skips the extra trip', () => {
+    let s = talk(initialStory(STORY), 'poi_crossing');
+    expect(stage(s)).toBe('meet');
+    expect(s.journal).toEqual(['j_gap']);
+    const c = interact(STORY, s, 'npc_inventor');
+    expect(c.triggerId).toBe('t_inventor_meet_after_inspect');
+    s = c.state;
+    expect(stage(s)).toBe('plan');
+  });
+
+  it('repeating conversations never duplicates journal entries or flags, and stages never go back', () => {
+    let s = talk(initialStory(STORY), 'npc_inventor', 'poi_crossing', 'npc_inventor', 'npc_field_mouse');
+    const snapshot = JSON.stringify(s);
+    s = talk(s, 'npc_inventor', 'poi_crossing', 'npc_field_mouse', 'npc_inventor', 'poi_plot');
+    expect(JSON.stringify(s)).toBe(snapshot);
+    expect(new Set(s.journal).size).toBe(s.journal.length);
+    expect(hasNews(STORY, s, 'npc_inventor')).toBe(false);
+  });
+
+  it('the field mouse adds a report and a theory, kept separate from observations', () => {
+    const s = talk(initialStory(STORY), 'npc_field_mouse');
+    expect(s.journal).toEqual(['j_thrum_heard', 'j_thrum_frog']);
+    expect(STORY.journal.get('j_thrum_heard')!.kind).toBe('report');
+    expect(STORY.journal.get('j_thrum_frog')!.kind).toBe('theory');
+    expect(stage(s)).toBe('meet'); // optional: does not move the quest
+    const again = interact(STORY, s, 'npc_field_mouse');
+    expect(again.triggerId).toBeNull();
+    expect(again.lines[0]!.speaker).toBe('npc_field_mouse');
+  });
+
+  it('every line is short (1-3 sentences) and no conversation exceeds 4 turns', () => {
+    for (const t of STORY.triggers) {
+      expect(t.lines.length).toBeLessThanOrEqual(4);
+      for (const l of t.lines) expect((l.text.match(/[.!?](\s|$)/g) ?? []).length).toBeLessThanOrEqual(3);
+    }
+  });
+});
+
+describe('story validation', () => {
+  const clone = () => JSON.parse(JSON.stringify(STORY_RAW));
+  it.each<[string, (d: any) => void, RegExp]>([ // eslint-disable-line @typescript-eslint/no-explicit-any
+    ['unknown target', (d) => (d.triggers[0].target = 'npc_ghost'), /unknown target/],
+    ['unknown journal entry', (d) => (d.triggers[0].effects.add_journal = ['j_nope']), /unknown journal entry/],
+    ['unknown flag', (d) => (d.triggers[0].effects.add_flags = ['flying']), /unknown flag/],
+    ['unknown stage', (d) => (d.triggers[0].effects.set_stage.stage = 'done'), /no stage done/],
+    ['unknown speaker', (d) => (d.triggers[0].lines[0].speaker = 'npc_crow'), /unknown speaker/],
+    ['duplicate id', (d) => (d.triggers[1].id = d.triggers[0].id), /duplicate id/],
+    ['unreachable stage', (d) => d.quests[0].stages.push({ id: 'built', objective: 'x' }), /unreachable/],
+    ['bad journal kind', (d) => (d.journal_entries[0].kind = 'fact'), /kind must be/],
+    ['missing why', (d) => delete d.quests[0].why_the_child_cares, /why_the_child_cares/],
+    ['too long line', (d) => (d.triggers[0].lines[0].text = 'a'.repeat(300)), /longer than/],
+  ])('rejects %s', (_l, mutate, pattern) => {
+    const d = clone();
+    mutate(d);
+    const r = validateStory(d);
+    expect(r.ok).toBe(false);
+    if (!r.ok) expect(r.errors.join('\n')).toMatch(pattern);
+  });
+
+  it('validates saved story state against definitions', () => {
+    const s = talk(initialStory(STORY), 'npc_inventor', 'poi_crossing');
+    expect(validateStoryState(STORY, JSON.parse(JSON.stringify(s)))).toEqual(s);
+    expect(validateStoryState(STORY, { ...s, flags: ['nope'] })).toBeNull();
+    expect(validateStoryState(STORY, { ...s, journal: ['j_gap', 'j_gap'] })).toBeNull();
+    expect(validateStoryState(STORY, { ...s, quests: { [BRIDGE_QUEST]: { stage: 'flying', version: 1 } } })).toBeNull();
+    expect(validateStoryState(STORY, { ...s, quests: { [BRIDGE_QUEST]: { stage: 'plan', version: 2 } } })).toBeNull();
+    // a quest missing from an older save starts fresh instead of failing
+    expect(validateStoryState(STORY, { ...s, quests: {} })!.quests[BRIDGE_QUEST]!.stage).toBe('meet');
+  });
+});
