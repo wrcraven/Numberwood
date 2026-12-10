@@ -1,0 +1,170 @@
+/**
+ * Content validation run at build time (npm run validate:content) and in
+ * unit tests. Checks the design fixtures in /content against independent
+ * recomputation, and the authored runtime region against its contracts.
+ */
+import { validateSkillGraph, type SkillGraph } from '../domain/learning/skillGraph.ts';
+import { bridgeVariants, wheelVariants, type VariantInstance } from '../domain/learning/sliceVariants.ts';
+import { equals, rational, toString } from '../domain/math/rational.ts';
+import { applyEncounterAction, type EncounterAction, type EncounterRules, type EncounterState } from '../domain/magic/encounter.ts';
+import { deckMeetsBanks, validateBlueprint } from '../domain/world/blueprint.ts';
+import { cellKey, type Vec3i } from '../domain/world/grid.ts';
+import { fits } from '../domain/world/movement.ts';
+import { groundHeight, isAuthoredSolid, zoneAt, type Region } from '../domain/world/region.ts';
+import { emptyWorld, isSolid } from '../domain/world/state.ts';
+import { MATERIAL_IDS } from './materials.ts';
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number.NaN);
+
+export interface ContentReport {
+  readonly errors: string[];
+  readonly facts: string[];
+}
+
+function compareVariants(label: string, fixture: unknown, generated: VariantInstance[], graph: SkillGraph | null, errors: string[]): void {
+  if (!Array.isArray(fixture)) return void errors.push(`${label}.variants must be an array`);
+  if (fixture.length !== generated.length) errors.push(`${label}: expected ${generated.length} variants, fixture has ${fixture.length}`);
+  for (const g of generated) {
+    const f = fixture.find((v: unknown) => isObj(v) && v.skill_id === g.skillId) as Record<string, unknown> | undefined;
+    if (!f) {
+      errors.push(`${label}: fixture missing variant ${g.skillId}`);
+      continue;
+    }
+    if (f.prompt !== g.prompt) errors.push(`${label}/${g.skillId}: prompt differs from generator: "${String(f.prompt)}" vs "${g.prompt}"`);
+    const fixtureAnswer = Array.isArray(f.answer) ? f.answer : [f.answer];
+    const ok = fixtureAnswer.length === g.answer.length && fixtureAnswer.every((a, i) => Number.isSafeInteger(a) && equals(rational(a as number), g.answer[i]!));
+    if (!ok) errors.push(`${label}/${g.skillId}: answer ${JSON.stringify(f.answer)} but oracle says ${g.answer.map(toString).join(', ')}`);
+    if (graph && !graph.skills.has(g.skillId)) errors.push(`${label}/${g.skillId}: skill not in starter graph`);
+  }
+}
+
+export function validateSliceContract(raw: unknown, graph: SkillGraph | null, region: Region): ContentReport {
+  const errors: string[] = [];
+  const facts: string[] = [];
+  if (!isObj(raw) || raw.schema_version !== 1) return { errors: ['slice contract: schema_version must be 1'], facts };
+  const bridge = raw.bridge, wheel = raw.wheel, enc = raw.encounter, habitat = raw.habitat;
+  if (!isObj(bridge) || !isObj(wheel) || !isObj(enc) || !isObj(habitat)) return { errors: ['slice contract: missing section'], facts };
+
+  // Bridge geometry
+  const dims = bridge.dimensions;
+  const comps = bridge.components;
+  if (!Array.isArray(dims) || dims.length !== 3 || !Array.isArray(comps)) {
+    errors.push('bridge: dimensions/components malformed');
+  } else {
+    const [dx, dy, dz] = dims.map(num) as [number, number, number];
+    if (comps.length !== dx * dy * dz) errors.push(`bridge: ${comps.length} components for ${dx}×${dy}×${dz}`);
+    const offsets = new Set<string>();
+    const ids = new Set<string>();
+    for (const c of comps as unknown[]) {
+      if (!isObj(c) || typeof c.id !== 'string' || !Array.isArray(c.offset)) {
+        errors.push('bridge: malformed component');
+        continue;
+      }
+      if (ids.has(c.id)) errors.push(`bridge: duplicate id ${c.id}`);
+      ids.add(c.id);
+      offsets.add(cellKey(c.offset as unknown as Vec3i));
+      if (!MATERIAL_IDS.has(String(c.material_id))) errors.push(`bridge/${c.id}: unknown material`);
+    }
+    if (offsets.size !== comps.length) errors.push('bridge: duplicate offsets');
+    // Runtime blueprint must be the same geometry as the contract.
+    const runtime = new Map(region.bridge.components.map((c) => [c.id, cellKey(c.offset)]));
+    for (const c of comps as Record<string, unknown>[]) {
+      if (runtime.get(String(c.id)) !== cellKey(c.offset as unknown as Vec3i)) errors.push(`bridge/${String(c.id)}: runtime blueprint differs from contract`);
+    }
+    if (runtime.size !== comps.length) errors.push('bridge: runtime component count differs');
+    facts.push(`bridge ${dx}×${dz} deck = ${comps.length} unique components`);
+
+    const source = num(bridge.source_energy);
+    const config = bridge.energy_configuration;
+    if (!Array.isArray(config) || config.reduce((a: number, b) => a + num(b), 0) !== source) errors.push('bridge: energy configuration does not conserve source energy');
+    const generated = bridgeVariants({ rows: dx, length: dz, fractionDenominator: 3, sourceEnergy: source, ratio: [1, 2] });
+    compareVariants('bridge', bridge.variants, generated, graph, errors);
+    const ratio = generated.find((g) => g.skillId === 'ratio_share')!;
+    if (!Array.isArray(config) || !config.every((v, i) => equals(rational(num(v)), ratio.answer[i]!))) errors.push('bridge: ratio variant does not equal energy configuration');
+  }
+
+  // Water wheel
+  const branches = wheel.branches;
+  const wsrc = num(wheel.source_energy);
+  if (!Array.isArray(branches) || branches.reduce((a: number, b) => a + num(b), 0) !== wsrc) errors.push('wheel: branches do not conserve source');
+  else if (!branches.every((b) => b === branches[0])) errors.push('wheel: branches are not equal shares');
+  else compareVariants('wheel', wheel.variants, wheelVariants({ sourceEnergy: wsrc, gardens: branches.length }), graph, errors);
+
+  // Encounter golden path
+  const rules: EncounterRules = {
+    maxVitality: num(enc.max_vitality), maxEnergy: num(enc.max_energy), pulseDamage: num(enc.pulse_damage),
+    stabilizeCost: num(enc.stabilize_cost), stabilizeReduction: num(enc.stabilize_reduction), protectCost: num(enc.protect_cost),
+    restoreCost: num(enc.restore_cost), restoreAmount: num(enc.restore_amount), calibrateMaxTransfer: num(enc.calibrate_max_transfer),
+  };
+  let s: EncounterState = { vitality: num(enc.vitality), energy: num(enc.energy), reservoir: num(enc.reservoir), disturbance: num(enc.disturbance), protectedNext: false, outcome: 'active', turn: 0 };
+  const golden = Array.isArray(enc.golden_actions) ? enc.golden_actions : [];
+  for (const a of golden) {
+    const action: EncounterAction = a === 'calibrate' ? { type: 'calibrate', challengeResolved: true } : { type: a as 'stabilize' | 'protect' | 'restore' };
+    const r = applyEncounterAction(rules, s, action);
+    if (!r.ok) {
+      errors.push(`encounter: golden action ${String(a)} rejected (${r.reason})`);
+      break;
+    }
+    s = r.state;
+  }
+  const gr = enc.golden_result;
+  if (!isObj(gr) || s.outcome !== 'won' || s.vitality !== gr.vitality || s.energy !== gr.energy || s.reservoir !== gr.reservoir || s.disturbance !== gr.disturbance) {
+    errors.push(`encounter: golden path ends ${JSON.stringify(s)}, fixture expects ${JSON.stringify(gr)}`);
+  } else facts.push(`encounter golden path wins with vitality ${s.vitality}, energy ${s.energy}, reservoir ${s.reservoir}`);
+
+  const xp = [bridge.reward_xp, wheel.reward_xp, enc.reward_xp, habitat.reward_xp].map(num);
+  const total = xp.reduce((a, b) => a + b, 0);
+  if (total !== num(raw.expected_total_xp)) errors.push(`xp: rewards sum to ${total}, expected ${String(raw.expected_total_xp)}`);
+  else facts.push(`quest XP ${xp.join(' + ')} = ${total}`);
+  return { errors, facts };
+}
+
+export function validateRegion(region: Region): ContentReport {
+  const errors: string[] = [];
+  const facts: string[] = [];
+  const [sx, , sz] = region.size;
+  if (region.heights.length !== sx * sz) errors.push('region: heights length mismatch');
+  if (!region.heights.every((h) => Number.isInteger(h) && h >= 0 && h < region.size[1])) errors.push('region: height out of range');
+  const ids = new Set<string>();
+  for (const z of region.zones) {
+    if (ids.has(z.id)) errors.push(`region: duplicate zone ${z.id}`);
+    ids.add(z.id);
+    if (z.min.some((v, i) => v > z.max[i]!)) errors.push(`zone ${z.id}: min > max`);
+  }
+  errors.push(...validateBlueprint(region, region.bridge, MATERIAL_IDS));
+  if (!deckMeetsBanks(region, region.bridge)) errors.push('bridge: deck surface is not flush with both banks');
+
+  const spawn = region.spawn;
+  const world = { isSolid: (c: Vec3i) => isSolid(region, emptyWorld(), c), isWaterColumn: () => false, waterSurfaceY: 0 };
+  if (!fits(world, spawn)) errors.push('spawn: avatar does not fit');
+  if (fits(world, [spawn[0], spawn[1] - 0.05, spawn[2]])) errors.push('spawn: avatar would float, not standing on ground');
+  if (zoneAt(region, [Math.floor(spawn[0]), Math.floor(spawn[1]), Math.floor(spawn[2])]).permission === 'out_of_bounds') errors.push('spawn: out of bounds');
+
+  // Personal plot: every cell must resolve to the plot (no protected overlap) and its floor must be ground.
+  const plot = region.zones.find((z) => z.kind === 'personal_plot');
+  if (!plot) errors.push('region: no personal plot');
+  else {
+    let cells = 0;
+    for (let x = plot.min[0]; x <= plot.max[0]; x++) for (let z = plot.min[2]; z <= plot.max[2]; z++) {
+      if (groundHeight(region, x, z) !== plot.min[1]) errors.push(`plot: column ${x},${z} floor is not at y=${plot.min[1]}`);
+      for (let y = plot.min[1]; y <= plot.max[1]; y++) {
+        if (zoneAt(region, [x, y, z]).permission !== 'personal_plot') errors.push(`plot: ${x},${y},${z} overridden`);
+        if (isAuthoredSolid(region, [x, y, z])) errors.push(`plot: ${x},${y},${z} blocked by scenery`);
+        cells++;
+      }
+    }
+    facts.push(`personal plot ${plot.max[0] - plot.min[0] + 1}×${plot.max[2] - plot.min[2] + 1} columns, ${cells} buildable cells`);
+  }
+  facts.push(`region ${region.id} ${sx}×${sz}, bridge gap ${region.bridge.components.length} cells validated`);
+  return { errors, facts };
+}
+
+export function validateAll(skillsRaw: unknown, sliceRaw: unknown, region: Region): ContentReport {
+  const g = validateSkillGraph(skillsRaw);
+  const errors = g.ok ? [] : g.errors.map((e) => `skills: ${e}`);
+  const facts = g.ok ? [`${g.value.skills.size} starter skills, acyclic`] : [];
+  const slice = validateSliceContract(sliceRaw, g.ok ? g.value : null, region);
+  const reg = validateRegion(region);
+  return { errors: [...errors, ...slice.errors, ...reg.errors], facts: [...facts, ...slice.facts, ...reg.facts] };
+}
