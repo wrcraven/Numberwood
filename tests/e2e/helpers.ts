@@ -12,6 +12,7 @@ export type Snapshot = {
   story: { quests: Record<string, { stage: string }>; flags: string[]; journal: string[] };
   learning: {
     readiness: string;
+    grade: string | null;
     pending: null | { skillId: string; attempts: number; hintsShown: number; revealed: boolean; solved: boolean };
     tokens: { id: string; result: string; energy: number[]; consumed: boolean }[];
     resolutions: { result: string; skillId: string }[];
@@ -23,15 +24,15 @@ export const flush = (page: Page) => page.evaluate(() => (window as unknown as {
 export const project = (page: Page, c: [number, number, number]) =>
   page.evaluate((cell) => (window as unknown as { __nw: { projectCell(c: number[]): { x: number; y: number } } }).__nw.projectCell(cell), c);
 
-/** Load the game. A fresh game asks for readiness first; pick one (default: not sure). */
-export async function start(page: Page, errors: string[], readiness = 'unsure') {
+/** Load the game. A fresh game asks for the grade first; pick one (default: not sure). */
+export async function start(page: Page, errors: string[], grade = 'unsure') {
   page.on('pageerror', (e) => errors.push(e.message));
   page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
   page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4173')) errors.push(`external request ${r.url()}`); });
   await page.goto('/');
   await page.waitForFunction(() => (window as unknown as { __nw?: { ready: boolean } }).__nw?.ready === true);
   if (await page.locator('#welcome').isVisible()) {
-    await page.locator(`#welcome-options input[value="${readiness}"]`).check();
+    await page.locator(`#welcome-options input[value="${grade}"]`).check();
     await page.locator('#btn-welcome-go').click();
     await expect(page.locator('#welcome')).toBeHidden();
   }

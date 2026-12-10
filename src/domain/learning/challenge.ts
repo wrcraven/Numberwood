@@ -16,6 +16,18 @@ import type { SliceSkillId, VariantInstance } from './sliceVariants.ts';
 
 export type Readiness = 'counting' | 'adding' | 'multiplying' | 'fractions_ratios' | 'unsure';
 export const READINESS: readonly Readiness[] = ['counting', 'adding', 'multiplying', 'fractions_ratios', 'unsure'];
+
+/**
+ * The grade the child (or a grown-up) gives at the start. Optional, kept only
+ * in the local save, never shown as a label; it only picks the starting tier,
+ * then performance adapts (chooseTier). Same outcomes and rewards for all.
+ */
+export type Grade = 'K' | '1' | '2' | '3' | '4' | '5' | '6';
+export const GRADES: readonly Grade[] = ['K', '1', '2', '3', '4', '5', '6'];
+export const GRADE_START: Readonly<Record<Grade, Readiness>> = {
+  K: 'counting', '1': 'adding', '2': 'adding', '3': 'multiplying', '4': 'multiplying', '5': 'fractions_ratios', '6': 'fractions_ratios',
+};
+export const readinessForGrade = (g: Grade | null): Readiness => (g ? GRADE_START[g] : 'unsure');
 export type ResultType = 'independent' | 'assisted' | 'revealed' | 'abandoned';
 
 export interface ChallengeContext {
@@ -81,6 +93,8 @@ export interface Token {
 
 export interface LearningState {
   readonly readiness: Readiness;
+  /** null = not given ("Not sure") */
+  readonly grade: Grade | null;
   readonly counter: number;
   readonly pending: Pending | null;
   readonly attempts: readonly AttemptRecord[];
@@ -90,8 +104,8 @@ export interface LearningState {
 
 export const MAX_ATTEMPT_RECORDS = 500;
 
-export const initialLearning = (readiness: Readiness = 'unsure'): LearningState => ({
-  readiness, counter: 0, pending: null, attempts: [], resolutions: [], tokens: [],
+export const initialLearning = (readiness: Readiness = 'unsure', grade: Grade | null = null): LearningState => ({
+  readiness, grade, counter: 0, pending: null, attempts: [], resolutions: [], tokens: [],
 });
 
 const START_TIER: Readonly<Record<Readiness, number>> = { counting: 0, adding: 1, multiplying: 2, fractions_ratios: 3, unsure: 1 };
@@ -266,6 +280,11 @@ export function setReadiness(ls: LearningState, r: Readiness): LearningState {
   return { ...ls, readiness: r };
 }
 
+/** Record the grade and start from its tier. Like setReadiness, it never changes an open question or reward. */
+export function setGrade(ls: LearningState, g: Grade | null): LearningState {
+  return { ...ls, grade: g, readiness: readinessForGrade(g) };
+}
+
 // ---------------------------------------------------------------- load validation
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -275,6 +294,9 @@ const RESULTS: readonly string[] = ['independent', 'assisted', 'revealed', 'aban
 /** Validate stored learning state against known contexts. Returns null when anything is off. */
 export function validateLearningState(raw: unknown, contexts: readonly ChallengeContext[]): LearningState | null {
   if (!isObj(raw) || !READINESS.includes(raw.readiness as Readiness) || !isInt(raw.counter)) return null;
+  // grade arrived after save v3 shipped locally; a missing grade reads as "not given"
+  const grade = raw.grade === undefined || raw.grade === null ? null : GRADES.includes(raw.grade as Grade) ? (raw.grade as Grade) : undefined;
+  if (grade === undefined) return null;
   if (!Array.isArray(raw.attempts) || !Array.isArray(raw.resolutions) || !Array.isArray(raw.tokens)) return null;
   if (raw.attempts.length > MAX_ATTEMPT_RECORDS) return null;
   const byId = new Map(contexts.map((c) => [c.id, c]));
@@ -308,7 +330,7 @@ export function validateLearningState(raw: unknown, contexts: readonly Challenge
     tokenIds.add(t.id);
   }
   return {
-    readiness: raw.readiness as Readiness, counter: raw.counter, pending,
+    readiness: raw.readiness as Readiness, grade, counter: raw.counter, pending,
     attempts: raw.attempts as AttemptRecord[], resolutions: raw.resolutions as ResolutionRecord[], tokens: raw.tokens as Token[],
   };
 }

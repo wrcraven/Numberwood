@@ -10,8 +10,8 @@ import { BRIDGE_PLAN, CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { BRIDGE_PROJECT } from '../content/projects.ts';
 import { nextProjectCell, projectProgress, type ProjectCell, type ProjectProgress } from '../domain/world/project.ts';
 import {
-  canReveal, initialLearning, requestChallenge, resolveChallenge, revealSolution, setReadiness, showHint, submitAnswer, switchQuestion, variantFor,
-  type ChallengeContext, type Feedback, type LearningState, type Pending, type Readiness, type Token,
+  canReveal, initialLearning, requestChallenge, resolveChallenge, revealSolution, setGrade, setReadiness, showHint, submitAnswer, switchQuestion, variantFor,
+  type ChallengeContext, type Feedback, type Grade, type LearningState, type Pending, type Readiness, type Token,
 } from '../domain/learning/challenge.ts';
 import type { VariantInstance } from '../domain/learning/sliceVariants.ts';
 import type { Clock } from '../domain/math/rng.ts';
@@ -380,6 +380,11 @@ export class Game {
     if (contextId === BRIDGE_PLAN.id) this.story = applyEvent(STORY, this.story, 'ev_bridge_plan_resolved');
     this.persist();
     return r.token;
+  }
+
+  setGrade(g: Grade | null): void {
+    this.learning = setGrade(this.learning, g);
+    this.persist();
   }
 
   setReadiness(r: Readiness): void {

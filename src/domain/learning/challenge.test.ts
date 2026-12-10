@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import { BRIDGE_PLAN as ctx } from '../../content/challenges.ts';
 import {
-  chooseTier, classify, consumeToken, initialLearning, requestChallenge, resolveChallenge, revealSolution, setReadiness, showHint,
-  submitAnswer, switchQuestion, validateLearningState, type LearningState, type Readiness,
+  chooseTier, classify, consumeToken, initialLearning, requestChallenge, readinessForGrade, resolveChallenge, revealSolution, setGrade, setReadiness, showHint, GRADES,
+  submitAnswer, switchQuestion, validateLearningState, type Grade, type LearningState, type Readiness,
 } from './challenge.ts';
 import { toString } from '../math/rational.ts';
 
@@ -195,5 +195,43 @@ describe('tokens, switching, adaptation', () => {
     expect(validateLearningState({ ...r.state, readiness: 'grade3' }, [ctx])).toBeNull();
     expect(validateLearningState({ ...r.state, pending: { ...r.state.pending, contextId: 'nope' } }, [ctx])).toBeNull();
     expect(validateLearningState({ ...r.state, pending: { ...r.state.pending, hintsShown: 9 } }, [ctx])).toBeNull();
+  });
+});
+
+describe('grade sets only the starting tier (D23)', () => {
+  it('maps K–6 and "not given" to a start, with the same token for every grade', () => {
+    const start = (g: Grade | null) => {
+      const r = requestChallenge(setGrade(initialLearning(), g), ctx, 'local-gradeprobe');
+      if (r.kind === 'already_resolved') throw new Error('unexpected');
+      return r.variant.skillId;
+    };
+    expect(start('K')).toBe('count_objects');
+    expect(start('1')).toBe('add_within_20');
+    expect(start('2')).toBe('add_within_20');
+    expect(start('3')).toBe('multiply_facts');
+    expect(start('4')).toBe('multiply_facts');
+    expect(start('5')).toBe('ratio_share');
+    expect(start('6')).toBe('ratio_share');
+    expect(start(null)).toBe('add_within_20');
+    for (const g of GRADES) expect(readinessForGrade(g)).not.toBe('unsure');
+  });
+  it('a grade never locks: two first-attempt errors still step down a tier', () => {
+    let ls = setGrade(initialLearning(), '6');
+    for (let i = 0; i < 2; i++) {
+      const r = requestChallenge(ls, ctx, 'local-gradeprobe');
+      if (r.kind === 'already_resolved') throw new Error('unexpected');
+      const s = submitAnswer(r.state, ctx, ['6', '6'], `g${i}`, i);
+      ls = switchQuestion(s.state, ctx, 'local-gradeprobe', i).state;
+      ls = { ...ls, pending: null };
+    }
+    const r = requestChallenge(ls, ctx, 'local-gradeprobe');
+    expect(r.kind !== 'already_resolved' && r.variant.skillId).toBe('multiply_facts');
+  });
+  it('stored grade is validated; an old save without one reads as not given', () => {
+    const raw = JSON.parse(JSON.stringify(setGrade(initialLearning(), '3')));
+    expect(validateLearningState(raw, [ctx])?.grade).toBe('3');
+    const { grade: _g, ...old } = raw;
+    expect(validateLearningState(old, [ctx])?.grade).toBeNull();
+    expect(validateLearningState({ ...raw, grade: '9' }, [ctx])).toBeNull();
   });
 });

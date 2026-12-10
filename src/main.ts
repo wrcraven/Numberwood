@@ -14,12 +14,11 @@ import { groundHeight } from './domain/world/region.ts';
 import type { Vec3i } from './domain/world/grid.ts';
 import { InputController, type Action } from './input/input.ts';
 import { openIndexedDbBackend } from './persistence/indexedDbBackend.ts';
-import { SaveStore, type OpenResult } from './persistence/save.ts';
+import { MemoryBackend, SaveStore, type OpenResult, type SaveBackend } from './persistence/save.ts';
 import { REJECT_TEXT } from './domain/world/state.ts';
 import type { Line } from './domain/narrative/story.ts';
 import { CAMERA_LIMITS, WorldView } from './render/view.ts';
-import { ChallengePanel, renderReadinessOptions } from './ui/challengePanel.ts';
-import type { Readiness } from './domain/learning/challenge.ts';
+import { ChallengePanel, renderGradeOptions, type GradeChoice } from './ui/challengePanel.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -45,6 +44,22 @@ function showFallback(text?: string): void {
   $('fallback').hidden = false;
 }
 
+let savingOff = false;
+/** random local id (randomUUID needs a secure context; getRandomValues does not) */
+const localId = (): string => [...crypto.getRandomValues(new Uint8Array(16))].map((b) => b.toString(16).padStart(2, '0')).join('');
+/** IndexedDB when the browser allows it; otherwise (e.g. a sandboxed preview frame) play on without saving. */
+async function openBackend(): Promise<SaveBackend> {
+  try {
+    return await Promise.race([
+      openIndexedDbBackend(),
+      new Promise<never>((_, reject) => setTimeout(() => reject(new Error('IndexedDB timed out')), 3000)),
+    ]);
+  } catch {
+    savingOff = true;
+    return new MemoryBackend();
+  }
+}
+
 const SAVE_LABEL: Record<SaveStatus, string> = { saved: 'Saved', saving: 'Saving…', unsaved: 'Not saved yet', conflict: 'Open in another tab', error: 'Not saved' };
 
 async function boot(): Promise<void> {
@@ -57,7 +72,7 @@ async function boot(): Promise<void> {
   let store: SaveStore;
   let opened: OpenResult;
   try {
-    store = new SaveStore(await openIndexedDbBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS });
+    store = new SaveStore(await openBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS });
     opened = await store.open();
   } catch {
     return showFallback('This browser is blocking local saving (for example, a private window with storage turned off). Try a normal window.');
@@ -89,7 +104,7 @@ async function boot(): Promise<void> {
     store,
     clock: { now: () => Date.now() },
     save: opened.kind === 'loaded' ? opened.save : null,
-    profileId: `local-${crypto.randomUUID()}`,
+    profileId: `local-${localId()}`,
     settings: { reducedMotion: prefersReduced },
     events: {
       worldChanged: (w) => view?.syncWorld(w),
@@ -102,6 +117,7 @@ async function boot(): Promise<void> {
       moveEvents: () => undefined,
     },
   });
+  if (savingOff) window.setTimeout(() => say('Saving is not available on this page, so progress lasts until you close it.', 'warn'), 1500);
   if (opened.kind === 'loaded' && opened.usedBackup) say('Your last save had a problem, so we loaded the one before it.', 'warn');
 
   const canvas = $<HTMLCanvasElement>('world');
@@ -298,18 +314,19 @@ async function boot(): Promise<void> {
     },
   });
   const welcome = $('welcome');
-  const chooseReadiness = (r: Readiness) => {
-    game.setReadiness(r);
-    renderReadinessOptions($('settings-readiness'), 'readiness-settings', r, chooseReadiness);
+  // grade only picks where the puzzles start; it is never shown anywhere else
+  const chooseGrade = (g: GradeChoice) => {
+    game.setGrade(g === 'unsure' ? null : g);
+    renderGradeOptions($('settings-grade'), 'grade-settings', g, chooseGrade);
   };
-  renderReadinessOptions($('settings-readiness'), 'readiness-settings', game.learning.readiness, chooseReadiness);
+  renderGradeOptions($('settings-grade'), 'grade-settings', game.learning.grade ?? 'unsure', chooseGrade);
   if (opened.kind === 'fresh') {
-    let picked: Readiness = 'unsure';
-    renderReadinessOptions($('welcome-options'), 'readiness-welcome', picked, (r) => { picked = r; });
+    let picked: GradeChoice = 'unsure';
+    renderGradeOptions($('welcome-options'), 'grade-welcome', picked, (g) => { picked = g; });
     welcome.hidden = false;
     $('btn-welcome-go').addEventListener('click', () => {
       welcome.hidden = true;
-      chooseReadiness(picked);
+      chooseGrade(picked);
       canvas.focus({ preventScroll: true });
     }, { once: true });
   }

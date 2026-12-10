@@ -19,9 +19,9 @@ async function expectPanelFits(page: Page) {
 }
 
 test.describe('M1 bridge plan question', () => {
-  test('counting readiness: count the deck with support, then the quest moves to building', async ({ page }, info) => {
+  test('kindergarten: count the deck with support, then the quest moves to building', async ({ page }, info) => {
     const errors: string[] = [];
-    await start(page, errors, 'counting');
+    await start(page, errors, 'K');
     await reachPlan(page);
     await expect(page.locator('#challenge-prompt')).toHaveText('Count the highlighted deck tiles.');
     await expect(page.locator('#challenge-picture .tile')).toHaveCount(12);
@@ -45,7 +45,7 @@ test.describe('M1 bridge plan question', () => {
     expect(s.story.journal).toContain('j_plan');
     expect(s.learning.tokens).toHaveLength(1);
     expect(s.learning.tokens[0]).toMatchObject({ result: 'assisted', energy: [4, 8], consumed: false });
-    expect(s.learning.readiness).toBe('counting');
+    expect(s.learning).toMatchObject({ readiness: 'counting', grade: 'K' });
 
     // talking again does not ask again
     await place(page, 18.6, 7.4);
@@ -55,9 +55,9 @@ test.describe('M1 bridge plan question', () => {
     expect(errors.filter((e) => !e.includes('GPU stall'))).toEqual([]);
   });
 
-  test('fractions and ratios readiness: split the energy first time; same world outcome', async ({ page }, info) => {
+  test('grade 6: split the energy first time; same world outcome', async ({ page }, info) => {
     const errors: string[] = [];
-    await start(page, errors, 'fractions_ratios');
+    await start(page, errors, '6');
     await reachPlan(page);
     await expect(page.locator('#challenge-prompt')).toContainText('1:2 ratio');
     await expect(page.locator('#challenge-answers input')).toHaveCount(2);
@@ -80,7 +80,7 @@ test.describe('M1 bridge plan question', () => {
 
   test('a half-done question survives closing and reloading; showing the solution still completes the plan', async ({ page }, info) => {
     test.skip(isTouch(info.project.name), 'same logic as desktop; phone layout is covered above');
-    await start(page, [], 'adding');
+    await start(page, [], '1');
     await reachPlan(page);
     await expect(page.locator('#challenge-prompt')).toContainText('How many in all?');
     await page.locator('#btn-hint').click();
@@ -92,9 +92,9 @@ test.describe('M1 bridge plan question', () => {
     await page.reload();
     await page.waitForFunction(() => (window as unknown as { __nw?: { ready: boolean } }).__nw?.ready === true);
     await expect(page.locator('#welcome')).toBeHidden();
-    // changing readiness mid-question keeps the same question
+    // changing the grade mid-question keeps the same question
     await page.locator('#btn-settings').click();
-    await page.locator('#settings-readiness input[value="fractions_ratios"]').check();
+    await page.locator('#settings-grade input[value="6"]').check();
     await page.locator('#btn-settings-close').click();
 
     await place(page, 18.6, 7.4);
@@ -111,7 +111,7 @@ test.describe('M1 bridge plan question', () => {
     await page.locator('#btn-use-plan').click();
 
     const s = await snap(page);
-    expect(s.learning.readiness).toBe('fractions_ratios');
+    expect(s.learning).toMatchObject({ readiness: 'fractions_ratios', grade: '6' });
     expect(s.story.quests['q_bridge_01']!.stage).toBe('build');
     expect(s.learning.tokens[0]).toMatchObject({ result: 'revealed', energy: [4, 8] });
     // a revealed answer is never independent evidence
@@ -120,7 +120,7 @@ test.describe('M1 bridge plan question', () => {
 
   test('keyboard: Escape closes the question and Enter checks an answer', async ({ page }, info) => {
     test.skip(isTouch(info.project.name), 'keyboard path');
-    await start(page, [], 'multiplying');
+    await start(page, [], '3');
     await reachPlan(page);
     await expect(page.locator('#challenge-answers input').first()).toBeFocused();
     await page.keyboard.type('12');

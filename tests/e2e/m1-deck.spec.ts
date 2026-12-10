@@ -7,7 +7,7 @@ test.describe('M1 deck repair (exact outline)', () => {
   test('place all 12 planks on the outline, by tap and by button; progress survives reload; the deck is walkable', async ({ page }, info) => {
     test.setTimeout(180_000); // a long journey in software-rendered WebGL
     const errors: string[] = [];
-    await start(page, errors, 'multiplying');
+    await start(page, errors, '3');
     await reachBuild(page);
     await expect(page.locator('#objective-text')).toContainText('12 planks');
 
@@ -81,8 +81,8 @@ test.describe('M1 deck repair (exact outline)', () => {
 
   test('off the outline is refused with a reason; nothing changes', async ({ page }, info) => {
     test.skip(isTouch(info.project.name), 'keyboard path; touch uses the same rules');
-    await start(page, [], 'counting');
-    await reachBuild(page); // counting readiness: the answer is also 12
+    await start(page, [], 'K');
+    await reachBuild(page); // kindergarten counts the tiles: the answer is also 12
     await place(page, 17.5, 10.6);
     await page.keyboard.press('KeyB');
     await expect(page.locator('#project-info')).toBeVisible();

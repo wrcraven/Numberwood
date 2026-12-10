@@ -113,18 +113,18 @@
 
     <section class="card settings welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" hidden>
       <h2 id="welcome-title">Welcome to the woods</h2>
-      <p>Which kind of number puzzle feels comfortable right now? Every choice gets the same adventure and the same rewards.</p>
-      <div class="readiness" role="radiogroup" aria-labelledby="welcome-title" id="welcome-options"></div>
-      <p class="small">A grown-up can help pick. You can change this any time in Settings.</p>
+      <p id="welcome-question"><strong>What grade are you in?</strong> It only sets where the number puzzles start. They change as you play, and every choice gets the same adventure and rewards.</p>
+      <div class="readiness grades" role="radiogroup" aria-labelledby="welcome-question" id="welcome-options"></div>
+      <p class="small">A grown-up can help pick. It stays on this device, and you can change it any time in Settings.</p>
       <button class="action primary" id="btn-welcome-go">Let's go</button>
     </section>
 
     <section class="card settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
       <h2 id="settings-title">Settings and help</h2>
       <label class="toggle"><input type="checkbox" id="opt-reduced-motion" /> Reduce motion</label>
-      <h3 id="readiness-title">Number puzzles</h3>
+      <h3 id="grade-title">Grade (where number puzzles start)</h3>
       <p class="small">Changing this never changes what you build or earn. A question you already started stays the same.</p>
-      <div class="readiness" role="radiogroup" aria-labelledby="readiness-title" id="settings-readiness"></div>
+      <div class="readiness grades" role="radiogroup" aria-labelledby="grade-title" id="settings-grade"></div>
       <h3>Keyboard</h3>
       <ul class="keys">
         <li><kbd>W A S D</kbd> or arrows: walk</li>

@@ -5,21 +5,26 @@
  * Game (and the pure challenge domain) does.
  */
 import type { ChallengeView, Game } from '../app/game.ts';
-import type { Readiness } from '../domain/learning/challenge.ts';
+import type { Grade } from '../domain/learning/challenge.ts';
 import type { Representation } from '../domain/learning/sliceVariants.ts';
 
-export const READINESS_OPTIONS: readonly { id: Readiness; label: string; example: string }[] = [
-  { id: 'counting', label: 'Counting things', example: 'like counting 12 planks' },
-  { id: 'adding', label: 'Adding', example: 'like 6 + 6' },
-  { id: 'multiplying', label: 'Groups and times', example: 'like 2 rows of 6' },
-  { id: 'fractions_ratios', label: 'Fractions and sharing', example: 'like splitting 12 in a 1:2 ratio' },
-  { id: 'unsure', label: 'Not sure yet', example: 'start gently and adjust as we go' },
+export type GradeChoice = Grade | 'unsure';
+
+export const GRADE_OPTIONS: readonly { id: GradeChoice; label: string }[] = [
+  { id: 'K', label: 'Kindergarten' },
+  { id: '1', label: 'Grade 1' },
+  { id: '2', label: 'Grade 2' },
+  { id: '3', label: 'Grade 3' },
+  { id: '4', label: 'Grade 4' },
+  { id: '5', label: 'Grade 5' },
+  { id: '6', label: 'Grade 6' },
+  { id: 'unsure', label: 'Not sure, or skip' },
 ];
 
-/** Fill a radiogroup container with real radio inputs. */
-export function renderReadinessOptions(host: HTMLElement, name: string, current: Readiness, onChange: (r: Readiness) => void): void {
+/** Fill a radiogroup container with real radio inputs, one per grade. */
+export function renderGradeOptions(host: HTMLElement, name: string, current: GradeChoice, onChange: (g: GradeChoice) => void): void {
   host.replaceChildren(
-    ...READINESS_OPTIONS.map((o) => {
+    ...GRADE_OPTIONS.map((o) => {
       const label = document.createElement('label');
       label.className = 'choice';
       const input = document.createElement('input');
@@ -28,10 +33,8 @@ export function renderReadinessOptions(host: HTMLElement, name: string, current:
       input.value = o.id;
       input.checked = o.id === current;
       input.addEventListener('change', () => input.checked && onChange(o.id));
-      const text = document.createElement('span');
-      text.innerHTML = `<strong></strong><span class="small"></span>`;
-      text.querySelector('strong')!.textContent = o.label;
-      text.querySelector('.small')!.textContent = o.example;
+      const text = document.createElement('strong');
+      text.textContent = o.label;
       label.append(input, text);
       return label;
     }),
