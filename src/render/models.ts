@@ -1,0 +1,464 @@
+/**
+ * Procedural prototype art kit (original, no external assets): terrain,
+ * trees, the inventor's hollow-tree workshop, the broken crossing, the
+ * water wheel, plot markers and the player's animal. Marked PROTOTYPE in
+ * STATUS until replaced by a reviewed art pass.
+ */
+import * as THREE from 'three';
+import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { cellNoise } from '../domain/math/rng.ts';
+import { DIRS, terrainFaces, type Face, type Surface } from '../domain/world/mesher.ts';
+import { columnKey, groundHeight, type Region } from '../domain/world/region.ts';
+import {
+  BANK, BRIDGE_POSTS, PATH_COLUMNS, PLOT, POINTS_OF_INTEREST, STREAM_MAX_Z, STREAM_MIN_Z, TREES, WHEEL, WORKSHOP, isPlotColumn,
+} from '../content/woodland.ts';
+
+const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
+  new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, ...extra });
+
+// ---------------------------------------------------------------------------
+// Terrain
+
+const SURFACE_COLORS: Record<Surface, readonly [number, number]> = {
+  grass: [0x86b955, 0x9cc860],
+  plot: [0x9b7a4e, 0xa98757],
+  path: [0xcdb184, 0xd8bd90],
+  soil: [0x8a6a46, 0x7c5d3c],
+  stone: [0x8f8b80, 0x7f7b71],
+  streambed: [0xbfae86, 0xa99a76],
+};
+
+/** corner offsets for each face, counter-clockwise seen from outside */
+const FACE_CORNERS: Record<Face['dir'], readonly (readonly [number, number, number])[]> = {
+  px: [[1, 0, 1], [1, 0, 0], [1, 1, 0], [1, 1, 1]],
+  nx: [[0, 0, 0], [0, 0, 1], [0, 1, 1], [0, 1, 0]],
+  py: [[0, 1, 1], [1, 1, 1], [1, 1, 0], [0, 1, 0]],
+  ny: [[0, 0, 0], [1, 0, 0], [1, 0, 1], [0, 0, 1]],
+  pz: [[0, 0, 1], [1, 0, 1], [1, 1, 1], [0, 1, 1]],
+  nz: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]],
+};
+
+export function buildTerrain(region: Region): THREE.Mesh {
+  const faces = terrainFaces(region, { isPlot: isPlotColumn, isPath: (x, z) => PATH_COLUMNS.has(columnKey(x, z)) && !isPlotColumn(x, z) });
+  const pos = new Float32Array(faces.length * 4 * 3);
+  const nor = new Float32Array(faces.length * 4 * 3);
+  const col = new Float32Array(faces.length * 4 * 3);
+  const idx: number[] = [];
+  const c = new THREE.Color();
+  const c2 = new THREE.Color();
+  faces.forEach((f, i) => {
+    const [x, y, z] = f.cell;
+    const [a, b] = SURFACE_COLORS[f.surface];
+    const n = cellNoise(x, y, z, 7);
+    c.setHex(a).lerp(c2.setHex(b), n);
+    if (f.surface === 'plot' && (x + z) % 2 === 0) c.multiplyScalar(0.94); // tilled rows
+    if (f.dir !== 'py') c.multiplyScalar(f.dir === 'ny' ? 0.6 : 0.82 + 0.05 * y);
+    const d = DIRS[f.dir];
+    FACE_CORNERS[f.dir].forEach((k, j) => {
+      const o = (i * 4 + j) * 3;
+      pos[o] = x + k[0]; pos[o + 1] = y + k[1]; pos[o + 2] = z + k[2];
+      nor[o] = d[0]; nor[o + 1] = d[1]; nor[o + 2] = d[2];
+      // soft vertical gradient on sides so cliffs read as earth, not boxes
+      const shade = f.dir === 'py' ? 1 : 0.9 + 0.1 * k[1];
+      col[o] = c.r * shade; col[o + 1] = c.g * shade; col[o + 2] = c.b * shade;
+    });
+    const v = i * 4;
+    idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
+  });
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+  g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
+  g.setAttribute('color', new THREE.BufferAttribute(col, 3));
+  g.setIndex(idx);
+  g.computeBoundingSphere();
+  const mesh = new THREE.Mesh(g, std(0xffffff, { vertexColors: true, roughness: 0.95 }));
+  mesh.receiveShadow = true;
+  mesh.name = 'terrain';
+  return mesh;
+}
+
+// ---------------------------------------------------------------------------
+// Water
+
+export interface Water {
+  mesh: THREE.Mesh;
+  update(t: number, animate: boolean): void;
+}
+
+export function buildWater(region: Region): Water {
+  const w = region.size[0];
+  const d = STREAM_MAX_Z - STREAM_MIN_Z + 1;
+  const geo = new THREE.PlaneGeometry(w, d, w * 2, d * 2);
+  geo.rotateX(-Math.PI / 2);
+  geo.translate(w / 2, region.waterSurfaceY, STREAM_MIN_Z + d / 2);
+  const base = Float32Array.from(geo.attributes.position!.array as Float32Array);
+  const mat = std(0x4aa3c9, { transparent: true, opacity: 0.82, roughness: 0.15, metalness: 0.05 });
+  const mesh = new THREE.Mesh(geo, mat);
+  mesh.name = 'water';
+  mesh.receiveShadow = true;
+  const p = geo.attributes.position as THREE.BufferAttribute;
+  return {
+    mesh,
+    update(t, animate) {
+      if (!animate) return;
+      for (let i = 0; i < p.count; i++) {
+        const x = base[i * 3]!, z = base[i * 3 + 2]!;
+        p.setY(i, base[i * 3 + 1]! + 0.05 * Math.sin(x * 1.3 - t * 1.6) + 0.03 * Math.sin(z * 2.1 + t * 1.1 + x * 0.4));
+      }
+      p.needsUpdate = true;
+      geo.computeVertexNormals();
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------
+// Scenery
+
+const leafColors = [0x4f8f3a, 0x5d9c3f, 0x6aa647, 0x3f7d36, 0x77b04c];
+
+function tree(x: number, z: number, ground: number, scale = 1): THREE.Group {
+  const g = new THREE.Group();
+  const n = cellNoise(x, 0, z, 3);
+  const trunkH = (2.6 + n) * scale;
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.34 * scale, trunkH, 7), std(0x6d4a2e));
+  trunk.position.y = trunkH / 2;
+  trunk.castShadow = true;
+  g.add(trunk);
+  const blobs = 3 + Math.floor(n * 3);
+  for (let i = 0; i < blobs; i++) {
+    const r = (0.9 + cellNoise(x, i, z, 9) * 0.6) * scale;
+    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), std(leafColors[(i + Math.floor(n * 5)) % leafColors.length]!, { flatShading: true }));
+    const a = (i / blobs) * Math.PI * 2 + n * 6;
+    leaf.position.set(Math.cos(a) * 0.6 * scale, trunkH + (i % 2) * 0.5 * scale - 0.2, Math.sin(a) * 0.6 * scale);
+    leaf.castShadow = true;
+    g.add(leaf);
+  }
+  g.position.set(x + 0.5, ground, z + 0.5);
+  g.rotation.y = n * Math.PI * 2;
+  return g;
+}
+
+function workshop(): THREE.Group {
+  const g = new THREE.Group();
+  const cx = WORKSHOP.trunk.x + 0.5, cz = WORKSHOP.trunk.z + 0.5;
+  const bark = std(0x7a5435);
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(1.35, 1.75, 5.2, 10), bark);
+  trunk.position.set(cx, BANK + 2.6, cz);
+  trunk.castShadow = trunk.receiveShadow = true;
+  g.add(trunk);
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2 + 0.4;
+    const root = new THREE.Mesh(new THREE.ConeGeometry(0.45, 1.6, 5), bark);
+    root.position.set(cx + Math.cos(a) * 1.6, BANK + 0.4, cz + Math.sin(a) * 1.6);
+    root.rotation.set(Math.sin(a) * 0.9, 0, -Math.cos(a) * 0.9);
+    g.add(root);
+  }
+  // round door facing west, with a little awning
+  const door = new THREE.Mesh(new THREE.CircleGeometry(0.62, 20), std(0x3e6f8f));
+  door.position.set(cx - 1.52, BANK + 0.62, cz);
+  door.rotation.y = -Math.PI / 2;
+  g.add(door);
+  const knob = new THREE.Mesh(new THREE.SphereGeometry(0.06, 8, 8), std(0xe0b84a, { metalness: 0.6, roughness: 0.3 }));
+  knob.position.set(cx - 1.56, BANK + 0.6, cz + 0.3);
+  g.add(knob);
+  const awning = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 1.6), std(0xb5543a));
+  awning.position.set(cx - 1.7, BANK + 1.4, cz);
+  awning.rotation.z = -0.35;
+  g.add(awning);
+  // glowing round windows
+  const glow = std(0xffd27a, { emissive: 0xffb347, emissiveIntensity: 1.1 });
+  for (const [dy, dz] of [[2.4, -0.6], [3.5, 0.5]] as const) {
+    const win = new THREE.Mesh(new THREE.CircleGeometry(0.3, 16), glow);
+    win.position.set(cx - 1.45 + dy * 0.02, BANK + dy, cz + dz);
+    win.rotation.y = -Math.PI / 2;
+    g.add(win);
+  }
+  // inventor's chimney pipe with a gear
+  const pipe = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.18, 1.4, 8), std(0x9a9488, { metalness: 0.5, roughness: 0.4 }));
+  pipe.position.set(cx + 0.7, BANK + 5.6, cz - 0.4);
+  g.add(pipe);
+  const gear = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.1, 6, 10), std(0xc9963a, { metalness: 0.5, roughness: 0.4 }));
+  gear.position.set(cx - 1.2, BANK + 4.4, cz - 1.0);
+  gear.rotation.y = Math.PI / 2;
+  gear.name = 'workshop-gear';
+  g.add(gear);
+  // canopy
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(1.5 + (i % 2) * 0.4, 1), std(leafColors[i % leafColors.length]!, { flatShading: true }));
+    leaf.position.set(cx + Math.cos(a) * 1.3, BANK + 5.6 + (i % 2) * 0.6, cz + Math.sin(a) * 1.3);
+    leaf.castShadow = true;
+    g.add(leaf);
+  }
+  // lantern post by the door
+  const post = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 1.5, 6), std(0x4b3423));
+  post.position.set(cx - 2.4, BANK + 0.75, cz - 1.3);
+  g.add(post);
+  const lamp = new THREE.Mesh(new THREE.SphereGeometry(0.16, 10, 10), glow);
+  lamp.position.set(cx - 2.4, BANK + 1.6, cz - 1.3);
+  g.add(lamp);
+  return g;
+}
+
+function brokenCrossing(): THREE.Group {
+  const g = new THREE.Group();
+  const timber = std(0x8c6239);
+  const rope = std(0xcbb68b);
+  for (const [x, y, z] of BRIDGE_POSTS) {
+    const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.5, 0.34), timber);
+    post.position.set(x + 0.5, y + 0.75, z + 0.5);
+    post.castShadow = true;
+    g.add(post);
+    const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), timber);
+    cap.position.set(x + 0.5, y + 1.55, z + 0.5);
+    g.add(cap);
+  }
+  // snapped hand ropes dangling toward the water
+  for (const [x, z, dir] of [[16.5, 12.5, 1], [19.5, 12.5, 1], [16.5, 19.5, -1], [19.5, 19.5, -1]] as const) {
+    const r = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 5), rope);
+    r.position.set(x, BANK + 0.85, z + dir * 0.7);
+    r.rotation.x = dir * 0.9;
+    g.add(r);
+  }
+  // two broken planks hanging off the south bank, one off the north bank
+  const plank = std(0x9c6b3c);
+  for (const [x, z, tilt] of [[17.5, 13.2, 0.7], [18.5, 13.1, 0.95], [18.0, 18.8, -0.8]] as const) {
+    const p = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.12, 0.9), plank);
+    p.position.set(x, BANK - 0.35, z);
+    p.rotation.x = tilt;
+    p.castShadow = true;
+    g.add(p);
+  }
+  // support beams still standing in the stream
+  for (const z of [15, 17]) {
+    for (const x of [16.85, 19.15]) {
+      const beam = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.6, 0.22), std(0x5e4229));
+      beam.position.set(x, 0.8, z);
+      g.add(beam);
+    }
+  }
+  return g;
+}
+
+export interface Wheel {
+  group: THREE.Group;
+  rotor: THREE.Group;
+}
+
+function waterWheel(): Wheel {
+  const group = new THREE.Group();
+  const rotor = new THREE.Group();
+  const wood = std(0x8b5e34);
+  const rim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL.radius, 0.09, 6, 24), wood);
+  rotor.add(rim);
+  const rim2 = rim.clone();
+  rim2.position.z = 0.6;
+  rotor.add(rim2);
+  for (let i = 0; i < 10; i++) {
+    const a = (i / 10) * Math.PI * 2;
+    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.08, WHEEL.radius * 2, 0.08), wood);
+    spoke.rotation.z = a;
+    spoke.position.z = 0.3;
+    rotor.add(spoke);
+    const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.7), std(0x9c6b3c));
+    paddle.position.set(Math.cos(a) * WHEEL.radius, Math.sin(a) * WHEEL.radius, 0.3);
+    paddle.rotation.z = a + Math.PI / 2;
+    rotor.add(paddle);
+  }
+  rotor.position.set(WHEEL.x, WHEEL.y, WHEEL.z - 0.3);
+  group.add(rotor);
+  // mill hut on the north bank
+  const hut = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 2.4), std(0xd9c7a1));
+  hut.position.set(WHEEL.x, BANK + 1, 21.2);
+  hut.castShadow = true;
+  group.add(hut);
+  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.4, 4), std(0x7f5a3a));
+  roof.position.set(WHEEL.x, BANK + 2.7, 21.2);
+  roof.rotation.y = Math.PI / 4;
+  roof.castShadow = true;
+  group.add(roof);
+  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.6, 8), std(0x5e4229));
+  axle.rotation.x = Math.PI / 2;
+  axle.position.set(WHEEL.x, WHEEL.y, 19.5);
+  group.add(axle);
+  return { group, rotor };
+}
+
+function plotMarkers(): THREE.Group {
+  const g = new THREE.Group();
+  const stake = std(0xc69a62);
+  const flag = std(0xe8b04b);
+  const [x0, , z0] = PLOT.min;
+  const [x1, , z1] = PLOT.max;
+  for (const [x, z] of [[x0, z0], [x1 + 1, z0], [x0, z1 + 1], [x1 + 1, z1 + 1]] as const) {
+    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.9, 6), stake);
+    s.position.set(x, BANK + 0.45, z);
+    g.add(s);
+    const f = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 3), flag);
+    f.position.set(x + 0.12, BANK + 0.8, z);
+    f.rotation.z = -Math.PI / 2;
+    g.add(f);
+  }
+  // sign beside the plot
+  const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), stake);
+  post.position.set(x1 + 1.6, BANK + 0.55, z0 + 3.5);
+  g.add(post);
+  const board = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.9), std(0xd4a96f));
+  board.position.set(x1 + 1.6, BANK + 1.0, z0 + 3.5);
+  g.add(board);
+  const leaf = new THREE.Mesh(new THREE.CircleGeometry(0.16, 6), std(0x4f8f3a));
+  leaf.position.set(x1 + 1.55, BANK + 1.0, z0 + 3.5);
+  leaf.rotation.y = -Math.PI / 2;
+  g.add(leaf);
+  return g;
+}
+
+function groundDetails(region: Region): THREE.Group {
+  const g = new THREE.Group();
+  const flowerGeo = new THREE.IcosahedronGeometry(0.09, 0);
+  const stoneGeo = new THREE.DodecahedronGeometry(0.22, 0);
+  const capGeo = new THREE.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
+  const stemGeo = new THREE.CylinderGeometry(0.05, 0.06, 0.18, 6);
+  const flowerColors = [0xf4d35e, 0xf28482, 0xffffff, 0xb8a1f7];
+  const flowers = flowerColors.map((c) => new THREE.InstancedMesh(flowerGeo, std(c), 160));
+  const stones = new THREE.InstancedMesh(stoneGeo, std(0x9a978e, { flatShading: true }), 80);
+  const caps = new THREE.InstancedMesh(capGeo, std(0xc4553a), 40);
+  const stems = new THREE.InstancedMesh(stemGeo, std(0xf2ead6), 40);
+  const counts = { f: [0, 0, 0, 0], s: 0, m: 0 };
+  const m = new THREE.Matrix4();
+  const treeCols = new Set(TREES.map(([x, z]) => columnKey(x, z)));
+  for (let z = 0; z < region.size[2]; z++) for (let x = 0; x < region.size[0]; x++) {
+    const h = groundHeight(region, x, z);
+    if (h <= 0 || isPlotColumn(x, z) || PATH_COLUMNS.has(columnKey(x, z)) || treeCols.has(columnKey(x, z))) continue;
+    if (x >= WORKSHOP.min[0] && x <= WORKSHOP.max[0] && z >= WORKSHOP.min[1] && z <= WORKSHOP.max[1]) continue;
+    const n = cellNoise(x, h, z, 11);
+    const ox = 0.2 + cellNoise(x, 1, z, 12) * 0.6, oz = 0.2 + cellNoise(x, 2, z, 13) * 0.6;
+    if (n < 0.16) {
+      const k = Math.floor(cellNoise(x, 3, z, 14) * 4);
+      for (let j = 0; j < 3 && counts.f[k]! < 160; j++) {
+        m.makeTranslation(x + ox + j * 0.12, h + 0.12, z + oz - j * 0.1);
+        flowers[k]!.setMatrixAt(counts.f[k]!++, m);
+      }
+    } else if (n > 0.95 && counts.s < 80) {
+      m.makeTranslation(x + ox, h + 0.08, z + oz);
+      stones.setMatrixAt(counts.s++, m);
+    } else if (n > 0.9 && n <= 0.95 && counts.m < 40) {
+      m.makeTranslation(x + ox, h + 0.18, z + oz);
+      caps.setMatrixAt(counts.m, m);
+      m.makeTranslation(x + ox, h + 0.09, z + oz);
+      stems.setMatrixAt(counts.m++, m);
+    }
+  }
+  flowers.forEach((f, i) => { f.count = counts.f[i]!; g.add(f); });
+  stones.count = counts.s;
+  caps.count = stems.count = counts.m;
+  g.add(stones, caps, stems);
+  return g;
+}
+
+export interface Scenery {
+  group: THREE.Group;
+  wheel: Wheel;
+  gear: THREE.Object3D | undefined;
+  poiMarkers: Map<string, THREE.Object3D>;
+}
+
+export function buildScenery(region: Region): Scenery {
+  const group = new THREE.Group();
+  group.name = 'scenery';
+  for (const [x, z] of TREES) group.add(tree(x, z, groundHeight(region, x, z), z > 20 ? 1.15 : 1));
+  const ws = workshop();
+  group.add(ws, brokenCrossing(), plotMarkers(), groundDetails(region));
+  const wheel = waterWheel();
+  group.add(wheel.group);
+  const poiMarkers = new Map<string, THREE.Object3D>();
+  const markerMat = std(0xffe08a, { emissive: 0xffc84a, emissiveIntensity: 0.9 });
+  for (const p of POINTS_OF_INTEREST) {
+    const m = new THREE.Mesh(new THREE.OctahedronGeometry(0.18, 0), markerMat);
+    m.position.set(p.at[0], p.at[1] + 1.8, p.at[2]);
+    m.name = `marker-${p.id}`;
+    poiMarkers.set(p.id, m);
+    group.add(m);
+  }
+  return { group, wheel, gear: ws.getObjectByName('workshop-gear'), poiMarkers };
+}
+
+// ---------------------------------------------------------------------------
+// The player's animal (original design: round woodland vole with a teal scarf)
+
+export interface AvatarModel {
+  root: THREE.Group;
+  body: THREE.Group;
+  shadow: THREE.Mesh;
+}
+
+export function buildAvatar(): AvatarModel {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const fur = std(0xc68b55, { roughness: 0.8 });
+  const cream = std(0xf1dcb8, { roughness: 0.8 });
+  const dark = std(0x2a1d14, { roughness: 0.4 });
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), fur);
+  torso.scale.set(1, 0.95, 1.08);
+  torso.position.y = 0.36;
+  torso.castShadow = true;
+  body.add(torso);
+  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 10), cream);
+  belly.position.set(0, 0.32, 0.16);
+  belly.scale.set(1, 1, 0.7);
+  body.add(belly);
+  const head = new THREE.Group();
+  head.position.set(0, 0.74, 0.08);
+  body.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 14), fur);
+  skull.castShadow = true;
+  head.add(skull);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), cream);
+  muzzle.position.set(0, -0.05, 0.2);
+  muzzle.scale.set(1.1, 0.85, 1);
+  head.add(muzzle);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), std(0xd36d7a));
+  nose.position.set(0, -0.01, 0.33);
+  head.add(nose);
+  for (const s of [-1, 1]) {
+    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), dark);
+    eye.position.set(0.1 * s, 0.06, 0.22);
+    head.add(eye);
+    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), std(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.6 }));
+    glint.position.set(0.1 * s + 0.014, 0.075, 0.26);
+    head.add(glint);
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), fur);
+    ear.scale.set(1, 1.1, 0.45);
+    ear.position.set(0.17 * s, 0.22, -0.02);
+    head.add(ear);
+    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), std(0xe9a3a0));
+    inner.scale.set(1, 1.1, 0.3);
+    inner.position.set(0.17 * s, 0.22, 0.02);
+    head.add(inner);
+    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), std(0xf0a39a));
+    cheek.position.set(0.17 * s, -0.06, 0.18);
+    head.add(cheek);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), std(0x5a3a24));
+    foot.scale.set(1, 0.55, 1.4);
+    foot.position.set(0.15 * s, 0.05, 0.08);
+    foot.name = s < 0 ? 'foot-l' : 'foot-r';
+    body.add(foot);
+  }
+  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.065, 8, 18), std(0x2f8f83, { roughness: 0.7 }));
+  scarf.rotation.x = Math.PI / 2;
+  scarf.position.y = 0.56;
+  body.add(scarf);
+  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), cream);
+  tail.position.set(0, 0.26, -0.36);
+  body.add(tail);
+  const satchel = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.18, 0.08, 2, 0.03), std(0x8a5a3a));
+  satchel.position.set(0.27, 0.32, 0.05);
+  satchel.rotation.y = 0.4;
+  body.add(satchel);
+
+  const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.36, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
+  shadow.rotation.x = -Math.PI / 2;
+  shadow.renderOrder = 1;
+  return { root, body, shadow };
+}

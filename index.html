@@ -1,0 +1,100 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#bfe3f2" />
+    <meta name="referrer" content="no-referrer" />
+    <title>Numberwood (prototype)</title>
+    <link rel="stylesheet" href="/src/ui/styles.css" />
+  </head>
+  <body>
+    <canvas id="world" aria-label="The woodland. Use the on-screen controls or keyboard to move and build." tabindex="-1"></canvas>
+
+    <div id="hud" hidden>
+      <section class="card objective" id="objective" aria-labelledby="objective-title">
+        <h1 id="objective-title">Your new home in the woods</h1>
+        <p id="objective-text">Look around. Visit the old crossing by the stream, then try building on your own plot.</p>
+      </section>
+
+      <div class="top-right">
+        <span class="pill" id="save-status" role="status" aria-live="polite">Saved</span>
+        <button class="icon-btn" id="btn-settings" aria-haspopup="dialog" aria-controls="settings" title="Settings and help"><span aria-hidden="true">⚙</span><span class="sr-only">Settings and help</span></button>
+      </div>
+
+      <div class="zoom" role="group" aria-label="Camera">
+        <button class="icon-btn" id="btn-cam-left" title="Turn camera left"><span aria-hidden="true">⟲</span><span class="sr-only">Turn camera left</span></button>
+        <button class="icon-btn" id="btn-zoom-in" title="Zoom in"><span aria-hidden="true">＋</span><span class="sr-only">Zoom in</span></button>
+        <button class="icon-btn" id="btn-zoom-out" title="Zoom out"><span aria-hidden="true">－</span><span class="sr-only">Zoom out</span></button>
+        <button class="icon-btn" id="btn-cam-right" title="Turn camera right"><span aria-hidden="true">⟳</span><span class="sr-only">Turn camera right</span></button>
+      </div>
+
+      <div id="joystick" class="joystick" role="application" aria-label="Movement joystick. Keyboard: W A S D or arrow keys.">
+        <div id="joystick-knob" class="knob"></div>
+      </div>
+
+      <div class="actions" role="group" aria-label="Actions">
+        <button class="action" id="btn-interact" hidden><span aria-hidden="true">💬</span> <span id="interact-label">Look</span></button>
+        <button class="action" id="btn-build" aria-pressed="false"><span aria-hidden="true">🔨</span> <span id="build-label">Build</span></button>
+        <button class="action round" id="btn-jump"><span aria-hidden="true">⤒</span> Jump</button>
+      </div>
+
+      <section class="build-panel card" id="build-panel" aria-label="Building" hidden>
+        <div class="row materials" role="radiogroup" aria-label="Material" id="materials"></div>
+        <div class="row tools" role="radiogroup" aria-label="Tool">
+          <button class="chip" role="radio" id="tool-place" aria-checked="true"><span aria-hidden="true">➕</span> Place</button>
+          <button class="chip" role="radio" id="tool-remove" aria-checked="false"><span aria-hidden="true">➖</span> Remove</button>
+        </div>
+        <p class="target" id="build-target" aria-live="polite">Tap a spot on your plot.</p>
+        <div class="row">
+          <button class="action primary" id="btn-confirm">Place here</button>
+          <button class="action" id="btn-exit-build">Done</button>
+        </div>
+        <details class="nudge">
+          <summary>Move the target with buttons</summary>
+          <div class="nudge-grid" role="group" aria-label="Move target">
+            <button class="icon-btn" data-nudge="forward" title="Away"><span aria-hidden="true">▲</span><span class="sr-only">Away</span></button>
+            <button class="icon-btn" data-nudge="left" title="Left"><span aria-hidden="true">◀</span><span class="sr-only">Left</span></button>
+            <button class="icon-btn" data-nudge="right" title="Right"><span aria-hidden="true">▶</span><span class="sr-only">Right</span></button>
+            <button class="icon-btn" data-nudge="back" title="Toward me"><span aria-hidden="true">▼</span><span class="sr-only">Toward me</span></button>
+            <button class="icon-btn" data-nudge="up" title="Up a layer"><span aria-hidden="true">⇡</span><span class="sr-only">Up a layer</span></button>
+            <button class="icon-btn" data-nudge="down" title="Down a layer"><span aria-hidden="true">⇣</span><span class="sr-only">Down a layer</span></button>
+          </div>
+        </details>
+      </section>
+
+      <section class="card speech" id="speech" role="dialog" aria-modal="false" aria-labelledby="speech-text" hidden>
+        <p id="speech-text"></p>
+        <button class="action" id="btn-speech-close">Close</button>
+      </section>
+
+      <div class="toast" id="toast" role="status" aria-live="polite"></div>
+    </div>
+
+    <section class="card settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
+      <h2 id="settings-title">Settings and help</h2>
+      <label class="toggle"><input type="checkbox" id="opt-reduced-motion" /> Reduce motion</label>
+      <h3>Keyboard</h3>
+      <ul class="keys">
+        <li><kbd>W A S D</kbd> or arrows: walk</li>
+        <li><kbd>Space</kbd>: jump · <kbd>E</kbd>: look or talk</li>
+        <li><kbd>Z</kbd> <kbd>C</kbd>: turn camera · <kbd>-</kbd> <kbd>=</kbd>: zoom</li>
+        <li><kbd>B</kbd>: build mode · <kbd>1</kbd>–<kbd>4</kbd>: material · <kbd>T</kbd>: place or remove</li>
+        <li><kbd>I J K L</kbd>: move target · <kbd>U</kbd> <kbd>O</kbd>: down or up · <kbd>Enter</kbd>: do it</li>
+        <li><kbd>Esc</kbd>: close or leave build mode</li>
+      </ul>
+      <p class="small">Your game is saved only in this browser. Nothing is sent anywhere. Art is an early prototype.</p>
+      <button class="action" id="btn-settings-close">Close</button>
+    </section>
+
+    <section class="card fallback" id="fallback" hidden>
+      <h1>This browser can't show the woods yet</h1>
+      <p id="fallback-text">The game needs WebGL 2 graphics. Try an up-to-date Chrome, Edge, Firefox or Safari, or turn on hardware acceleration.</p>
+    </section>
+
+    <div class="card overlay" id="context-lost" hidden role="alert">Graphics paused. Restoring the woods…</div>
+
+    <div class="loading" id="loading">Waking up the woods…</div>
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>

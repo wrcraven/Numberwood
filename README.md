@@ -38,5 +38,8 @@ This is a **complete design and development-context starter repository**, not an
 ## Verify the context package
 Optional: run `python3 validate_package.py` from root (Python 3.9+). This verifies expected files, source hashes, JSON graph references and slice arithmetic. It does NOT build or validate a game, certify curriculum alignment, validate the Claude Code runtime, or test devices. App scripts in the design are to be implemented during M0. Do not expect `npm run dev` to work until bootstrap is complete.
 
+## Run the prototype (M0)
+Node 22.12 or newer. `npm ci`, then `npm run dev` and open the printed local address. `npm run check` runs typecheck, lint, unit tests, content validation and a production build; `npm run test:e2e` runs the browser checks (first time on a new machine: `npx playwright install chromium`). Saves live only in the browser's IndexedDB; nothing is sent anywhere. See `planning/STATUS.md` for what is verified.
+
 ## First deliverable
 A child can explore a small inhabited woodland, understand a damaged bridge, solve an appropriately challenging math problem, place all 12 physical bridge pieces, see a resident cross, build freely on their own plot, restore a water wheel, calm an unstable device, befriend a moss carrier and see the repaired village persist after reload. First arc expands only after this journey is enjoyable and robust.

@@ -1,0 +1,409 @@
+/**
+ * Bootstrap: capability check → open local save → game controller → view →
+ * input/HUD → fixed-step loop. Exposes a read-only test hook only in test builds.
+ */
+import { createFixedStep } from './app/loop.ts';
+import { Game, type SaveStatus } from './app/game.ts';
+import { BASIC_MATERIAL_IDS, MATERIALS } from './content/materials.ts';
+import { WOODLAND } from './content/woodland.ts';
+import { groundHeight } from './domain/world/region.ts';
+import type { Vec3i } from './domain/world/grid.ts';
+import { InputController, type Action } from './input/input.ts';
+import { openIndexedDbBackend } from './persistence/indexedDbBackend.ts';
+import { SaveStore, type OpenResult } from './persistence/save.ts';
+import { REJECT_TEXT } from './domain/world/state.ts';
+import { CAMERA_LIMITS, WorldView } from './render/view.ts';
+
+const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
+  const el = document.getElementById(id);
+  if (!el) throw new Error(`missing #${id}`);
+  return el as T;
+};
+
+function hasWebGL2(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2');
+    const ok = !!gl;
+    gl?.getExtension('WEBGL_lose_context')?.loseContext();
+    return ok;
+  } catch {
+    return false;
+  }
+}
+
+function showFallback(text?: string): void {
+  $('loading').hidden = true;
+  if (text) $('fallback-text').textContent = text;
+  $('fallback').hidden = false;
+}
+
+const SAVE_LABEL: Record<SaveStatus, string> = { saved: 'Saved', saving: 'Saving…', unsaved: 'Not saved yet', conflict: 'Open in another tab', error: 'Not saved' };
+
+async function boot(): Promise<void> {
+  if (!hasWebGL2()) return showFallback();
+
+  const isTouch = window.matchMedia('(pointer: coarse)').matches || navigator.maxTouchPoints > 0;
+  if (isTouch) document.body.classList.add('touch');
+  window.addEventListener('touchstart', () => document.body.classList.add('touch'), { once: true, passive: true });
+
+  let store: SaveStore;
+  let opened: OpenResult;
+  try {
+    store = new SaveStore(await openIndexedDbBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS });
+    opened = await store.open();
+  } catch {
+    return showFallback('This browser is blocking local saving (for example, a private window with storage turned off). Try a normal window.');
+  }
+  if (opened.kind === 'blocked') {
+    // never overwrite a save we cannot read
+    return showFallback(
+      opened.reason === 'unsupported_newer_version'
+        ? 'This save was made by a newer version of the game. It has been kept safe and untouched.'
+        : 'Your save could not be read. It has been kept untouched so nothing is lost.',
+    );
+  }
+
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const toast = $('toast');
+  let toastTimer = 0;
+  const say = (text: string, tone: 'info' | 'warn' = 'info') => {
+    toast.textContent = text;
+    toast.dataset.tone = tone;
+    toast.classList.add('show');
+    window.clearTimeout(toastTimer);
+    toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2600);
+  };
+
+  const saveEl = $('save-status');
+  let view: WorldView | null = null;
+  const game = new Game({
+    region: WOODLAND,
+    store,
+    clock: { now: () => Date.now() },
+    save: opened.kind === 'loaded' ? opened.save : null,
+    profileId: `local-${crypto.randomUUID()}`,
+    settings: { reducedMotion: prefersReduced },
+    events: {
+      worldChanged: (w) => view?.syncWorld(w),
+      saveStatus: (s, detail) => {
+        saveEl.textContent = SAVE_LABEL[s];
+        saveEl.dataset.status = s;
+        if (detail) say(detail, 'warn');
+      },
+      message: say,
+      moveEvents: () => undefined,
+    },
+  });
+  if (opened.kind === 'loaded' && opened.usedBackup) say('Your last save had a problem, so we loaded the one before it.', 'warn');
+
+  const canvas = $<HTMLCanvasElement>('world');
+  const quality = isTouch ? { maxDpr: 1.5, shadows: true, shadowSize: 1024 } : { maxDpr: 2, shadows: true, shadowSize: 2048 };
+  try {
+    view = new WorldView(canvas, WOODLAND, quality);
+  } catch {
+    return showFallback();
+  }
+  const v = view;
+  v.rig.yaw = game.avatar.heading + Math.PI; // start behind the avatar
+  v.syncWorld(game.world);
+
+  // ---------------------------------------------------------------- HUD wiring
+  const hud = $('hud');
+  const buildBtn = $('btn-build');
+  const buildPanel = $('build-panel');
+  const confirmBtn = $('btn-confirm');
+  const targetEl = $('build-target');
+  const interactBtn = $('btn-interact');
+  const speech = $('speech');
+  const settings = $('settings');
+  const materialsEl = $('materials');
+  const toolPlace = $('tool-place');
+  const toolRemove = $('tool-remove');
+  const reduced = $<HTMLInputElement>('opt-reduced-motion');
+  reduced.checked = game.settings.reducedMotion;
+
+  for (const [i, m] of MATERIALS.filter((d) => d.basic).entries()) {
+    const b = document.createElement('button');
+    b.className = 'chip';
+    b.setAttribute('role', 'radio');
+    b.dataset.material = m.id;
+    b.innerHTML = `<span class="swatch" style="background:#${m.color.toString(16).padStart(6, '0')}"></span>${m.label}<span class="sr-only"> (key ${i + 1})</span>`;
+    b.addEventListener('click', () => selectMaterial(m.id));
+    materialsEl.append(b);
+  }
+  const selectMaterial = (id: string) => {
+    game.build.material = id;
+    if (game.build.tool !== 'place') setTool('place');
+    refreshBuildUi();
+  };
+  const setTool = (t: 'place' | 'remove') => {
+    game.build.tool = t;
+    if (t === 'remove') {
+      // point at the top block in this column, if any
+      const c = game.build.cursor;
+      if (c && c[1] > 0) game.setCursor([c[0], game.surfaceY(c[0], c[2]) - 1, c[2]]);
+    } else {
+      const c = game.build.cursor;
+      if (c) game.setCursor([c[0], game.surfaceY(c[0], c[2]), c[2]]);
+    }
+    refreshBuildUi();
+  };
+  const refreshBuildUi = () => {
+    for (const b of materialsEl.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-checked', String(b.dataset.material === game.build.material));
+    toolPlace.setAttribute('aria-checked', String(game.build.tool === 'place'));
+    toolRemove.setAttribute('aria-checked', String(game.build.tool === 'remove'));
+    confirmBtn.textContent = game.build.tool === 'place' ? 'Place here' : 'Remove this';
+    const c = game.build.cursor;
+    const p = game.previewCursor();
+    confirmBtn.setAttribute('aria-disabled', String(!p.valid));
+    targetEl.dataset.valid = String(p.valid);
+    if (!c) targetEl.textContent = 'Tap a spot on your plot.';
+    else {
+      const where = `Spot ${c[0] - 2}, ${c[2] - 1}, layer ${c[1] - 1}`; // child-friendly coordinates relative to the plot corner
+      targetEl.textContent = p.valid ? `${where}: ready.` : `${where}: ${p.reason ? REJECT_TEXT[p.reason] : 'Choose a spot.'}`;
+    }
+    document.body.style.setProperty('--build-panel-h', `${buildPanel.offsetHeight + 16}px`);
+    updateInsets();
+  };
+  const updateInsets = () => {
+    if (!game.build.active) return v.setInsets(0, 0);
+    const r = buildPanel.getBoundingClientRect();
+    const column = r.height > window.innerHeight * 0.6 && r.left > window.innerWidth * 0.4;
+    v.setInsets(column ? window.innerWidth - r.left : 0, column ? 0 : window.innerHeight - r.top);
+  };
+  const setBuild = (on: boolean) => {
+    game.setBuildActive(on);
+    buildPanel.hidden = !on;
+    document.body.classList.toggle('building', on);
+    buildBtn.setAttribute('aria-pressed', String(on));
+    $('build-label').textContent = on ? 'Building' : 'Build';
+    if (!on) updateInsets();
+    if (on) {
+      speech.hidden = true;
+      refreshBuildUi();
+      say('Build mode: choose a material, pick a spot on your plot, then press Place.');
+    }
+  };
+  const doConfirm = () => {
+    const r = game.confirmBuild();
+    if (r?.kind === 'applied' && game.build.tool === 'remove') {
+      const c = game.build.cursor!;
+      if (c[1] > groundHeight(WOODLAND, c[0], c[2])) game.setCursor([c[0], c[1] - 1, c[2]]);
+    }
+    refreshBuildUi();
+  };
+  const openSpeech = (text: string) => {
+    $('speech-text').textContent = text;
+    speech.hidden = false;
+    $('btn-speech-close').focus({ preventScroll: true });
+  };
+  let lastFocus: HTMLElement | null = null;
+  const openSettings = () => {
+    lastFocus = document.activeElement as HTMLElement | null;
+    settings.hidden = false;
+    reduced.focus();
+  };
+  const closeSettings = () => {
+    settings.hidden = true;
+    lastFocus?.focus({ preventScroll: true });
+  };
+  settings.addEventListener('keydown', (e) => {
+    if (e.key !== 'Tab') return;
+    const f = [...settings.querySelectorAll<HTMLElement>('input, button')];
+    const first = f[0]!, last = f[f.length - 1]!;
+    if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+    else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+  });
+
+  const nudge = (dir: string) => {
+    const { forward } = v.cameraBasis();
+    // snap the camera's forward to the nearest grid axis so nudges feel natural
+    const fx = Math.abs(forward[0]) > Math.abs(forward[1]) ? Math.sign(forward[0]) : 0;
+    const fz = fx === 0 ? Math.sign(forward[1]) : 0;
+    const rx = -fz, rz = fx; // right-hand perpendicular on the grid (x east, z north)
+    const map: Record<string, [number, number, number]> = {
+      forward: [fx, 0, fz], back: [-fx, 0, -fz], right: [rx, 0, rz], left: [-rx, 0, -rz], up: [0, 1, 0], down: [0, -1, 0],
+    };
+    const d = map[dir];
+    if (d) game.moveCursor(...d);
+    refreshBuildUi();
+  };
+
+  const handleAction = (a: Action) => {
+    if (!settings.hidden && a !== 'escape') return;
+    switch (a) {
+      case 'toggleBuild': return setBuild(!game.build.active);
+      case 'interact': {
+        const text = game.interact();
+        if (text) openSpeech(text);
+        return;
+      }
+      case 'zoomIn': v.rig.distance = Math.max(CAMERA_LIMITS.minDistance, v.rig.distance - 1); return;
+      case 'zoomOut': v.rig.distance = Math.min(CAMERA_LIMITS.maxDistance, v.rig.distance + 1); return;
+      case 'escape':
+        if (!settings.hidden) return closeSettings();
+        if (!speech.hidden) { speech.hidden = true; return; }
+        if (game.build.active) setBuild(false);
+        return;
+      default:
+    }
+    if (!game.build.active) return;
+    switch (a) {
+      case 'cursorForward': return nudge('forward');
+      case 'cursorBack': return nudge('back');
+      case 'cursorLeft': return nudge('left');
+      case 'cursorRight': return nudge('right');
+      case 'cursorUp': return nudge('up');
+      case 'cursorDown': return nudge('down');
+      case 'confirm': return doConfirm();
+      case 'toggleTool': return setTool(game.build.tool === 'place' ? 'remove' : 'place');
+      case 'material1': case 'material2': case 'material3': case 'material4': {
+        const basic = MATERIALS.filter((m) => m.basic);
+        const m = basic[Number(a.slice(-1)) - 1];
+        if (m) selectMaterial(m.id);
+        return;
+      }
+      default:
+    }
+  };
+
+  const input = new InputController(canvas, $('joystick'), $('joystick-knob'), {
+    onAction: handleAction,
+    onOrbit: (dx, dy) => {
+      v.rig.yaw -= dx * 0.008;
+      v.rig.pitch = Math.min(CAMERA_LIMITS.maxPitch, Math.max(CAMERA_LIMITS.minPitch, v.rig.pitch + dy * 0.006));
+    },
+    onZoom: (d) => handleAction(d > 0 ? 'zoomOut' : 'zoomIn'),
+    onTap: (x, y) => {
+      if (!game.build.active) return;
+      const p = v.pick(x, y);
+      if (!p) return;
+      game.setCursor(game.build.tool === 'place' ? p.placeCell : p.hitCell);
+      refreshBuildUi();
+    },
+  });
+
+  buildBtn.addEventListener('click', () => setBuild(!game.build.active));
+  $('btn-exit-build').addEventListener('click', () => setBuild(false));
+  confirmBtn.addEventListener('click', doConfirm);
+  toolPlace.addEventListener('click', () => setTool('place'));
+  toolRemove.addEventListener('click', () => setTool('remove'));
+  $('btn-jump').addEventListener('click', () => input.queueJump());
+  interactBtn.addEventListener('click', () => handleAction('interact'));
+  $('btn-speech-close').addEventListener('click', () => { speech.hidden = true; });
+  $('btn-settings').addEventListener('click', openSettings);
+  $('btn-settings-close').addEventListener('click', closeSettings);
+  $('btn-zoom-in').addEventListener('click', () => handleAction('zoomIn'));
+  $('btn-zoom-out').addEventListener('click', () => handleAction('zoomOut'));
+  $('btn-cam-left').addEventListener('click', () => { v.rig.yaw += Math.PI / 4; });
+  $('btn-cam-right').addEventListener('click', () => { v.rig.yaw -= Math.PI / 4; });
+  for (const b of document.querySelectorAll<HTMLButtonElement>('[data-nudge]')) b.addEventListener('click', () => nudge(b.dataset.nudge!));
+  reduced.addEventListener('change', () => game.setReducedMotion(reduced.checked));
+
+  // ---------------------------------------------------------------- lifecycle
+  const resize = () => {
+    v.resize(window.innerWidth, window.innerHeight);
+    if (game.build.active) refreshBuildUi();
+  };
+  if (window.innerWidth < window.innerHeight) v.rig.distance = 11; // narrow portrait view needs more pull-back
+  window.addEventListener('resize', resize);
+  window.visualViewport?.addEventListener('resize', resize);
+  resize();
+
+  let paused = false;
+  let contextLost = false;
+  canvas.addEventListener('webglcontextlost', (e) => {
+    e.preventDefault();
+    contextLost = true;
+    $('context-lost').hidden = false;
+  });
+  canvas.addEventListener('webglcontextrestored', () => {
+    contextLost = false;
+    $('context-lost').hidden = true;
+    v.syncWorld(game.world); // rebuild from authoritative state, not GPU buffers
+  });
+  document.addEventListener('visibilitychange', () => {
+    paused = document.hidden;
+    if (document.hidden) void game.persist();
+  });
+  window.addEventListener('pagehide', () => void game.persist());
+
+  // ---------------------------------------------------------------- loop
+  const step = createFixedStep(30, 250);
+  const dt = 1 / 30;
+  let last = performance.now();
+  let time = 0;
+  let lastPoi: string | null = null;
+  const frame = (now: number) => {
+    requestAnimationFrame(frame);
+    const elapsed = now - last;
+    last = now;
+    if (paused || contextLost) { step.reset(); return; }
+    const { ticks } = step.advance(elapsed);
+    const blocked = !settings.hidden;
+    for (let i = 0; i < ticks; i++) {
+      const intent = blocked ? { forward: 0, right: 0 } : input.moveIntent();
+      const { forward, right } = v.cameraBasis();
+      const mx = forward[0] * intent.forward + right[0] * intent.right;
+      const mz = forward[1] * intent.forward + right[1] * intent.right;
+      game.tick({ x: mx, z: mz, jump: !blocked && input.consumeJump() }, dt);
+      v.rig.yaw -= input.cameraTurn() * dt * 2.2;
+    }
+    const sec = Math.min(0.25, elapsed / 1000);
+    time += sec;
+    const poi = game.nearbyPoi();
+    if ((poi?.id ?? null) !== lastPoi) {
+      lastPoi = poi?.id ?? null;
+      interactBtn.hidden = !poi;
+      if (poi) $('interact-label').textContent = poi.actionLabel;
+    }
+    const pos = game.avatar.pos;
+    const intent = input.moveIntent();
+    const preview = game.build.active ? game.previewCursor() : { valid: false };
+    v.render({
+      avatarPos: pos,
+      heading: game.avatar.heading,
+      moving: Math.hypot(intent.forward, intent.right) > 0.1,
+      onGround: game.avatar.onGround,
+      groundBelow: groundBelow(game, pos),
+      time,
+      reducedMotion: game.settings.reducedMotion,
+      build: { active: game.build.active, cursor: game.build.cursor, tool: game.build.tool, valid: preview.valid, material: game.build.material },
+      inspected: game.inspected,
+    }, sec);
+  };
+
+  $('loading').hidden = true;
+  hud.hidden = false;
+  requestAnimationFrame((t) => { last = t; frame(t); });
+
+  if (import.meta.env.VITE_TEST_HOOKS === '1') {
+    (window as unknown as { __nw: unknown }).__nw = {
+      ready: true,
+      snapshot: () => ({
+        avatar: [...game.avatar.pos],
+        onGround: game.avatar.onGround,
+        revision: game.world.revision,
+        edits: [...game.world.edits].map(([k, e]) => ({ cell: k, material: e.material })),
+        saveStatus: game.saveStatus,
+        build: { ...game.build, cursor: game.build.cursor ? [...game.build.cursor] : null },
+        yaw: v.rig.yaw,
+      }),
+      projectCell: (c: Vec3i) => v.projectCell(c),
+      distinctColors: () => v.distinctColors(),
+      flush: () => game.flush(),
+    };
+  }
+}
+
+function groundBelow(game: Game, pos: readonly [number, number, number]): number {
+  const x = Math.floor(pos[0]), z = Math.floor(pos[2]);
+  for (let y = Math.floor(pos[1] + 0.01) - 1; y >= -1; y--) if (game.moveWorld.isSolid([x, y, z])) return y + 1;
+  return 0;
+}
+
+boot().catch((e: unknown) => {
+  console.error(e);
+  showFallback('Something went wrong while starting. Reloading the page usually helps.');
+});

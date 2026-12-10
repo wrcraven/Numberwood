@@ -47,6 +47,8 @@ export interface Region {
   readonly scenerySolids: ReadonlySet<string>;
   readonly zones: readonly Zone[];
   readonly spawn: readonly [number, number, number];
+  /** radians, 0 = facing +z (north) */
+  readonly spawnHeading: number;
   readonly bridge: Blueprint;
 }
 

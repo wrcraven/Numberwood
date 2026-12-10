@@ -22,7 +22,7 @@ export const WHEEL = { x: 29, z: 18.5, y: 2.2, radius: 1.9 };
 
 /** tree trunk columns (one solid cell, three high) */
 export const TREES: readonly (readonly [number, number])[] = [
-  [14, 3], [19, 1], [25, 11], [33, 9], [32, 1], [1, 6], [12, 11], [1, 11], [26, 1], [34, 4], [15, 10],
+  [16, 1], [19, 1], [25, 11], [33, 9], [32, 1], [1, 6], [1, 11], [26, 1], [34, 4], [6, 11],
   [4, 22], [9, 25], [13, 21], [22, 23], [27, 21], [31, 25], [3, 28], [18, 28], [25, 29], [34, 22], [11, 29], [7, 20],
 ];
 
@@ -96,6 +96,7 @@ function buildRegion(): Region {
     scenerySolids: solids,
     zones,
     spawn: [13.5, BANK, 7.5],
+    spawnHeading: 0.6,
     bridge,
   };
 }
@@ -126,3 +127,30 @@ export const POINTS_OF_INTEREST = [
     text: 'Nobody answers. Somewhere inside, something goes clunk, then whirr, then clunk again.',
   },
 ] as const;
+
+/** Worn footpaths (surface tint only), as polylines rasterized two cells wide. */
+const PATH_LINES: readonly (readonly (readonly [number, number])[])[] = [
+  [[11, 5], [13, 7], [15, 9], [17, 11], [17, 12]],
+  [[13, 7], [16, 7], [19, 7]],
+  [[17, 19], [19, 21], [24, 21], [28, 21]],
+];
+
+function rasterizePaths(): ReadonlySet<string> {
+  const cells = new Set<string>();
+  for (const line of PATH_LINES) {
+    for (let i = 0; i + 1 < line.length; i++) {
+      const [ax, az] = line[i]!;
+      const [bx, bz] = line[i + 1]!;
+      const steps = Math.max(Math.abs(bx - ax), Math.abs(bz - az)) * 2;
+      for (let s = 0; s <= steps; s++) {
+        const x = Math.round(ax + ((bx - ax) * s) / steps);
+        const z = Math.round(az + ((bz - az) * s) / steps);
+        for (const [dx, dz] of [[0, 0], [1, 0], [0, 1]] as const) cells.add(columnKey(x + dx, z + dz));
+      }
+    }
+  }
+  return cells;
+}
+
+export const PATH_COLUMNS = rasterizePaths();
+export const isPlotColumn = (x: number, z: number): boolean => x >= PLOT.min[0] && x <= PLOT.max[0] && z >= PLOT.min[2] && z <= PLOT.max[2];
