@@ -14,11 +14,15 @@ import { groundHeight } from './domain/world/region.ts';
 import type { Vec3i } from './domain/world/grid.ts';
 import { InputController, type Action } from './input/input.ts';
 import { openIndexedDbBackend } from './persistence/indexedDbBackend.ts';
-import { MemoryBackend, SaveStore, type OpenResult, type SaveBackend } from './persistence/save.ts';
+import { DEFAULT_SOUND, MemoryBackend, SaveStore, type OpenResult, type SaveBackend } from './persistence/save.ts';
 import { REJECT_TEXT } from './domain/world/state.ts';
 import type { Line } from './domain/narrative/story.ts';
 import { CAMERA_LIMITS, WorldView } from './render/view.ts';
 import { ChallengePanel, renderGradeOptions, type GradeChoice } from './ui/challengePanel.ts';
+import { Creator } from './ui/creator.ts';
+import { ExplainerView } from './ui/explainerView.ts';
+import { ReadAloud } from './audio/voice.ts';
+import { Music } from './audio/music.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -99,13 +103,16 @@ async function boot(): Promise<void> {
 
   const saveEl = $('save-status');
   let view: WorldView | null = null;
+  const voice = new ReadAloud();
+  const music = new Music();
+  voice.onSpeaking = (on) => music.duck(on);
   const game = new Game({
     region: WOODLAND,
     store,
     clock: { now: () => Date.now() },
     save: opened.kind === 'loaded' ? opened.save : null,
     profileId: `local-${localId()}`,
-    settings: { reducedMotion: prefersReduced },
+    settings: { reducedMotion: prefersReduced, ...DEFAULT_SOUND },
     events: {
       worldChanged: (w) => view?.syncWorld(w),
       saveStatus: (s, detail) => {
@@ -123,7 +130,7 @@ async function boot(): Promise<void> {
   const canvas = $<HTMLCanvasElement>('world');
   const quality = isTouch ? { maxDpr: 1.5, shadows: true, shadowSize: 1024 } : { maxDpr: 2, shadows: true, shadowSize: 2048 };
   try {
-    view = new WorldView(canvas, WOODLAND, STORY, quality);
+    view = new WorldView(canvas, WOODLAND, STORY, quality, game.appearance);
   } catch {
     return showFallback();
   }
@@ -244,6 +251,7 @@ async function boot(): Promise<void> {
     const l = queue.shift();
     if (!l) {
       speech.hidden = true;
+      voice.stop();
       const ask = challengeAfterSpeech;
       challengeAfterSpeech = null;
       if (ask && panel.show(ask)) return;
@@ -252,6 +260,7 @@ async function boot(): Promise<void> {
     }
     $('speech-speaker').textContent = speakerName(l.speaker);
     $('speech-text').textContent = l.text;
+    voice.say(l.text, l.speaker ?? 'narrator');
     $('btn-speech-next').textContent = queue.length ? 'Next' : 'Close';
     $('btn-speech-skip').hidden = queue.length === 0;
     speech.hidden = false;
@@ -301,10 +310,21 @@ async function boot(): Promise<void> {
     lastFocus?.focus({ preventScroll: true });
   };
   // ---------------------------------------------------------------- maths panel and readiness
+  const explainer = new ExplainerView({
+    speak: (t) => voice.say(t, 'narrator'),
+    reducedMotion: () => game.settings.reducedMotion,
+    closed: () => {
+      voice.stop();
+      panel.el.querySelector<HTMLInputElement>('input[data-field]')?.focus({ preventScroll: true });
+    },
+  });
   const panel = new ChallengePanel({
     game,
     say,
+    speak: (t) => voice.say(t, 'narrator'),
+    explainer,
     onClosed: () => {
+      voice.stop();
       refreshObjective();
       canvas.focus({ preventScroll: true });
     },
@@ -314,6 +334,72 @@ async function boot(): Promise<void> {
     },
   });
   const welcome = $('welcome');
+  const intro = $('intro');
+  const creator = new Creator({
+    get: () => game.appearance,
+    preview: (a) => v.setAppearance(a),
+    random: () => Math.random(),
+    done: (a) => {
+      game.setAppearance(a);
+      v.setAppearance(a);
+      // back behind the explorer
+      v.rig.yaw = game.avatar.heading + Math.PI;
+      v.rig.pitch = 0.55;
+      v.rig.distance = window.innerWidth < window.innerHeight ? 11 : 8.5;
+      v.setInsets(0, 0);
+      if (firstRun) showIntro();
+      else canvas.focus({ preventScroll: true });
+    },
+  });
+  let firstRun = false;
+  const showIntro = () => {
+    intro.hidden = false;
+    $('btn-intro-ok').focus({ preventScroll: true });
+    voice.say('Follow the golden arrow by your feet. It always points to your next goal. Just walk right up to it.', 'narrator');
+  };
+  $('btn-intro-ok').addEventListener('click', () => {
+    intro.hidden = true;
+    voice.stop();
+    firstRun = false;
+    canvas.focus({ preventScroll: true });
+  });
+  /** keep the explorer visible beside or above the creator card */
+  const openCreator = () => {
+    creator.show();
+    requestAnimationFrame(() => {
+      const r = creator.el.getBoundingClientRect();
+      const side = r.left > window.innerWidth * 0.35;
+      v.setInsets(side ? window.innerWidth - r.left : 0, 0); // on tall screens the view frames the explorer above the card instead
+    });
+  };
+  $('btn-change-explorer').addEventListener('click', () => { closeSettings(); openCreator(); });
+  $('btn-show-intro').addEventListener('click', () => { closeSettings(); showIntro(); });
+
+  // sound: read-aloud and music, both changeable in Settings and saved
+  const readAloudBox = $<HTMLInputElement>('opt-read-aloud');
+  const musicSlider = $<HTMLInputElement>('opt-music');
+  readAloudBox.checked = game.settings.readAloud;
+  musicSlider.value = String(Math.round(game.settings.music * 100));
+  voice.setEnabled(game.settings.readAloud);
+  music.setVolume(game.settings.music);
+  readAloudBox.addEventListener('change', () => {
+    game.setSound({ readAloud: readAloudBox.checked });
+    voice.setEnabled(readAloudBox.checked);
+    if (readAloudBox.checked) voice.say('I will read things out loud for you.', 'narrator');
+  });
+  musicSlider.addEventListener('input', () => {
+    const vol = Number(musicSlider.value) / 100;
+    music.setVolume(vol);
+    if (vol > 0) music.start();
+  });
+  musicSlider.addEventListener('change', () => game.setSound({ music: Number(musicSlider.value) / 100 }));
+  // browsers only allow sound after a tap or key press
+  const startSound = () => {
+    voice.unlock();
+    if (game.settings.music > 0) music.start();
+  };
+  window.addEventListener('pointerdown', startSound, { once: true });
+  window.addEventListener('keydown', startSound, { once: true });
   // grade only picks where the puzzles start; it is never shown anywhere else
   const chooseGrade = (g: GradeChoice) => {
     game.setGrade(g === 'unsure' ? null : g);
@@ -324,14 +410,16 @@ async function boot(): Promise<void> {
     let picked: GradeChoice = 'unsure';
     renderGradeOptions($('welcome-options'), 'grade-welcome', picked, (g) => { picked = g; });
     welcome.hidden = false;
+    firstRun = true;
     $('btn-welcome-go').addEventListener('click', () => {
       welcome.hidden = true;
       chooseGrade(picked);
-      canvas.focus({ preventScroll: true });
+      startSound();
+      openCreator();
     }, { once: true });
   }
 
-  for (const dlg of [settings, journal, welcome]) {
+  for (const dlg of [settings, journal, welcome, intro, creator.el]) {
     dlg.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
       const f = [...dlg.querySelectorAll<HTMLElement>('input, button')];
@@ -356,7 +444,7 @@ async function boot(): Promise<void> {
   };
 
   const handleAction = (a: Action) => {
-    const modal = !settings.hidden || !journal.hidden || panel.open || !welcome.hidden;
+    const modal = !settings.hidden || !journal.hidden || panel.open || !welcome.hidden || !intro.hidden || creator.open;
     if (modal && a !== 'escape') return;
     switch (a) {
       case 'toggleBuild': return setBuild(!game.build.active);
@@ -460,6 +548,8 @@ async function boot(): Promise<void> {
   });
   document.addEventListener('visibilitychange', () => {
     paused = document.hidden;
+    music.suspend(document.hidden);
+    if (document.hidden) voice.stop();
     if (document.hidden) void game.persist();
   });
   window.addEventListener('pagehide', () => void game.persist());
@@ -470,6 +560,8 @@ async function boot(): Promise<void> {
   let last = performance.now();
   let time = 0;
   let lastPoi: string | null = null;
+  let bumped: string | null = null;
+  let musicQuiet = false;
   const buildLabelEl = $('build-label');
   const frame = (now: number) => {
     requestAnimationFrame(frame);
@@ -477,7 +569,7 @@ async function boot(): Promise<void> {
     last = now;
     if (paused || contextLost) { step.reset(); return; }
     const { ticks } = step.advance(elapsed);
-    const blocked = !settings.hidden || !journal.hidden || panel.open || !welcome.hidden; // reasoning pauses the world
+    const blocked = !settings.hidden || !journal.hidden || panel.open || !welcome.hidden || !intro.hidden || creator.open; // reasoning pauses the world
     for (let i = 0; i < ticks; i++) {
       const intent = blocked ? { forward: 0, right: 0 } : input.moveIntent();
       const { forward, right } = v.cameraBasis();
@@ -493,6 +585,18 @@ async function boot(): Promise<void> {
       lastPoi = near?.id ?? null;
       interactBtn.hidden = !near;
       if (near) $('interact-label').textContent = near.label;
+    }
+    // walk into the goal and it happens: talk, look or open the deck repair (once per approach)
+    const goal = game.goal();
+    if (!near) bumped = null; // re-arm once the explorer walks away
+    if (near && near.id !== bumped && !blocked && speech.hidden && !game.build.active && goal && near.id === goal.id) {
+      bumped = near.id;
+      if (game.suggestedBuildMode() === 'project' && !game.projectProgress().complete) setBuild(true);
+      else if (game.hasNews(near.id)) handleAction('interact');
+    }
+    if (panel.open !== musicQuiet) {
+      musicQuiet = panel.open;
+      music.setQuiet(musicQuiet);
     }
     const buildLabel = game.build.active ? 'Building' : game.suggestedBuildMode() === 'project' ? 'Build deck' : 'Build';
     if (buildLabelEl.textContent !== buildLabel) buildLabelEl.textContent = buildLabel;
@@ -513,6 +617,8 @@ async function boot(): Promise<void> {
       build: { active: game.build.active, cursor: game.build.cursor, tool: game.build.tool, valid: preview.valid, material: game.build.material },
       news,
       showPlan: game.bridgeStage() === 'plan' || game.bridgeStage() === 'build',
+      guide: goal && !game.projectProgress().complete ? [goal.x, goal.z] : null,
+      portrait: creator.open,
     }, sec);
   };
 
@@ -534,6 +640,11 @@ async function boot(): Promise<void> {
         story: game.story,
         learning: game.learning,
         project: game.projectProgress(),
+        appearance: game.appearance,
+        settings: game.settings,
+        guide: v.guideState(),
+        goal: game.goal(),
+        musicPlaying: music.isPlaying,
         build: { ...game.build, cursor: game.build.cursor ? [...game.build.cursor] : null },
         yaw: v.rig.yaw,
       }),

@@ -4,6 +4,7 @@ import { WOODLAND } from '../content/woodland.ts';
 import { STORY } from '../content/story.ts';
 import { CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { BRIDGE_PROJECT, PROJECTS } from '../content/projects.ts';
+import { DEFAULT_APPEARANCE } from '../domain/avatar/appearance.ts';
 import { initialLearning } from '../domain/learning/challenge.ts';
 import { initialStory, interact } from '../domain/narrative/story.ts';
 import { editsForSave, MemoryBackend, parseSave, SaveStore, worldFromSave, type Save } from './save.ts';
@@ -17,9 +18,10 @@ const base = (): Omit<Save, 'writeCount' | 'schemaVersion'> => ({
   edits: [{ cell: [5, 2, 5], material: 'timber', rotation: 0 }],
   checkpoint: [13.5, 2, 7.5],
   heading: 0,
-  settings: { reducedMotion: false },
+  settings: { reducedMotion: false, readAloud: true, music: 0.6 },
   story: interact(STORY, initialStory(STORY), 'npc_inventor').state,
   learning: initialLearning('adding'),
+  appearance: { ...DEFAULT_APPEARANCE, species: 'fox', hat: 'acorn_cap' },
 });
 
 describe('save store', () => {
@@ -49,7 +51,7 @@ describe('save store', () => {
 
   it('refuses a newer schema without touching the stored data', async () => {
     const backend = new MemoryBackend();
-    const newer = JSON.stringify({ ...base(), schemaVersion: 4, writeCount: 1 });
+    const newer = JSON.stringify({ ...base(), schemaVersion: 5, writeCount: 1 });
     backend.slot = { current: newer, previous: null };
     const r = await new SaveStore(backend, ctx).open();
     expect(r).toMatchObject({ kind: 'blocked', reason: 'unsupported_newer_version' });
@@ -81,7 +83,7 @@ describe('save store', () => {
 });
 
 describe('save validation', () => {
-  const text = (over: Record<string, unknown>) => JSON.stringify({ ...base(), schemaVersion: 3, writeCount: 1, ...over });
+  const text = (over: Record<string, unknown>) => JSON.stringify({ ...base(), schemaVersion: 4, writeCount: 1, ...over });
   it.each([
     ['tampered edit into protected land', { edits: [{ cell: [17, 1, 15], material: 'timber', rotation: 0 }] }, 'invalid_content'],
     ['quest-only material', { edits: [{ cell: [5, 2, 5], material: 'timber_deck', rotation: 0 }] }, 'invalid_content'],
@@ -95,6 +97,8 @@ describe('save validation', () => {
     ['missing story', { story: undefined }, 'invalid_content'],
     ['ordinary block in a deck cell', { edits: [{ cell: [...BRIDGE_PROJECT.ordered[0]!.cell], material: 'timber', rotation: 0 }] }, 'invalid_content'],
     ['deck plank off the outline', { edits: [{ cell: [17, 2, 15], material: 'timber_deck', rotation: 0 }] }, 'invalid_content'],
+    ['unknown hat', { appearance: { ...DEFAULT_APPEARANCE, hat: 'crown_of_power' } }, 'invalid_content'],
+    ['music louder than full', { settings: { reducedMotion: false, readAloud: true, music: 3 } }, 'corrupt'],
     ['grade label as readiness', { learning: { ...initialLearning(), readiness: 'grade_3' } }, 'invalid_content'],
   ])('rejects %s', (_label, over, reason) => {
     expect(parseSave(text(over), ctx)).toMatchObject({ ok: false, reason });
@@ -114,11 +118,13 @@ describe('save migration', () => {
     edits: [{ cell: [5, 2, 5], material: 'timber', rotation: 0 }, { cell: [5, 3, 5], material: 'moss', rotation: 0 }],
     checkpoint: [6.5, 2, 6.5], heading: 1, settings: { reducedMotion: true }, schemaVersion: 1,
   });
-  it('upgrades a v1 save to v3: keeps every block and setting, starts the chapter fresh', () => {
+  it('upgrades a v1 save to v4: keeps every block and setting, starts the chapter fresh', () => {
     const r = parseSave(m0, ctx);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.save.schemaVersion).toBe(3);
+    expect(r.save.schemaVersion).toBe(4);
+    expect(r.save.appearance).toEqual(DEFAULT_APPEARANCE);
+    expect(r.save.settings).toEqual({ reducedMotion: true, readAloud: true, music: 0.6 });
     expect(r.save.learning).toEqual(initialLearning('unsure'));
     expect(r.save.edits).toHaveLength(2);
     expect(r.save.settings.reducedMotion).toBe(true);
@@ -131,7 +137,14 @@ describe('save migration', () => {
     expect(r.ok && r.save.story.quests['q_bridge_01']!.stage).toBe('inspect');
     expect(r.ok && r.save.learning.readiness).toBe('unsure');
   });
-  it('a store holding a v1 save loads it and the next write is v3 without a false conflict', async () => {
+  it('a v3 save keeps learning and gains the default explorer and sound on', () => {
+    const { appearance: _a, ...v3 } = { ...base(), settings: { reducedMotion: false }, schemaVersion: 3, writeCount: 1 };
+    const r = parseSave(JSON.stringify(v3), ctx);
+    expect(r.ok && r.save.learning.readiness).toBe('adding');
+    expect(r.ok && r.save.appearance).toEqual(DEFAULT_APPEARANCE);
+    expect(r.ok && r.save.settings.readAloud).toBe(true);
+  });
+  it('a store holding a v1 save loads it and the next write is v4 without a false conflict', async () => {
     const backend = new MemoryBackend();
     backend.slot = { current: m0, previous: null };
     const store = new SaveStore(backend, ctx);
@@ -140,7 +153,7 @@ describe('save migration', () => {
     if (opened.kind !== 'loaded') return;
     const { writeCount: _w, schemaVersion: _s, ...rest } = opened.save;
     expect((await store.write(rest)).ok).toBe(true);
-    expect(JSON.parse(backend.slot.current!).schemaVersion).toBe(3);
+    expect(JSON.parse(backend.slot.current!).schemaVersion).toBe(4);
     expect(backend.slot.previous).toBe(m0); // the original v1 text is kept as the backup
   });
 });

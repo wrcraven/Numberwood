@@ -5,15 +5,16 @@
 import { BASIC_MATERIAL_IDS, MATERIALS } from '../content/materials.ts';
 import { PLOT } from '../content/woodland.ts';
 import { BRIDGE_QUEST, STORY } from '../content/story.ts';
-import { applyEvent, currentObjective, hasNews, initialStory, interact as storyInteract, type Line, type StoryState } from '../domain/narrative/story.ts';
+import { applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, type Line, type StoryState } from '../domain/narrative/story.ts';
 import { BRIDGE_PLAN, CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { BRIDGE_PROJECT } from '../content/projects.ts';
 import { nextProjectCell, projectProgress, type ProjectCell, type ProjectProgress } from '../domain/world/project.ts';
 import {
-  canReveal, initialLearning, requestChallenge, resolveChallenge, revealSolution, setGrade, setReadiness, showHint, submitAnswer, switchQuestion, variantFor,
+  canReveal, initialLearning, requestChallenge, resolveChallenge, revealSolution, markExplained, setGrade, setReadiness, showHint, submitAnswer, switchQuestion, variantFor,
   type ChallengeContext, type Feedback, type Grade, type LearningState, type Pending, type Readiness, type Token,
 } from '../domain/learning/challenge.ts';
 import type { VariantInstance } from '../domain/learning/sliceVariants.ts';
+import { DEFAULT_APPEARANCE, type Appearance } from '../domain/avatar/appearance.ts';
 import type { Clock } from '../domain/math/rng.ts';
 import { cellKey, type Vec3i } from '../domain/world/grid.ts';
 import { avatarBox, initialAvatar, stepAvatar, type AvatarState, type MoveEvent, type MoveInput, type MoveWorld } from '../domain/world/movement.ts';
@@ -65,6 +66,7 @@ export class Game {
   readonly build: BuildState = { active: false, mode: 'plot', tool: 'place', material: 'timber', cursor: null };
   story: StoryState;
   learning: LearningState;
+  appearance: Appearance;
   /** NPCs stand in a cell; the avatar walks around them, not through them */
   private readonly npcCells: ReadonlySet<string>;
   saveStatus: SaveStatus = 'saved';
@@ -88,6 +90,7 @@ export class Game {
     this.world = opts.save ? worldFromSave(opts.save) : emptyWorld();
     this.story = opts.save?.story ?? initialStory(STORY);
     this.learning = opts.save?.learning ?? initialLearning('unsure');
+    this.appearance = opts.save?.appearance ?? DEFAULT_APPEARANCE;
     this.npcCells = new Set(STORY.npcs.map((n) => cellKey([Math.floor(n.position[0]), Math.floor(n.position[1]), Math.floor(n.position[2])])));
     this.avatar = initialAvatar(opts.save?.checkpoint ?? opts.region.spawn, opts.save?.heading ?? opts.region.spawnHeading);
     this.prevAvatar = this.avatar;
@@ -382,6 +385,26 @@ export class Game {
     return r.token;
   }
 
+  explained(contextId: string): void {
+    const ctx = this.ctx(contextId);
+    if (!ctx) return;
+    const next = markExplained(this.learning, ctx);
+    if (next !== this.learning) {
+      this.learning = next;
+      this.persist();
+    }
+  }
+
+  /** The current goal's id and ground position (the guide arrow points here). */
+  goal(): { id: string; x: number; z: number } | null {
+    const id = currentTarget(STORY, this.story, BRIDGE_QUEST);
+    if (!id) return null;
+    const npc = STORY.npcs.find((n) => n.id === id);
+    const poi = STORY.inspectables.find((p) => p.id === id);
+    const at = npc?.position ?? poi?.position;
+    return at ? { id, x: at[0], z: at[2] } : null;
+  }
+
   setGrade(g: Grade | null): void {
     this.learning = setGrade(this.learning, g);
     this.persist();
@@ -404,6 +427,16 @@ export class Game {
     return this.story.quests[BRIDGE_QUEST]?.stage ?? '';
   }
 
+  setAppearance(a: Appearance): void {
+    this.appearance = a;
+    this.persist();
+  }
+
+  setSound(s: { readAloud?: boolean; music?: number }): void {
+    this.settings = { ...this.settings, ...s };
+    this.persist();
+  }
+
   setReducedMotion(on: boolean): void {
     this.settings = { ...this.settings, reducedMotion: on };
     this.persist();
@@ -424,6 +457,7 @@ export class Game {
       settings: this.settings,
       story: this.story,
       learning: this.learning,
+      appearance: this.appearance,
     };
   }
 

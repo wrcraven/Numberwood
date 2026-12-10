@@ -7,6 +7,8 @@
 import type { ChallengeView, Game } from '../app/game.ts';
 import type { Grade } from '../domain/learning/challenge.ts';
 import type { Representation } from '../domain/learning/sliceVariants.ts';
+import { explainerFor } from '../domain/learning/explainer.ts';
+import type { ExplainerView } from './explainerView.ts';
 
 export type GradeChoice = Grade | 'unsure';
 
@@ -101,6 +103,9 @@ export function renderPicture(host: HTMLElement, rep: Representation, opts: { sh
 
 export interface ChallengePanelDeps {
   game: Game;
+  /** read text aloud (no-op when read-aloud is off) */
+  speak(text: string): void;
+  explainer: ExplainerView;
   onClosed(): void;
   /** called after the plan is used and the story has moved on */
   onApplied(): void;
@@ -127,11 +132,17 @@ export class ChallengePanel {
     $('btn-use-plan').addEventListener('click', () => this.usePlan());
     $('btn-switch').addEventListener('click', () => this.switchQuestion());
     $('btn-challenge-close').addEventListener('click', () => this.close());
+    $('btn-explain').addEventListener('click', () => this.explain());
+    $('btn-read').addEventListener('click', () => {
+      const v = this.view();
+      if (v) this.deps.speak([v.variant.prompt, ...v.hints.slice(-1)].join(' '));
+    });
     this.el.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
-        this.close();
+        if (this.deps.explainer.open) this.deps.explainer.close();
+        else this.close();
         return;
       }
       if (e.key !== 'Tab') return;
@@ -156,11 +167,13 @@ export class ChallengePanel {
     this.renderAll(view, true);
     this.el.hidden = false;
     this.focusFirst(view);
+    this.deps.speak(view.variant.prompt);
     return true;
   }
 
   close(): void {
     if (this.el.hidden) return;
+    if (this.deps.explainer.open) this.deps.explainer.close();
     this.el.hidden = true;
     this.deps.onClosed();
   }
@@ -203,6 +216,16 @@ export class ChallengePanel {
     $('btn-hint').hidden = v.ready || v.hints.length >= v.variant.hints.length;
     $('btn-reveal').hidden = v.ready || !v.canReveal;
     $('btn-switch').hidden = v.ready;
+    $('btn-explain').hidden = v.ready || v.pending.attempts < 1 || !explainerFor(v.variant);
+  }
+
+  /** Play the animated explainer for the current question (it never states the answer). */
+  explain(): void {
+    const v = this.view();
+    const e = v ? explainerFor(v.variant) : null;
+    if (!v || !e) return;
+    this.deps.game.explained(this.contextId);
+    void this.deps.explainer.play(e, v.variant.representation);
   }
 
   private focusFirst(v: ChallengeView): void {
@@ -218,13 +241,17 @@ export class ChallengePanel {
     this.lastFeedback = fb.text;
     $('challenge-feedback').dataset.tone = fb.tone;
     this.renderAll(v, false);
+    this.deps.speak(fb.text);
     if (v.ready) $('btn-use-plan').focus({ preventScroll: true });
+    // two or more wrong answers: show how it works, right away, in this exact question
+    else if (fb.tone === 'try_again' && v.pending.attempts >= 2 && !v.pending.explained) this.explain();
   }
 
   private hint(): void {
-    this.deps.game.challengeHint(this.contextId);
+    const h = this.deps.game.challengeHint(this.contextId);
     const v = this.view();
     if (v) this.renderAll(v, false);
+    if (h) this.deps.speak(h);
   }
 
   private reveal(): void {
@@ -234,6 +261,7 @@ export class ChallengePanel {
     this.lastFeedback = 'Here is how it works. Read it through, then use the plan.';
     $('challenge-feedback').dataset.tone = 'info';
     this.renderAll(v, false);
+    if (v.worked) this.deps.speak(v.worked);
     $('btn-use-plan').focus({ preventScroll: true });
   }
 
@@ -244,6 +272,7 @@ export class ChallengePanel {
     $('challenge-feedback').dataset.tone = 'info';
     this.renderAll(v, true);
     this.focusFirst(v);
+    this.deps.speak(v.variant.prompt);
   }
 
   private usePlan(): void {

@@ -56,6 +56,8 @@ export interface Pending {
   readonly revealed: boolean;
   readonly solved: boolean;
   readonly submissionIds: readonly string[];
+  /** the animated explainer was shown (support, like a hint; it never states the answer) */
+  readonly explained?: boolean;
 }
 
 export interface AttemptRecord {
@@ -235,6 +237,13 @@ export function revealSolution(ls: LearningState, ctx: ChallengeContext): { stat
   return { state: { ...ls, pending: { ...p, revealed: true } }, worked: v.worked };
 }
 
+/** Record that the explainer was watched. It counts as help: a later first answer would no longer be independent. */
+export function markExplained(ls: LearningState, ctx: ChallengeContext): LearningState {
+  const p = ls.pending;
+  if (!p || p.contextId !== ctx.id || p.solved || p.explained) return ls;
+  return { ...ls, pending: { ...p, explained: true, hintsBeforeFirst: p.firstCorrect === null ? p.hintsBeforeFirst + 1 : p.hintsBeforeFirst } };
+}
+
 export function classify(p: Pending): Exclude<ResultType, 'abandoned'> | null {
   if (p.revealed) return 'revealed';
   if (!p.solved) return null;
@@ -308,6 +317,7 @@ export function validateLearningState(raw: unknown, contexts: readonly Challenge
     if (!ctx || p.contextVersion !== ctx.version) return null;
     if (!isInt(p.tier) || !isInt(p.attempts) || !isInt(p.hintsShown) || !isInt(p.hintsBeforeFirst) || !isInt(p.seed)) return null;
     if (typeof p.revealed !== 'boolean' || typeof p.solved !== 'boolean' || !(p.firstCorrect === null || typeof p.firstCorrect === 'boolean')) return null;
+    if (p.explained !== undefined && typeof p.explained !== 'boolean') return null;
     if (typeof p.instanceId !== 'string' || !Array.isArray(p.submissionIds) || !p.submissionIds.every((x) => typeof x === 'string')) return null;
     try {
       const v = variantFor(ctx, { skillId: p.skillId as SliceSkillId, tier: p.tier });

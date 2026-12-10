@@ -7,20 +7,30 @@
 import { cellKey, isCell, ROTATIONS, type Rotation, type Vec3i } from '../domain/world/grid.ts';
 import { zoneAt, type Region } from '../domain/world/region.ts';
 import type { ProjectRules } from '../domain/world/project.ts';
+import { DEFAULT_APPEARANCE, validateAppearance, type Appearance } from '../domain/avatar/appearance.ts';
 import { MAX_EDITS, type BlockEdit, type WorldState } from '../domain/world/state.ts';
 import { initialStory, validateStoryState, type StoryDefs, type StoryState } from '../domain/narrative/story.ts';
 
 import { initialLearning, validateLearningState, type ChallengeContext, type LearningState } from '../domain/learning/challenge.ts';
 
-/** v1: M0 world edits + checkpoint + settings. v2: adds story. v3: adds learning (readiness, pending question, evidence, tokens). */
-export const SAVE_SCHEMA_VERSION = 3;
+/**
+ * v1: M0 world edits + checkpoint + settings. v2: adds story. v3: adds learning (readiness, pending question, evidence, tokens).
+ * v4: adds the explorer's appearance and sound settings (read aloud, music volume).
+ */
+export const SAVE_SCHEMA_VERSION = 4;
 
 export interface Settings {
   readonly reducedMotion: boolean;
+  /** speak dialogue and questions with on-device voices */
+  readonly readAloud: boolean;
+  /** background music volume, 0–1 (0 = off) */
+  readonly music: number;
 }
 
+export const DEFAULT_SOUND = { readAloud: true, music: 0.6 } as const;
+
 export interface Save {
-  readonly schemaVersion: 3;
+  readonly schemaVersion: 4;
   readonly contentVersion: string;
   readonly profileId: string;
   /** milliseconds since epoch from the injected clock */
@@ -34,6 +44,7 @@ export interface Save {
   readonly settings: Settings;
   readonly story: StoryState;
   readonly learning: LearningState;
+  readonly appearance: Appearance;
 }
 
 export type LoadFailure = 'corrupt' | 'unsupported_newer_version' | 'wrong_region' | 'invalid_content';
@@ -79,6 +90,11 @@ export function migrate(raw: Record<string, unknown>, ctx: ValidationContext): R
     // v2 → v3: no maths had been attempted yet; readiness starts as "not sure" and can be changed in Settings.
     r = { ...r, schemaVersion: 3, learning: initialLearning('unsure') };
   }
+  if (r.schemaVersion === 3) {
+    // v3 → v4: the default explorer and sound on; everything else is kept.
+    const settings = isObj(r.settings) ? { ...r.settings, ...DEFAULT_SOUND } : r.settings;
+    r = { ...r, schemaVersion: 4, settings, appearance: DEFAULT_APPEARANCE };
+  }
   return r.schemaVersion === SAVE_SCHEMA_VERSION ? r : null;
 }
 
@@ -111,7 +127,9 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
   if (!Array.isArray(cp) || cp.length !== 3 || !cp.every(finite)) return bad('checkpoint');
   if (!finite(r.heading)) return bad('heading');
   const s = r.settings;
-  if (!isObj(s) || typeof s.reducedMotion !== 'boolean') return bad('settings');
+  if (!isObj(s) || typeof s.reducedMotion !== 'boolean' || typeof s.readAloud !== 'boolean' || !finite(s.music) || s.music < 0 || s.music > 1) return bad('settings');
+  const appearance = validateAppearance(r.appearance);
+  if (!appearance) return { ok: false, reason: 'invalid_content', detail: 'appearance' };
   const story = validateStoryState(ctx.story, r.story);
   if (!story) return { ok: false, reason: 'invalid_content', detail: 'story' };
   const learning = validateLearningState(r.learning, ctx.challenges);
@@ -119,7 +137,7 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
   return {
     ok: true,
     save: {
-      schemaVersion: 3,
+      schemaVersion: 4,
       contentVersion: r.contentVersion,
       profileId: r.profileId,
       savedAt: r.savedAt,
@@ -128,9 +146,10 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
       edits,
       checkpoint: [cp[0] as number, cp[1] as number, cp[2] as number],
       heading: r.heading,
-      settings: { reducedMotion: s.reducedMotion },
+      settings: { reducedMotion: s.reducedMotion, readAloud: s.readAloud, music: s.music },
       story,
       learning,
+      appearance,
     },
   };
 }
@@ -204,7 +223,7 @@ export class SaveStore {
 
   /** Write a new snapshot; the old current becomes previous. Rejects if another tab wrote since. */
   async write(save: Omit<Save, 'writeCount' | 'schemaVersion'>): Promise<WriteResult> {
-    const next: Save = { ...save, schemaVersion: 3, writeCount: this.lastWriteCount + 1 };
+    const next: Save = { ...save, schemaVersion: SAVE_SCHEMA_VERSION, writeCount: this.lastWriteCount + 1 };
     const text = JSON.stringify(next);
     let conflict = '';
     try {

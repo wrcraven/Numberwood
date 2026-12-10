@@ -8,6 +8,11 @@ export type Snapshot = {
   saveStatus: string;
   build: { active: boolean; mode: string; tool: string; material: string; cursor: [number, number, number] | null };
   project: { placed: number; total: number; complete: boolean; matched: string[] };
+  appearance: { species: string; fur: string; cloth: string; hat: string; hatColor: string; pack: string; marking: string };
+  settings: { reducedMotion: boolean; readAloud: boolean; music: number };
+  guide: { visible: boolean; angle: number };
+  goal: { id: string; x: number; z: number } | null;
+  musicPlaying: boolean;
   yaw: number;
   story: { quests: Record<string, { stage: string }>; flags: string[]; journal: string[] };
   learning: {
@@ -35,6 +40,12 @@ export async function start(page: Page, errors: string[], grade = 'unsure') {
     await page.locator(`#welcome-options input[value="${grade}"]`).check();
     await page.locator('#btn-welcome-go').click();
     await expect(page.locator('#welcome')).toBeHidden();
+    // then "Make your explorer", then the way-finding tips
+    await expect(page.locator('#creator')).toBeVisible();
+    await page.locator('#btn-creator-done').click();
+    await expect(page.locator('#intro')).toBeVisible();
+    await page.locator('#btn-intro-ok').click();
+    await expect(page.locator('#intro')).toBeHidden();
   }
   await page.waitForTimeout(500);
 }
@@ -61,15 +72,15 @@ export async function readConversation(page: Page): Promise<string[]> {
 export async function reachPlan(page: Page) {
   await place(page, 18.6, 7.4);
   await expect(page.locator('#interact-label')).toHaveText('Talk to the inventor');
-  await page.locator('#btn-interact').click();
+  await talk(page);
   await readConversation(page);
   await place(page, 17.5, 10.6);
   await expect(page.locator('#interact-label')).toHaveText('Look at the crossing');
-  await page.locator('#btn-interact').click();
+  await talk(page);
   await readConversation(page);
   await place(page, 18.6, 7.4);
   await expect(page.locator('#interact-label')).toHaveText('Talk to the inventor');
-  await page.locator('#btn-interact').click();
+  await talk(page);
   await readConversation(page);
   await expect(page.locator('#challenge')).toBeVisible();
 }
@@ -82,4 +93,13 @@ export async function reachBuild(page: Page) {
   await page.locator('#btn-check').click();
   await page.locator('#btn-use-plan').click();
   await expect(page.locator('#challenge')).toBeHidden();
+}
+
+/**
+ * Talk to or look at whatever is in reach. Walking into the current goal starts it by itself,
+ * so only press the button if nothing opened.
+ */
+export async function talk(page: Page) {
+  await page.waitForTimeout(600);
+  if (!(await page.locator('#speech').isVisible()) && !(await page.locator('#challenge').isVisible())) await page.locator('#btn-interact').click();
 }

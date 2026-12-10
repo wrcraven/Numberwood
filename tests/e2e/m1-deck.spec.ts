@@ -15,10 +15,10 @@ test.describe('M1 deck repair (exact outline)', () => {
     await place(page, 7.5, 6.5);
     await expect(page.locator('#build-label')).toHaveText('Build');
 
+    // walking up to the crossing opens the deck repair by itself
     await place(page, 17.5, 10.6);
-    await expect(page.locator('#build-label')).toHaveText('Build deck');
-    await page.locator('#btn-build').click();
     await expect(page.locator('#project-info')).toBeVisible();
+    await expect(page.locator('#build-label')).toHaveText('Building');
     await expect(page.locator('#materials')).toBeHidden();
     await expect(page.locator('#project-progress-text')).toHaveText('Deck repair: 0 of 12 planks placed');
     expect((await snap(page)).build).toMatchObject({ mode: 'project', material: DECK_TIMBER });
@@ -84,7 +84,6 @@ test.describe('M1 deck repair (exact outline)', () => {
     await start(page, [], 'K');
     await reachBuild(page); // kindergarten counts the tiles: the answer is also 12
     await place(page, 17.5, 10.6);
-    await page.keyboard.press('KeyB');
     await expect(page.locator('#project-info')).toBeVisible();
     await page.keyboard.press('KeyO'); // up a layer, above the outline
     await expect(page.locator('#build-target')).toHaveAttribute('data-valid', 'false');

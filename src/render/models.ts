@@ -6,6 +6,8 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { populateAvatar } from './avatar.ts';
+import type { Appearance } from '../domain/avatar/appearance.ts';
 import { cellNoise } from '../domain/math/rng.ts';
 import { DIRS, terrainFaces, type Face, type Surface } from '../domain/world/mesher.ts';
 import { columnKey, groundHeight, type Region } from '../domain/world/region.ts';
@@ -386,7 +388,7 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
 }
 
 // ---------------------------------------------------------------------------
-// The player's animal (original design: round woodland vole with a teal scarf)
+// The player's explorer (parts in ./avatar.ts)
 
 export interface AvatarModel {
   root: THREE.Group;
@@ -394,70 +396,11 @@ export interface AvatarModel {
   shadow: THREE.Mesh;
 }
 
-export function buildAvatar(): AvatarModel {
+export function buildAvatar(appearance: Appearance): AvatarModel {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
-  const fur = std(0xc68b55, { roughness: 0.8 });
-  const cream = std(0xf1dcb8, { roughness: 0.8 });
-  const dark = std(0x2a1d14, { roughness: 0.4 });
-  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.34, 18, 14), fur);
-  torso.scale.set(1, 0.95, 1.08);
-  torso.position.y = 0.36;
-  torso.castShadow = true;
-  body.add(torso);
-  const belly = new THREE.Mesh(new THREE.SphereGeometry(0.25, 14, 10), cream);
-  belly.position.set(0, 0.32, 0.16);
-  belly.scale.set(1, 1, 0.7);
-  body.add(belly);
-  const head = new THREE.Group();
-  head.position.set(0, 0.74, 0.08);
-  body.add(head);
-  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.26, 18, 14), fur);
-  skull.castShadow = true;
-  head.add(skull);
-  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), cream);
-  muzzle.position.set(0, -0.05, 0.2);
-  muzzle.scale.set(1.1, 0.85, 1);
-  head.add(muzzle);
-  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 8), std(0xd36d7a));
-  nose.position.set(0, -0.01, 0.33);
-  head.add(nose);
-  for (const s of [-1, 1]) {
-    const eye = new THREE.Mesh(new THREE.SphereGeometry(0.045, 10, 8), dark);
-    eye.position.set(0.1 * s, 0.06, 0.22);
-    head.add(eye);
-    const glint = new THREE.Mesh(new THREE.SphereGeometry(0.014, 6, 6), std(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.6 }));
-    glint.position.set(0.1 * s + 0.014, 0.075, 0.26);
-    head.add(glint);
-    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), fur);
-    ear.scale.set(1, 1.1, 0.45);
-    ear.position.set(0.17 * s, 0.22, -0.02);
-    head.add(ear);
-    const inner = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 8), std(0xe9a3a0));
-    inner.scale.set(1, 1.1, 0.3);
-    inner.position.set(0.17 * s, 0.22, 0.02);
-    head.add(inner);
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), std(0xf0a39a));
-    cheek.position.set(0.17 * s, -0.06, 0.18);
-    head.add(cheek);
-    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), std(0x5a3a24));
-    foot.scale.set(1, 0.55, 1.4);
-    foot.position.set(0.15 * s, 0.05, 0.08);
-    foot.name = s < 0 ? 'foot-l' : 'foot-r';
-    body.add(foot);
-  }
-  const scarf = new THREE.Mesh(new THREE.TorusGeometry(0.21, 0.065, 8, 18), std(0x2f8f83, { roughness: 0.7 }));
-  scarf.rotation.x = Math.PI / 2;
-  scarf.position.y = 0.56;
-  body.add(scarf);
-  const tail = new THREE.Mesh(new THREE.SphereGeometry(0.1, 10, 8), cream);
-  tail.position.set(0, 0.26, -0.36);
-  body.add(tail);
-  const satchel = new THREE.Mesh(new RoundedBoxGeometry(0.2, 0.18, 0.08, 2, 0.03), std(0x8a5a3a));
-  satchel.position.set(0.27, 0.32, 0.05);
-  satchel.rotation.y = 0.4;
-  body.add(satchel);
+  populateAvatar(body, appearance);
 
   const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.36, 20), new THREE.MeshBasicMaterial({ color: 0x000000, transparent: true, opacity: 0.25, depthWrite: false }));
   shadow.rotation.x = -Math.PI / 2;

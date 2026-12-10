@@ -90,7 +90,10 @@
     </section>
 
     <section class="card challenge" id="challenge" role="dialog" aria-modal="true" aria-labelledby="challenge-title" hidden>
-      <h2 id="challenge-title">The deck plan</h2>
+      <div class="challenge-head">
+        <h2 id="challenge-title">The deck plan</h2>
+        <button type="button" class="icon-btn" id="btn-read" title="Read it to me"><span aria-hidden="true">🔊</span><span class="sr-only">Read it to me</span></button>
+      </div>
       <p class="challenge-prompt" id="challenge-prompt"></p>
       <div class="picture" id="challenge-picture" role="img"></div>
       <form id="challenge-form" novalidate autocomplete="off">
@@ -102,13 +105,47 @@
           <button type="submit" class="action primary" id="btn-check">Check</button>
           <button type="button" class="action primary" id="btn-use-plan" hidden>Use this plan</button>
           <button type="button" class="action" id="btn-hint">Hint</button>
-          <button type="button" class="action" id="btn-reveal" hidden>Show me how</button>
+          <button type="button" class="action" id="btn-reveal" hidden>Show me the answer</button>
+          <button type="button" class="action" id="btn-explain" hidden>Watch how it works</button>
         </div>
         <div class="row secondary">
           <button type="button" class="action subtle" id="btn-switch">Try a different question</button>
           <button type="button" class="action subtle" id="btn-challenge-close">Close for now</button>
         </div>
       </form>
+      <section class="explainer" id="explainer" aria-labelledby="explainer-title" hidden>
+        <h3 id="explainer-title">How it works</h3>
+        <div class="explainer-stage" id="explainer-stage" aria-hidden="true"></div>
+        <p class="explainer-caption" id="explainer-caption" aria-live="polite"></p>
+        <div class="row">
+          <button type="button" class="action" id="btn-explainer-replay">Watch again</button>
+          <button type="button" class="action primary" id="btn-explainer-close">I'll try now</button>
+        </div>
+      </section>
+    </section>
+
+    <section class="card creator" id="creator" role="dialog" aria-modal="true" aria-labelledby="creator-title" hidden>
+      <h2 id="creator-title">Make your explorer</h2>
+      <div class="creator-tabs" id="creator-tabs" role="tablist" aria-label="What to change"></div>
+      <div class="creator-rows" id="creator-rows" role="tabpanel"></div>
+      <div class="row">
+        <button class="action" id="btn-creator-surprise">Surprise me</button>
+        <button class="action primary" id="btn-creator-done">Done</button>
+      </div>
+    </section>
+
+    <section class="card settings intro" id="intro" role="dialog" aria-modal="true" aria-labelledby="intro-title" hidden>
+      <h2 id="intro-title">How to find your way</h2>
+      <div class="intro-art" aria-hidden="true">
+        <svg viewBox="0 0 220 90" width="220" height="90"><ellipse cx="60" cy="70" rx="34" ry="9" fill="#00000022"/><circle cx="60" cy="44" r="24" fill="#c68b55"/><circle cx="60" cy="26" r="15" fill="#c68b55"/><path d="M104 62 l26 -14 v8 h40 v12 h-40 v8 z" fill="#ffd34d" stroke="#b8860b" stroke-width="2"/><circle cx="196" cy="40" r="10" fill="#9fd6ff" stroke="#3d6c95" stroke-width="2"/><text x="190" y="24" font-size="14">✨</text></svg>
+      </div>
+      <ol class="intro-steps">
+        <li><strong>The golden arrow</strong> by your feet always points to your next goal. Turn until it points ahead, then walk that way.</li>
+        <li><strong>The card at the top</strong> says what the goal is. Tap 📔 to read your notes again.</li>
+        <li><strong>A sparkle</strong> floating over someone means they have something new to tell you.</li>
+        <li><strong>Just walk right up</strong> to the goal. Talking, looking and building start by themselves.</li>
+      </ol>
+      <button class="action primary" id="btn-intro-ok">Got it!</button>
     </section>
 
     <section class="card settings welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" hidden>
@@ -122,6 +159,10 @@
     <section class="card settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
       <h2 id="settings-title">Settings and help</h2>
       <label class="toggle"><input type="checkbox" id="opt-reduced-motion" /> Reduce motion</label>
+      <label class="toggle"><input type="checkbox" id="opt-read-aloud" /> Read aloud (voices on this device)</label>
+      <label class="slider"><span>Music</span><input type="range" id="opt-music" min="0" max="100" step="5" /></label>
+      <button class="action" id="btn-change-explorer">Change my explorer</button>
+      <button class="action" id="btn-show-intro">How to find my way</button>
       <h3 id="grade-title">Grade (where number puzzles start)</h3>
       <p class="small">Changing this never changes what you build or earn. A question you already started stays the same.</p>
       <div class="readiness grades" role="radiogroup" aria-labelledby="grade-title" id="settings-grade"></div>

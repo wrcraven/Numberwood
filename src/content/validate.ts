@@ -3,6 +3,8 @@
  * unit tests. Checks the design fixtures in /content against independent
  * recomputation, and the authored runtime region against its contracts.
  */
+import { CHALLENGE_CONTEXTS } from './challenges.ts';
+import { checkExplainer, explainerFor } from '../domain/learning/explainer.ts';
 import { validateSkillGraph, type SkillGraph } from '../domain/learning/skillGraph.ts';
 import { bridgeVariants, wheelVariants, type VariantInstance } from '../domain/learning/sliceVariants.ts';
 import { equals, rational, toString } from '../domain/math/rational.ts';
@@ -193,5 +195,18 @@ export function validateAll(skillsRaw: unknown, sliceRaw: unknown, region: Regio
   const slice = validateSliceContract(sliceRaw, g.ok ? g.value : null, region);
   const reg = validateRegion(region);
   const story = storyRaw === undefined ? { errors: [], facts: [] } : validateStoryContent(storyRaw, region);
-  return { errors: [...errors, ...slice.errors, ...reg.errors, ...story.errors], facts: [...facts, ...slice.facts, ...reg.facts, ...story.facts] };
+  const ex = validateExplainers();
+  return { errors: [...errors, ...slice.errors, ...reg.errors, ...story.errors, ...ex.errors], facts: [...facts, ...slice.facts, ...reg.facts, ...story.facts, ...ex.facts] };
+}
+
+/** Every question a challenge context can ask has an explainer from its own numbers that ends with a question. */
+export function validateExplainers(): { errors: string[]; facts: string[] } {
+  const variants = CHALLENGE_CONTEXTS.flatMap((c) => [...c.tiers, ...c.alternates]);
+  const errors: string[] = [];
+  for (const v of variants) {
+    const e = explainerFor(v);
+    if (!e) errors.push(`explainer: none for ${v.templateId}`);
+    else errors.push(...checkExplainer(v, e).map((x) => `explainer: ${x}`));
+  }
+  return { errors, facts: errors.length ? [] : [`${variants.length} question explainers, none gives away its answer`] };
 }

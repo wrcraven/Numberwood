@@ -37,7 +37,8 @@ export interface JournalDef {
 export interface QuestDef {
   readonly id: string;
   readonly version: number;
-  readonly stages: readonly { readonly id: string; readonly objective: string }[];
+  /** target: the NPC or inspectable the guide arrow points to during this stage */
+  readonly stages: readonly { readonly id: string; readonly objective: string; readonly target: string }[];
   readonly initialStage: string;
   readonly rewardReceiptId: string;
 }
@@ -143,7 +144,7 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
   const quests = new Map<string, QuestDef>();
   for (const [i, q] of (Array.isArray(raw.quests) ? raw.quests : []).entries()) {
     if (!isObj(q) || !claim(q.id, `quests[${i}]`)) continue;
-    const stages = Array.isArray(q.stages) ? q.stages.filter(isObj).map((s) => ({ id: String(s.id), objective: text(s.objective, `${q.id}.objective`) })) : [];
+    const stages = Array.isArray(q.stages) ? q.stages.filter(isObj).map((s) => ({ id: String(s.id), objective: text(s.objective, `${q.id}.objective`), target: String(s.target) })) : [];
     if (stages.length === 0) errors.push(`${q.id}: no stages`);
     if (new Set(stages.map((s) => s.id)).size !== stages.length) errors.push(`${q.id}: duplicate stage`);
     if (!stages.some((s) => s.id === q.initial_stage)) errors.push(`${q.id}: initial_stage not a stage`);
@@ -155,6 +156,7 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
 
   const targets = new Set([...npcs.map((n) => n.id), ...inspectables.map((p) => p.id)]);
   const speakers = new Set(npcs.map((n) => n.id));
+  for (const q of quests.values()) for (const st of q.stages) if (!targets.has(st.target)) errors.push(`${q.id}.${st.id}: guide target ${st.target} is not a resident or place`);
   const stageOk = (quest: string | undefined, stage: string, where: string) => {
     const q = quest ? quests.get(quest) : undefined;
     if (!q) errors.push(`${where}: unknown quest ${String(quest)}`);
@@ -311,6 +313,12 @@ export function hasNews(defs: StoryDefs, s: StoryState, target: string): boolean
 export function currentObjective(defs: StoryDefs, s: StoryState, quest: string): string {
   const q = defs.quests.get(quest);
   return q?.stages.find((st) => st.id === s.quests[quest]?.stage)?.objective ?? '';
+}
+
+/** The resident or place the current stage is about (the guide arrow points here). */
+export function currentTarget(defs: StoryDefs, s: StoryState, quest: string): string | null {
+  const q = defs.quests.get(quest);
+  return q?.stages.find((st) => st.id === s.quests[quest]?.stage)?.target ?? null;
 }
 
 /** Validate loaded story state against definitions. */

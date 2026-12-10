@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { flush, isTouch, place, readConversation, reachPlan, snap, start } from './helpers.ts';
+import { flush, isTouch, place, readConversation, reachPlan, snap, start, talk } from './helpers.ts';
 
 const answer = async (page: Page, values: string[]) => {
   const boxes = page.locator('#challenge-answers input');
@@ -98,13 +98,17 @@ test.describe('M1 bridge plan question', () => {
     await page.locator('#btn-settings-close').click();
 
     await place(page, 18.6, 7.4);
-    await page.locator('#btn-interact').click();
+    await talk(page); // walking up to the inventor starts the conversation by itself
     await readConversation(page);
     await expect(page.locator('#challenge-prompt')).toContainText('How many in all?');
     await expect(page.locator('#challenge-hints li')).toHaveCount(1);
     await expect(page.locator('#btn-reveal')).toBeHidden();
 
     await answer(page, ['10']);
+    // the second wrong answer plays the explainer first; the child can then choose to see the answer
+    await expect(page.locator('#explainer')).toBeVisible();
+    await page.locator('#btn-explainer-close').click();
+    await expect(page.locator('#explainer')).toBeHidden();
     await expect(page.locator('#btn-reveal')).toBeVisible();
     await page.locator('#btn-reveal').click();
     await expect(page.locator('#challenge-worked')).toContainText('6 + 6 = 12');

@@ -1,8 +1,14 @@
 # Current implementation status
 
 **State:** M0 gate met. M1 tasks 1–3 (story beats and journal, readiness and adaptive planning question, exact deck outline and placing the 12 planks) done and tested in a cloud container (desktop Chromium + phone emulation). Not yet tried on a real phone or tablet. Art is procedural PROTOTYPE art.
-**Current milestone:** M1, task 3 of 6 complete (2026-12-10).
+**Current milestone:** M1, task 3 of 6 complete, plus a playtest polish round (2026-12-10).
 **Next task (M1 task 4):** completion transaction. Talking to the inventor with all 12 planks matched checks the four `completion_requires` items (matched components, learning resolution token, energy configuration [4, 8], walkable bank-to-bank connection), consumes the planning token once, grants 40 XP once with a receipt, locks the 12 deck cells, moves the quest to done, writes a journal entry, and sends a resident across the deck on an authored route. Reload and repeat must never double the reward.
+
+## Playtest round (2026-12-10): voices, explorer, music, explainer, guide arrow, bump to act
+- **Delivered:** explorer creator after the grade card (D28), per-character read-aloud with a speaker button on questions (D29), new procedural music with a volume slider (D30), animated explainer after two wrong answers (D31), golden guide arrow plus a "How to find your way" card (D32), walking up to the objective acts on its own (D33). Save schema v4.
+- **Tests:** `npm run check` pass (12 files, 174 unit tests; content validation now checks 5 explainers never contain their answer). Browser (`npx playwright test`, 3 sizes): 39 passed, 14 skipped by design, 1 failed: an older test did not expect the explainer to cover the panel after a second wrong answer; the test now closes it first and passes on rerun (that test only). New `tests/e2e/m1-feel.spec.ts`: creator + intro + arrow + reload keeps the look; bump starts the conversation; explainer after two wrong answers at K (11 tiles lit, last left for the child, result assisted); sound settings saved.
+- **Screenshots inspected:** creator in phone portrait, phone landscape and desktop; guide arrow in phone portrait.
+- **Not verified:** how voices sound on real phones (depends on installed voices; the cloud browser has none), music on real speakers, the explainer for multiply/fraction/ratio questions in a browser (unit-tested only).
 
 ## Change after review (2026-12-10): grade start and phone preview
 - **D23 changed by the person:** the welcome card now asks for grade (K–6 or "Not sure, or skip"), also in Settings. Grade only picks the first question; performance adapts after that (D24). D24 and D25 approved.

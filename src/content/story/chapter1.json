@@ -41,11 +41,11 @@
       "location": "woodland_hub",
       "why_the_child_cares": "Everyone is getting ready for the gathering, and nobody can reach the meadow across the stream until the crossing is fixed.",
       "stages": [
-        { "id": "meet", "objective": "Someone at the hollow-tree workshop is calling for help. Go and say hello." },
-        { "id": "inspect", "objective": "Look closely at the broken crossing by the stream." },
-        { "id": "report", "objective": "Tell the inventor what is missing from the crossing." },
-        { "id": "plan", "objective": "Plan the repair with the inventor." },
-        { "id": "build", "objective": "Build the new deck: 12 planks over the gap, following the outline." }
+        { "id": "meet", "objective": "Someone at the hollow-tree workshop is calling for help. Go and say hello.", "target": "npc_inventor" },
+        { "id": "inspect", "objective": "Look closely at the broken crossing by the stream.", "target": "poi_crossing" },
+        { "id": "report", "objective": "Tell the inventor what is missing from the crossing.", "target": "npc_inventor" },
+        { "id": "plan", "objective": "Plan the repair with the inventor.", "target": "npc_inventor" },
+        { "id": "build", "objective": "Build the new deck: 12 planks over the gap, following the outline.", "target": "poi_crossing" }
       ],
       "initial_stage": "meet",
       "reward_receipt_id": "rcpt_q_bridge_01_v1"

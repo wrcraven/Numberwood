@@ -1,5 +1,5 @@
 import { expect, test } from '@playwright/test';
-import { flush, isTouch, place, project, readConversation, snap, start } from './helpers.ts';
+import { flush, isTouch, place, project, readConversation, snap, start, talk } from './helpers.ts';
 
 test.describe('M0 woodland', () => {
   test('scene renders, HUD fits the screen, no errors or outside requests', async ({ page }, info) => {
@@ -166,19 +166,19 @@ test.describe('M1 bridge quest story', () => {
 
     await place(page, 18.6, 7.4);
     await expect(page.locator('#interact-label')).toHaveText('Talk to the inventor');
-    await page.locator('#btn-interact').click();
+    await talk(page);
     const meet = await readConversation(page);
     expect(meet.join(' ')).toContain('fresh pair of eyes');
     await expect(page.locator('#objective-text')).toContainText('broken crossing');
 
     await place(page, 17.5, 10.6);
     await expect(page.locator('#interact-label')).toHaveText('Look at the crossing');
-    await page.locator('#btn-interact').click();
+    await talk(page);
     expect((await readConversation(page)).join(' ')).toContain('Two rows of six');
     await expect(page.locator('#objective-text')).toContainText('Tell the inventor');
 
     await place(page, 18.6, 7.4);
-    await page.locator('#btn-interact').click();
+    await talk(page);
     await readConversation(page);
     await expect(page.locator('#objective-text')).toContainText('Plan the repair');
     // the inventor asks for the plan; it can wait
@@ -189,7 +189,7 @@ test.describe('M1 bridge quest story', () => {
     // optional: the field mouse adds a report and a theory
     await place(page, 13.9, 10.6);
     await expect(page.locator('#interact-label')).toHaveText('Talk to the field mouse');
-    await page.locator('#btn-interact').click();
+    await talk(page);
     await readConversation(page);
 
     await page.locator('#btn-journal').click();

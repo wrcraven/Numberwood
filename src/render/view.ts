@@ -13,6 +13,8 @@ import { cellNoise } from '../domain/math/rng.ts';
 import { parseCellKey, type Vec3i } from '../domain/world/grid.ts';
 import type { Region } from '../domain/world/region.ts';
 import type { WorldState } from '../domain/world/state.ts';
+import { populateAvatar } from './avatar.ts';
+import type { Appearance } from '../domain/avatar/appearance.ts';
 import { buildAvatar, buildNpcs, buildPlanPreview, buildScenery, buildTerrain, buildWater, type AvatarModel, type NpcModel, type Scenery, type Water } from './models.ts';
 
 export interface CameraRig {
@@ -34,6 +36,10 @@ export interface FrameInput {
   readonly news: ReadonlySet<string>;
   /** show the inventor's outline of the missing deck */
   readonly showPlan: boolean;
+  /** where the guide arrow points (x, z of the current goal), or null to hide it */
+  readonly guide?: readonly [number, number] | null;
+  /** close-up of the explorer's face (the explorer creator) */
+  readonly portrait?: boolean;
 }
 
 export interface Pick {
@@ -114,6 +120,7 @@ export class WorldView {
   private readonly plan: THREE.Group;
   private readonly blocks = new BlockLayer(MATERIALS);
   private readonly ghost: THREE.Group;
+  private readonly guideArrow: THREE.Group;
   private readonly ghostFill: THREE.Mesh;
   private readonly ghostEdges: THREE.LineSegments;
   private readonly plotGrid: THREE.LineSegments;
@@ -124,7 +131,7 @@ export class WorldView {
   private wasOnGround = true;
   private stepPhase = 0;
 
-  constructor(canvas: HTMLCanvasElement, region: Region, story: StoryDefs, quality: { maxDpr: number; shadows: boolean; shadowSize: number }) {
+  constructor(canvas: HTMLCanvasElement, region: Region, story: StoryDefs, quality: { maxDpr: number; shadows: boolean; shadowSize: number }, appearance: Appearance) {
     this.region = region;
     this.renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'default' });
     this.renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, quality.maxDpr));
@@ -156,11 +163,13 @@ export class WorldView {
     this.terrain = buildTerrain(region);
     this.water = buildWater(region);
     this.scenery = buildScenery(region, story);
-    this.avatar = buildAvatar();
+    this.avatar = buildAvatar(appearance);
     this.npcs = buildNpcs(story);
     this.plan = buildPlanPreview(blueprintCells(region.bridge));
     this.scene.add(this.terrain, this.water.mesh, this.scenery.group, this.avatar.root, this.avatar.shadow, this.blocks.group, this.plan);
     for (const n of this.npcs) this.scene.add(n.root);
+    this.guideArrow = buildGuideArrow();
+    this.scene.add(this.guideArrow);
 
     // build ghost: translucent fill + outline; distinct from solid blocks, no collision
     this.ghost = new THREE.Group();
@@ -228,6 +237,16 @@ export class WorldView {
     this.camera.updateProjectionMatrix();
   }
 
+  /** Test aid: is the guide arrow showing, and which way does it point (radians, 0 = +z)? */
+  guideState(): { visible: boolean; angle: number } {
+    return { visible: this.guideArrow.visible, angle: this.guideArrow.rotation.y };
+  }
+
+  /** Rebuild the explorer's parts (creator preview and after changes). */
+  setAppearance(a: Appearance): void {
+    populateAvatar(this.avatar.body, a);
+  }
+
   syncWorld(world: WorldState): void {
     this.blocks.sync(world);
     // the outline shows only the spots still waiting for a plank
@@ -247,7 +266,7 @@ export class WorldView {
     // smooth turn toward heading
     let d = f.heading - a.root.rotation.y;
     d = Math.atan2(Math.sin(d), Math.cos(d));
-    a.root.rotation.y += d * Math.min(1, dt * 14);
+    a.root.rotation.y += f.portrait ? Math.atan2(Math.sin(this.rig.yaw + 0.4 - a.root.rotation.y), Math.cos(this.rig.yaw + 0.4 - a.root.rotation.y)) * Math.min(1, dt * 8) : d * Math.min(1, dt * 14);
     // waddle and landing squash (disabled for reduced motion)
     if (!f.reducedMotion) {
       if (f.onGround && !this.wasOnGround) this.landSquash = 1;
@@ -271,7 +290,13 @@ export class WorldView {
     // camera follows smoothly; clamps above terrain at its position
     // build camera orbits the target cell; exploration camera follows the avatar
     const cur = f.build.active ? f.build.cursor : null;
-    const target = cur ? new THREE.Vector3(cur[0] + 0.5, cur[1] + 0.5, cur[2] + 0.5) : new THREE.Vector3(x, y + 0.8, z);
+    const target = cur ? new THREE.Vector3(cur[0] + 0.5, cur[1] + 0.5, cur[2] + 0.5) : f.portrait ? new THREE.Vector3(x, y + (this.size.w < this.size.h ? -0.15 : 0.6), z) : new THREE.Vector3(x, y + 0.8, z);
+    if (f.portrait) {
+      // close-up from the usual (clear) camera side; the explorer turns to face the camera below.
+      // Tall screens: the card covers the lower half, so aim below the explorer to frame it high.
+      this.rig.pitch = 0.32;
+      this.rig.distance = this.size.w < this.size.h ? 3.6 : 2.6;
+    }
     this.camTarget.lerp(target, f.reducedMotion ? 1 : Math.min(1, dt * 8));
     if (this.camTarget.distanceTo(target) > 12) this.camTarget.copy(target);
     const r = this.rig;
@@ -286,6 +311,16 @@ export class WorldView {
 
     // ambient life
     const t = f.time;
+    // guide arrow: a golden chevron on the ground by the explorer, pointing at the next goal
+    const g = f.guide;
+    const gd = g ? Math.hypot(g[0] - x, g[1] - z) : 0;
+    this.guideArrow.visible = !!g && gd > 2.2 && !f.build.active && !f.portrait;
+    if (g && this.guideArrow.visible) {
+      const ang = Math.atan2(g[0] - x, g[1] - z);
+      const pulse = f.reducedMotion ? 0 : Math.sin(t * 4) * 0.08;
+      this.guideArrow.position.set(x + Math.sin(ang) * (0.95 + pulse), f.groundBelow + 0.04, z + Math.cos(ang) * (0.95 + pulse));
+      this.guideArrow.rotation.y = ang;
+    }
     this.water.update(t, !f.reducedMotion);
     // the wheel turns slowly the wrong way: a mystery for the next chapter
     this.scenery.wheel.rotor.rotation.z = f.reducedMotion ? 0.3 : t * 0.35;
@@ -392,4 +427,27 @@ export class WorldView {
     });
     this.renderer.dispose();
   }
+}
+
+/** A flat golden chevron that lies on the ground; it points along +z before rotation. */
+function buildGuideArrow(): THREE.Group {
+  const shape = new THREE.Shape();
+  shape.moveTo(0, 0.42);
+  shape.lineTo(0.32, 0.02);
+  shape.lineTo(0.16, 0.02);
+  shape.lineTo(0.16, -0.3);
+  shape.lineTo(-0.16, -0.3);
+  shape.lineTo(-0.16, 0.02);
+  shape.lineTo(-0.32, 0.02);
+  shape.closePath();
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.05, bevelEnabled: true, bevelSize: 0.02, bevelThickness: 0.02, bevelSegments: 1 });
+  geo.rotateX(Math.PI / 2); // lie flat: the tip (shape +y) now points along +z, thickness hangs below y = 0
+  geo.translate(0, 0.07, 0);
+  const mat = new THREE.MeshStandardMaterial({ color: 0xffd34d, emissive: 0xffb300, emissiveIntensity: 0.55, roughness: 0.4 });
+  const arrow = new THREE.Mesh(geo, mat);
+  const g = new THREE.Group();
+  g.name = 'guide-arrow';
+  g.add(arrow);
+  g.visible = false;
+  return g;
 }
