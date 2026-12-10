@@ -648,6 +648,7 @@ async function boot(): Promise<void> {
         guide: v.guideState(),
         goal: game.goal(),
         musicPlaying: music.isPlaying,
+        voice: { available: voice.available, loadedSeconds: voice.loadedSeconds, played: voice.played.map((p) => ({ ...p })) },
         build: { ...game.build, cursor: game.build.cursor ? [...game.build.cursor] : null },
         yaw: v.rig.yaw,
       }),

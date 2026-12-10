@@ -34,6 +34,13 @@ export class ReadAloud {
   onSpeaking: (on: boolean) => void = () => undefined;
   /** the last line asked for (tests read this; it has no effect on play) */
   lastKey: string | null = null;
+  /** lines that actually started playing from the recorded pack, newest last (tests read this) */
+  readonly played: { key: string; start: number; duration: number }[] = [];
+
+  /** seconds of recorded speech decoded and ready (0 until the pack has loaded) */
+  get loadedSeconds(): number {
+    return this.buffer?.duration ?? 0;
+  }
 
   get available(): boolean {
     return !!PACK && !!SPRITE_URL;
@@ -126,6 +133,8 @@ export class ReadAloud {
     this.current = src;
     this.onSpeaking(true);
     src.start(0, clip[0], clip[1]);
+    this.played.push({ key: item.key, start: clip[0], duration: clip[1] });
+    if (this.played.length > 20) this.played.shift();
   }
 
   private async load(): Promise<void> {

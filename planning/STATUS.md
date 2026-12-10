@@ -6,7 +6,7 @@
 
 ## Playtest round 2 (2026-12-10): recorded voices, explorer names, orchestral music
 - **Delivered:** name picker from a fixed list (D34, save v5); recorded-voice playback and the full list of 81 spoken lines with a recording script (D35); new orchestral theme rendered from code with real instrument samples (D36). The single-file preview now inlines audio as data URLs.
-- **Blocked:** the voices themselves are not recorded yet: the Kokoro model downloads from huggingface.co, which this build environment blocks. Until then read-aloud is silent (device voices were removed at the person's request). To finish: allow that host, then `python scripts/voices/record.py` (Python 3.10–3.12 with `kokoro>=0.9.4`) and rerun content validation.
+- **Voices recorded (same day):** all 81 lines recorded with Kokoro 0.9.4 (narrator af_heart, inventor am_puck, field mouse af_bella lifted 2.5 semitones): 5.7 min in one 3.7 MB AAC pack plus index in `src/assets/voices/`. Content validation confirms every line has a recording. New browser test `tests/e2e/voices.spec.ts` (desktop, portrait, landscape) checks the intro and the inventor's lines play from the decoded pack and no request leaves the game. Not verified: how the voices sound on real phone speakers.
 - **Tests:** `npm run check` pass (13 files, 179 unit tests; new: spoken line list covers every story and question line, maths read as words, v4→v5 name migration, typed name refused). Browser (`npx playwright test`, 3 sizes): 40 passed, 14 skipped by design, 0 failed (the creator test now also picks a name from the second page and checks the journal title).
 - **Checked:** the AAC theme decodes in Chromium at its exact length (no padding), so it loops without a gap. Not listened to by a person yet.
 

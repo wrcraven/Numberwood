@@ -13,6 +13,7 @@ export type Snapshot = {
   guide: { visible: boolean; angle: number };
   goal: { id: string; x: number; z: number } | null;
   musicPlaying: boolean;
+  voice: { available: boolean; loadedSeconds: number; played: { key: string; start: number; duration: number }[] };
   yaw: number;
   story: { quests: Record<string, { stage: string }>; flags: string[]; journal: string[] };
   learning: {
