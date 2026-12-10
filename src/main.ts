@@ -20,6 +20,7 @@ import type { Line } from './domain/narrative/story.ts';
 import { CAMERA_LIMITS, WorldView } from './render/view.ts';
 import { ChallengePanel, renderGradeOptions, type GradeChoice } from './ui/challengePanel.ts';
 import { Creator } from './ui/creator.ts';
+import { makeMovable, watchViewport } from './ui/movable.ts';
 import { ExplainerView } from './ui/explainerView.ts';
 import { ReadAloud } from './audio/voice.ts';
 import { UI_LINES } from './audio/lines.ts';
@@ -141,6 +142,13 @@ async function boot(): Promise<void> {
 
   // ---------------------------------------------------------------- HUD wiring
   const hud = $('hud');
+  // every box can be dragged out of the way (grip bar or title; arrow keys on the grip)
+  const MOVABLE: readonly (readonly [string, string])[] = [
+    ['objective', 'goal'], ['speech', 'talking'], ['build-panel', 'building'], ['journal', 'journal'], ['challenge', 'question'],
+    ['creator', 'explorer'], ['intro', 'tips'], ['welcome', 'welcome'], ['settings', 'settings'],
+  ];
+  for (const [id, name] of MOVABLE) makeMovable($(id), name);
+  watchViewport();
   let lastFocus: HTMLElement | null = null;
   const buildBtn = $('btn-build');
   const buildPanel = $('build-panel');

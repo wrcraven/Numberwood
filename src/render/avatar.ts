@@ -5,7 +5,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { CLOTH, FUR, swatch, type Appearance } from '../domain/avatar/appearance.ts';
+import { CLOTH, EYES, FUR, MARK_COLORS, PACK_COLORS, swatch, type Appearance } from '../domain/avatar/appearance.ts';
 
 const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.85, metalness: 0, ...extra });
@@ -26,12 +26,19 @@ export function populateAvatar(body: THREE.Group, a: Appearance): void {
   for (const c of [...body.children]) {
     body.remove(c);
     c.traverse((o) => {
-      if (o instanceof THREE.Mesh) o.geometry.dispose();
+      if (o instanceof THREE.Mesh) {
+        o.geometry.dispose();
+        (o.material as THREE.Material).dispose();
+      }
     });
   }
   const furHex = swatch(FUR, a.fur).color;
   const clothHex = swatch(CLOTH, a.cloth).color;
   const hatHex = swatch(CLOTH, a.hatColor).color;
+  const eyeHex = swatch(EYES, a.eyes).color;
+  const packHex = swatch(PACK_COLORS, a.packColor).color;
+  // markings: 'shade' is a darker shade of the fur (the natural look); otherwise the chosen colour
+  const markHex = (amount: number) => (a.markColor === 'shade' ? darken(furHex, amount) : swatch(MARK_COLORS, a.markColor).color);
   const fur = std(furHex);
   const light = std(a.species === 'owlet' ? lighten(furHex, 0.55) : lighten(furHex, 0.62));
   const dark = std(0x2a1d14, { roughness: 0.4 });
@@ -55,12 +62,13 @@ export function populateAvatar(body: THREE.Group, a: Appearance): void {
   const eyeR = sp === 'owlet' ? 0.06 : 0.045;
   for (const s of [-1, 1]) {
     if (sp === 'owlet') head.add(mesh(new THREE.SphereGeometry(0.1, 12, 10), light, [0.1 * s, 0.05, 0.17], [1, 1, 0.4]));
-    head.add(mesh(new THREE.SphereGeometry(eyeR, 10, 8), dark, [0.1 * s, 0.06, 0.22 + (sp === 'owlet' ? 0.02 : 0)]));
+    head.add(mesh(new THREE.SphereGeometry(eyeR, 10, 8), std(eyeHex, { roughness: 0.35 }), [0.1 * s, 0.06, 0.22 + (sp === 'owlet' ? 0.02 : 0)]));
+    head.add(mesh(new THREE.SphereGeometry(eyeR * 0.5, 8, 6), dark, [0.1 * s, 0.06, 0.22 + eyeR * 0.75 + (sp === 'owlet' ? 0.02 : 0)]));
     head.add(mesh(new THREE.SphereGeometry(0.014, 6, 6), std(0xffffff, { emissive: 0xffffff, emissiveIntensity: 0.6 }), [0.1 * s + 0.016, 0.08, 0.265]));
     if (sp !== 'owlet') head.add(mesh(new THREE.SphereGeometry(0.04, 8, 6), std(0xf0a39a), [0.17 * s, -0.06, 0.18]));
-    if (a.marking === 'freckles') for (let i = 0; i < 3; i++) head.add(mesh(new THREE.SphereGeometry(0.011, 5, 4), std(darken(furHex, 0.5)), [s * (0.12 + i * 0.025), -0.02 - (i % 2) * 0.02, 0.215]));
+    if (a.marking === 'freckles') for (let i = 0; i < 3; i++) head.add(mesh(new THREE.SphereGeometry(0.011, 5, 4), std(markHex(0.5)), [s * (0.12 + i * 0.025), -0.02 - (i % 2) * 0.02, 0.215]));
   }
-  if (a.marking === 'mask') head.add(mesh(new THREE.TorusGeometry(0.2, 0.05, 6, 20, Math.PI), std(darken(furHex, 0.55)), [0, 0.06, 0.06], [1.05, 0.55, 1]).rotateZ(0).rotateX(-0.2));
+  if (a.marking === 'mask') head.add(mesh(new THREE.TorusGeometry(0.2, 0.05, 6, 20, Math.PI), std(markHex(0.55)), [0, 0.06, 0.06], [1.05, 0.55, 1]).rotateZ(0).rotateX(-0.2));
 
   if (sp === 'owlet') {
     const beak = mesh(new THREE.ConeGeometry(0.045, 0.1, 8), std(0xe9a23b), [0, -0.03, 0.27]);
@@ -131,7 +139,7 @@ export function populateAvatar(body: THREE.Group, a: Appearance): void {
 
   // feet (and socks)
   for (const s of [-1, 1]) {
-    const footColor = sp === 'owlet' ? 0xe9a23b : a.marking === 'socks' ? 0xf6efe2 : darken(furHex, 0.45);
+    const footColor = sp === 'owlet' && a.marking !== 'socks' ? 0xe9a23b : a.marking === 'socks' ? markHex(0.2) : darken(furHex, 0.45);
     const foot = mesh(new THREE.SphereGeometry(0.09, 10, 8), std(footColor), [0.15 * s, 0.05, 0.08], [1, 0.55, 1.4]);
     foot.name = s < 0 ? 'foot-l' : 'foot-r';
     body.add(foot);
@@ -165,12 +173,12 @@ export function populateAvatar(body: THREE.Group, a: Appearance): void {
 
   // pack
   if (a.pack === 'satchel') {
-    const satchel = mesh(new RoundedBoxGeometry(0.2, 0.18, 0.08, 2, 0.03), std(0x8a5a3a), [0.27, 0.32, 0.05]);
+    const satchel = mesh(new RoundedBoxGeometry(0.2, 0.18, 0.08, 2, 0.03), std(packHex), [0.27, 0.32, 0.05]);
     satchel.rotation.y = 0.4;
     body.add(satchel);
   } else if (a.pack === 'backpack') {
-    body.add(mesh(new RoundedBoxGeometry(0.34, 0.32, 0.16, 2, 0.05), std(darken(clothHex, 0.25)), [0, 0.42, -0.32], undefined, true));
-    body.add(mesh(new RoundedBoxGeometry(0.22, 0.12, 0.06, 2, 0.02), cloth, [0, 0.36, -0.41]));
+    body.add(mesh(new RoundedBoxGeometry(0.34, 0.32, 0.16, 2, 0.05), std(packHex), [0, 0.42, -0.32], undefined, true));
+    body.add(mesh(new RoundedBoxGeometry(0.22, 0.12, 0.06, 2, 0.02), std(darken(packHex, 0.2)), [0, 0.36, -0.41]));
   } else if (a.pack === 'lantern') {
     const lantern = new THREE.Group();
     lantern.position.set(0.32, 0.26, 0.08);

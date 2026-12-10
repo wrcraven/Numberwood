@@ -30,7 +30,7 @@ test.describe('Playtest round: explorer, guide arrow, bump to act, explainer, so
     await page.locator('#btn-intro-ok').click();
 
     let s = await snap(page);
-    expect(s.appearance).toEqual({ name: 'Maple', species: 'fox', fur: 'snow', cloth: 'plum', hat: 'knit_beanie', hatColor: 'sun', pack: 'lantern', marking: 'freckles' });
+    expect(s.appearance).toEqual({ name: 'Maple', species: 'fox', fur: 'snow', cloth: 'plum', hat: 'knit_beanie', hatColor: 'sun', pack: 'lantern', marking: 'freckles', eyes: 'dark', packColor: 'leather', markColor: 'shade' });
     // the guide arrow shows and points at the inventor's workshop
     await page.waitForTimeout(300);
     s = await snap(page);

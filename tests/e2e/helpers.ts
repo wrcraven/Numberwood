@@ -8,7 +8,7 @@ export type Snapshot = {
   saveStatus: string;
   build: { active: boolean; mode: string; tool: string; material: string; cursor: [number, number, number] | null };
   project: { placed: number; total: number; complete: boolean; matched: string[] };
-  appearance: { name: string; species: string; fur: string; cloth: string; hat: string; hatColor: string; pack: string; marking: string };
+  appearance: { name: string; species: string; fur: string; cloth: string; hat: string; hatColor: string; pack: string; marking: string; eyes: string; packColor: string; markColor: string };
   settings: { reducedMotion: boolean; readAloud: boolean; music: number };
   guide: { visible: boolean; angle: number };
   goal: { id: string; x: number; z: number } | null;
