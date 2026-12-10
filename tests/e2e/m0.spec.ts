@@ -1,31 +1,5 @@
-import { expect, test, type Page } from '@playwright/test';
-
-type Snapshot = {
-  avatar: [number, number, number];
-  onGround: boolean;
-  revision: number;
-  edits: { cell: string; material: string }[];
-  saveStatus: string;
-  build: { active: boolean; tool: string; material: string; cursor: [number, number, number] | null };
-  yaw: number;
-  story: { quests: Record<string, { stage: string }>; flags: string[]; journal: string[] };
-};
-
-const snap = (page: Page) => page.evaluate(() => (window as unknown as { __nw: { snapshot(): Snapshot } }).__nw.snapshot());
-const flush = (page: Page) => page.evaluate(() => (window as unknown as { __nw: { flush(): Promise<void> } }).__nw.flush());
-const project = (page: Page, c: [number, number, number]) =>
-  page.evaluate((cell) => (window as unknown as { __nw: { projectCell(c: number[]): { x: number; y: number } } }).__nw.projectCell(cell), c);
-
-async function start(page: Page, errors: string[]) {
-  page.on('pageerror', (e) => errors.push(e.message));
-  page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
-  page.on('request', (r) => { if (!r.url().startsWith('http://localhost:4173')) errors.push(`external request ${r.url()}`); });
-  await page.goto('/');
-  await page.waitForFunction(() => (window as unknown as { __nw?: { ready: boolean } }).__nw?.ready === true);
-  await page.waitForTimeout(500);
-}
-
-const isTouch = (name: string) => name.startsWith('phone');
+import { expect, test } from '@playwright/test';
+import { flush, isTouch, place, project, readConversation, snap, start } from './helpers.ts';
 
 test.describe('M0 woodland', () => {
   test('scene renders, HUD fits the screen, no errors or outside requests', async ({ page }, info) => {
@@ -184,21 +158,6 @@ test.describe('M0 woodland', () => {
   });
 });
 
-const place = (page: Page, x: number, z: number) =>
-  page.evaluate(([px, pz]) => (window as unknown as { __nw: { placeAvatar(x: number, z: number): void } }).__nw.placeAvatar(px!, pz!), [x, z]);
-
-/** Advance a whole conversation with the on-screen Next button, returning every line shown. */
-async function readConversation(page: Page): Promise<string[]> {
-  const lines: string[] = [];
-  await expect(page.locator('#speech')).toBeVisible();
-  for (let i = 0; i < 6 && (await page.locator('#speech').isVisible()); i++) {
-    lines.push((await page.locator('#speech-text').textContent()) ?? '');
-    await page.locator('#btn-speech-next').click();
-  }
-  await expect(page.locator('#speech')).toBeHidden();
-  return lines;
-}
-
 test.describe('M1 bridge quest story', () => {
   test('meet the inventor, inspect the gap, report back; journal and stage survive reload', async ({ page }, info) => {
     const errors: string[] = [];
@@ -222,6 +181,10 @@ test.describe('M1 bridge quest story', () => {
     await page.locator('#btn-interact').click();
     await readConversation(page);
     await expect(page.locator('#objective-text')).toContainText('Plan the repair');
+    // the inventor asks for the plan; it can wait
+    await expect(page.locator('#challenge')).toBeVisible();
+    await page.locator('#btn-challenge-close').click();
+    await expect(page.locator('#challenge')).toBeHidden();
 
     // optional: the field mouse adds a report and a theory
     await place(page, 13.9, 10.6);

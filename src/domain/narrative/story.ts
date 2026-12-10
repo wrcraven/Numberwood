@@ -54,6 +54,8 @@ export interface Effects {
   readonly advanceIf?: { readonly quest: string; readonly from: readonly string[]; readonly to: string };
   readonly addFlags?: readonly string[];
   readonly addJournal?: readonly string[];
+  /** open a maths challenge for this world context once the lines are read */
+  readonly requestChallenge?: string;
 }
 
 export interface TriggerDef {
@@ -72,6 +74,9 @@ export interface StoryDefs {
   readonly flags: ReadonlySet<string>;
   readonly quests: ReadonlyMap<string, QuestDef>;
   readonly triggers: readonly TriggerDef[];
+  /** effects applied by game systems (e.g. a resolved challenge), not by talking */
+  readonly events: ReadonlyMap<string, Effects>;
+  readonly challenges: ReadonlyMap<string, { readonly id: string; readonly quest: string }>;
 }
 
 export interface StoryState {
@@ -161,6 +166,38 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
     for (const f of list) if (!flags.has(f)) errors.push(`${where}: unknown flag ${f}`);
     return list;
   };
+  const challenges = new Map<string, { id: string; quest: string }>();
+  for (const [i, c] of (Array.isArray(raw.challenges) ? raw.challenges : []).entries()) {
+    if (!isObj(c) || !claim(c.id, `challenges[${i}]`)) continue;
+    if (!quests.has(String(c.quest))) errors.push(`${c.id}: unknown quest`);
+    challenges.set(c.id, { id: c.id, quest: String(c.quest) });
+  }
+  const parseEffects = (rawEffects: unknown, where: string): Effects => {
+    const e = isObj(rawEffects) ? rawEffects : {};
+    const effects: { -readonly [K in keyof Effects]: Effects[K] } = {};
+    if (isObj(e.set_stage)) {
+      stageOk(String(e.set_stage.quest), String(e.set_stage.stage), `${where}.set_stage`);
+      effects.setStage = { quest: String(e.set_stage.quest), stage: String(e.set_stage.stage) };
+    }
+    if (isObj(e.advance_if)) {
+      const a = e.advance_if;
+      const from = strArr(a.from) ? a.from : [];
+      for (const s of from) stageOk(String(a.quest), s, `${where}.advance_if.from`);
+      stageOk(String(a.quest), String(a.to), `${where}.advance_if.to`);
+      effects.advanceIf = { quest: String(a.quest), from, to: String(a.to) };
+    }
+    if (e.add_flags !== undefined) effects.addFlags = flagsOk(e.add_flags, `${where}.add_flags`);
+    if (e.add_journal !== undefined) {
+      const js = strArr(e.add_journal) ? e.add_journal : [];
+      for (const j of js) if (!journal.has(j)) errors.push(`${where}: unknown journal entry ${j}`);
+      effects.addJournal = js;
+    }
+    if (e.request_challenge !== undefined) {
+      if (typeof e.request_challenge !== 'string' || !challenges.has(e.request_challenge)) errors.push(`${where}: unknown challenge ${String(e.request_challenge)}`);
+      else effects.requestChallenge = e.request_challenge;
+    }
+    return effects;
+  };
   const triggers: TriggerDef[] = [];
   for (const [i, t] of (Array.isArray(raw.triggers) ? raw.triggers : []).entries()) {
     if (!isObj(t) || !claim(t.id, `triggers[${i}]`)) continue;
@@ -180,38 +217,26 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
       lines.push({ speaker: (l.speaker as string | null) ?? null, text: text(l.text, `${t.id}.lines[${j}]`) });
     }
     if (lines.length === 0 || lines.length > 4) errors.push(`${t.id}: 1-4 lines per conversation`);
-    const e = isObj(t.effects) ? t.effects : {};
-    const effects: { -readonly [K in keyof Effects]: Effects[K] } = {};
-    if (isObj(e.set_stage)) {
-      stageOk(String(e.set_stage.quest), String(e.set_stage.stage), `${t.id}.set_stage`);
-      effects.setStage = { quest: String(e.set_stage.quest), stage: String(e.set_stage.stage) };
-    }
-    if (isObj(e.advance_if)) {
-      const a = e.advance_if;
-      const from = strArr(a.from) ? a.from : [];
-      for (const s of from) stageOk(String(a.quest), s, `${t.id}.advance_if.from`);
-      stageOk(String(a.quest), String(a.to), `${t.id}.advance_if.to`);
-      effects.advanceIf = { quest: String(a.quest), from, to: String(a.to) };
-    }
-    if (e.add_flags !== undefined) effects.addFlags = flagsOk(e.add_flags, `${t.id}.add_flags`);
-    if (e.add_journal !== undefined) {
-      const js = strArr(e.add_journal) ? e.add_journal : [];
-      for (const j of js) if (!journal.has(j)) errors.push(`${t.id}: unknown journal entry ${j}`);
-      effects.addJournal = js;
-    }
+    const effects = parseEffects(t.effects, t.id);
     triggers.push({ id: t.id, target: String(t.target), when, lines, effects });
+  }
+  const events = new Map<string, Effects>();
+  for (const [i, ev] of (Array.isArray(raw.events) ? raw.events : []).entries()) {
+    if (!isObj(ev) || !claim(ev.id, `events[${i}]`)) continue;
+    events.set(ev.id, parseEffects(ev.effects, ev.id));
   }
   // every stage after the first must be reachable by some effect
   for (const q of quests.values()) {
     for (const s of q.stages) {
       if (s.id === q.initialStage) continue;
-      const reachable = triggers.some((t) => (t.effects.setStage?.quest === q.id && t.effects.setStage.stage === s.id) || (t.effects.advanceIf?.quest === q.id && t.effects.advanceIf.to === s.id));
+      const reaches = (e: Effects) => (e.setStage?.quest === q.id && e.setStage.stage === s.id) || (e.advanceIf?.quest === q.id && e.advanceIf.to === s.id);
+      const reachable = triggers.some((t) => reaches(t.effects)) || [...events.values()].some(reaches);
       if (!reachable) errors.push(`${q.id}: stage ${s.id} is unreachable`);
     }
   }
   return errors.length
     ? { ok: false, errors }
-    : { ok: true, value: { chapter: String(raw.chapter), npcs, inspectables, journal, flags, quests, triggers } };
+    : { ok: true, value: { chapter: String(raw.chapter), npcs, inspectables, journal, flags, quests, triggers, events, challenges } };
 }
 
 // ---------------------------------------------------------------- rules
@@ -271,10 +296,16 @@ export function interact(defs: StoryDefs, s: StoryState, target: string): Conver
   return { state: s, lines: npc ? npc.fallbackLines.map((text) => ({ speaker: npc.id, text })) : [], triggerId: null, changed: false };
 }
 
+/** Apply a named story event (e.g. a challenge was resolved). Unknown events change nothing. */
+export function applyEvent(defs: StoryDefs, s: StoryState, eventId: string): StoryState {
+  const e = defs.events.get(eventId);
+  return e ? applyEffects(defs, s, e) : s;
+}
+
 /** True when talking to this target would change something (drives the "!" marker). */
 export function hasNews(defs: StoryDefs, s: StoryState, target: string): boolean {
   const t = defs.triggers.find((tr) => tr.target === target && matches(tr.when, s));
-  return !!t && applyEffects(defs, s, t.effects) !== s;
+  return !!t && (applyEffects(defs, s, t.effects) !== s || t.effects.requestChallenge !== undefined);
 }
 
 export function currentObjective(defs: StoryDefs, s: StoryState, quest: string): string {

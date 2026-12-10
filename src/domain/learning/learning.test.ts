@@ -52,6 +52,18 @@ describe('slice readiness variants', () => {
   });
   it('bridge geometry is invariant: every readiness level builds the same 12 cells', () => {
     // variants only carry questions; nothing in them can change geometry or reward
-    for (const v of bridge) expect(Object.keys(v).sort()).toEqual(['answer', 'prompt', 'schema', 'skillId']);
+    const allowed = ['answer', 'fieldLabels', 'hints', 'misconceptions', 'prompt', 'representation', 'schema', 'skillId', 'templateId', 'worked'];
+    for (const v of bridge) expect(Object.keys(v).sort()).toEqual(allowed);
+    // every deck picture shows the real 2 × 6 deck
+    for (const v of bridge.filter((b) => b.representation.kind === 'array')) expect(v.representation).toMatchObject({ rows: 2, cols: 6 });
+  });
+  it('hints and worked solutions use the same numbers as the answer', () => {
+    for (const v of [...bridge, ...wheelVariants({ sourceEnergy: 12, gardens: 3 })]) {
+      expect(v.hints.length).toBeGreaterThanOrEqual(2);
+      const nums = (v.worked.match(/\d+/g) ?? []).map(Number);
+      for (const a of v.answer) expect(nums).toContain(Number(a.num));
+      for (const m of v.misconceptions) expect(evaluateResponse(v.schema, v.answer, m.answer.split(', ')).status).toBe('incorrect');
+      expect(v.fieldLabels).toHaveLength(v.answer.length);
+    }
   });
 });

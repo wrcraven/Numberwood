@@ -5,7 +5,13 @@
 import { BASIC_MATERIAL_IDS, MATERIALS } from '../content/materials.ts';
 import { PLOT } from '../content/woodland.ts';
 import { BRIDGE_QUEST, STORY } from '../content/story.ts';
-import { currentObjective, hasNews, initialStory, interact as storyInteract, type Line, type StoryState } from '../domain/narrative/story.ts';
+import { applyEvent, currentObjective, hasNews, initialStory, interact as storyInteract, type Line, type StoryState } from '../domain/narrative/story.ts';
+import { BRIDGE_PLAN, CHALLENGE_CONTEXTS } from '../content/challenges.ts';
+import {
+  canReveal, initialLearning, requestChallenge, resolveChallenge, revealSolution, setReadiness, showHint, submitAnswer, switchQuestion, variantFor,
+  type ChallengeContext, type Feedback, type LearningState, type Pending, type Readiness, type Token,
+} from '../domain/learning/challenge.ts';
+import type { VariantInstance } from '../domain/learning/sliceVariants.ts';
 import type { Clock } from '../domain/math/rng.ts';
 import { cellKey, type Vec3i } from '../domain/world/grid.ts';
 import { avatarBox, initialAvatar, stepAvatar, type AvatarState, type MoveEvent, type MoveInput, type MoveWorld } from '../domain/world/movement.ts';
@@ -30,6 +36,18 @@ export interface GameEvents {
   moveEvents(events: readonly MoveEvent[]): void;
 }
 
+export interface ChallengeView {
+  contextId: string;
+  pending: Pending;
+  variant: VariantInstance;
+  /** hints already shown, in order */
+  hints: readonly string[];
+  canReveal: boolean;
+  worked: string | null;
+  /** the plan can be used (solved, or shown) */
+  ready: boolean;
+}
+
 const CHECKPOINT_INTERVAL_MS = 5000;
 
 export class Game {
@@ -41,6 +59,7 @@ export class Game {
   readonly profileId: string;
   readonly build: BuildState = { active: false, tool: 'place', material: 'timber', cursor: null };
   story: StoryState;
+  learning: LearningState;
   /** NPCs stand in a cell; the avatar walks around them, not through them */
   private readonly npcCells: ReadonlySet<string>;
   saveStatus: SaveStatus = 'saved';
@@ -63,6 +82,7 @@ export class Game {
     this.settings = opts.save?.settings ?? opts.settings;
     this.world = opts.save ? worldFromSave(opts.save) : emptyWorld();
     this.story = opts.save?.story ?? initialStory(STORY);
+    this.learning = opts.save?.learning ?? initialLearning('unsure');
     this.npcCells = new Set(STORY.npcs.map((n) => cellKey([Math.floor(n.position[0]), Math.floor(n.position[1]), Math.floor(n.position[2])])));
     this.avatar = initialAvatar(opts.save?.checkpoint ?? opts.region.spawn, opts.save?.heading ?? opts.region.spawnHeading);
     this.prevAvatar = this.avatar;
@@ -198,7 +218,7 @@ export class Game {
   }
 
   /** Talk to or inspect the nearest target. Story changes are saved immediately. */
-  interact(): { target: string; lines: readonly Line[] } | null {
+  interact(): { target: string; lines: readonly Line[]; challenge: string | null } | null {
     const t = this.nearbyTarget();
     if (!t) return null;
     const c = storyInteract(STORY, this.story, t.id);
@@ -206,7 +226,104 @@ export class Game {
       this.story = c.state;
       this.persist();
     }
-    return { target: t.id, lines: c.lines };
+    const trig = c.triggerId ? STORY.triggers.find((x) => x.id === c.triggerId) : undefined;
+    const challenge = trig?.effects.requestChallenge ?? null;
+    return { target: t.id, lines: c.lines, challenge: challenge && this.challengeOpenable(challenge) ? challenge : null };
+  }
+
+  // ---------------------------------------------------------------- challenges
+
+  private ctx(id: string): ChallengeContext | null {
+    return CHALLENGE_CONTEXTS.find((c) => c.id === id) ?? null;
+  }
+
+  /** The bridge plan is only asked while the quest is waiting for it. */
+  challengeOpenable(contextId: string): boolean {
+    return contextId === BRIDGE_PLAN.id && this.bridgeStage() === 'plan' && !this.tokenFor(contextId);
+  }
+
+  tokenFor(contextId: string): Token | null {
+    return this.learning.tokens.find((t) => t.contextId === contextId) ?? null;
+  }
+
+  /** Open (or resume) the question for a context. Returns null when nothing is asked. */
+  openChallenge(contextId: string): ChallengeView | null {
+    const ctx = this.ctx(contextId);
+    if (!ctx || !this.challengeOpenable(contextId)) return null;
+    const r = requestChallenge(this.learning, ctx, this.profileId);
+    if (r.kind === 'already_resolved') return null;
+    if (r.state !== this.learning) {
+      this.learning = r.state;
+      this.persist();
+    }
+    return this.challengeView(ctx);
+  }
+
+  challengeView(ctx: ChallengeContext = BRIDGE_PLAN): ChallengeView | null {
+    const p = this.learning.pending;
+    if (!p || p.contextId !== ctx.id) return null;
+    const v = variantFor(ctx, p);
+    return { contextId: ctx.id, pending: p, variant: v, hints: v.hints.slice(0, p.hintsShown), canReveal: canReveal(p, v) || p.revealed, worked: p.revealed || p.solved ? v.worked : null, ready: p.solved || p.revealed };
+  }
+
+  submitChallenge(contextId: string, inputs: readonly string[]): Feedback | null {
+    const ctx = this.ctx(contextId);
+    if (!ctx) return null;
+    const id = `${this.profileId}:${this.clock.now()}:${++this.commandCounter}`;
+    const r = submitAnswer(this.learning, ctx, inputs, id, this.clock.now());
+    if (r.kind !== 'evaluated') return null;
+    this.learning = r.state;
+    this.persist();
+    return r.feedback;
+  }
+
+  challengeHint(contextId: string): string | null {
+    const ctx = this.ctx(contextId);
+    if (!ctx) return null;
+    const r = showHint(this.learning, ctx);
+    if (r.hint) {
+      this.learning = r.state;
+      this.persist();
+    }
+    return r.hint;
+  }
+
+  revealChallenge(contextId: string): string | null {
+    const ctx = this.ctx(contextId);
+    if (!ctx) return null;
+    const r = revealSolution(this.learning, ctx);
+    if (r.worked && r.state !== this.learning) {
+      this.learning = r.state;
+      this.persist();
+    }
+    return r.worked;
+  }
+
+  switchChallenge(contextId: string): ChallengeView | null {
+    const ctx = this.ctx(contextId);
+    if (!ctx || !this.challengeOpenable(contextId)) return null;
+    const r = switchQuestion(this.learning, ctx, this.profileId, this.clock.now());
+    if (r.kind === 'already_resolved') return null;
+    this.learning = r.state;
+    this.persist();
+    return this.challengeView(ctx);
+  }
+
+  /** Use the solved (or shown) plan: one token, and the story moves on. Idempotent. */
+  applyChallenge(contextId: string): Token | null {
+    const ctx = this.ctx(contextId);
+    if (!ctx) return null;
+    const r = resolveChallenge(this.learning, ctx, this.clock.now());
+    if (!r.token) return null;
+    this.learning = r.state;
+    if (contextId === BRIDGE_PLAN.id) this.story = applyEvent(STORY, this.story, 'ev_bridge_plan_resolved');
+    this.persist();
+    return r.token;
+  }
+
+  setReadiness(r: Readiness): void {
+    this.learning = setReadiness(this.learning, r);
+    this.persist();
   }
 
   objective(): string {
@@ -240,6 +357,7 @@ export class Game {
       heading: this.avatar.heading,
       settings: this.settings,
       story: this.story,
+      learning: this.learning,
     };
   }
 

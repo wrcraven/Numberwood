@@ -84,9 +84,42 @@
       <button class="action" id="btn-journal-close">Close</button>
     </section>
 
+    <section class="card challenge" id="challenge" role="dialog" aria-modal="true" aria-labelledby="challenge-title" hidden>
+      <h2 id="challenge-title">The deck plan</h2>
+      <p class="challenge-prompt" id="challenge-prompt"></p>
+      <div class="picture" id="challenge-picture" role="img"></div>
+      <form id="challenge-form" novalidate autocomplete="off">
+        <div class="answers" id="challenge-answers"></div>
+        <p class="feedback" id="challenge-feedback" role="status" aria-live="polite"></p>
+        <ol class="hints" id="challenge-hints" aria-label="Hints"></ol>
+        <p class="worked" id="challenge-worked" hidden></p>
+        <div class="row">
+          <button type="submit" class="action primary" id="btn-check">Check</button>
+          <button type="button" class="action primary" id="btn-use-plan" hidden>Use this plan</button>
+          <button type="button" class="action" id="btn-hint">Hint</button>
+          <button type="button" class="action" id="btn-reveal" hidden>Show me how</button>
+        </div>
+        <div class="row secondary">
+          <button type="button" class="action subtle" id="btn-switch">Try a different question</button>
+          <button type="button" class="action subtle" id="btn-challenge-close">Close for now</button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card settings welcome" id="welcome" role="dialog" aria-modal="true" aria-labelledby="welcome-title" hidden>
+      <h2 id="welcome-title">Welcome to the woods</h2>
+      <p>Which kind of number puzzle feels comfortable right now? Every choice gets the same adventure and the same rewards.</p>
+      <div class="readiness" role="radiogroup" aria-labelledby="welcome-title" id="welcome-options"></div>
+      <p class="small">A grown-up can help pick. You can change this any time in Settings.</p>
+      <button class="action primary" id="btn-welcome-go">Let's go</button>
+    </section>
+
     <section class="card settings" id="settings" role="dialog" aria-modal="true" aria-labelledby="settings-title" hidden>
       <h2 id="settings-title">Settings and help</h2>
       <label class="toggle"><input type="checkbox" id="opt-reduced-motion" /> Reduce motion</label>
+      <h3 id="readiness-title">Number puzzles</h3>
+      <p class="small">Changing this never changes what you build or earn. A question you already started stays the same.</p>
+      <div class="readiness" role="radiogroup" aria-labelledby="readiness-title" id="settings-readiness"></div>
       <h3>Keyboard</h3>
       <ul class="keys">
         <li><kbd>W A S D</kbd> or arrows: walk</li>

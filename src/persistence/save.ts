@@ -9,15 +9,17 @@ import { zoneAt, type Region } from '../domain/world/region.ts';
 import { MAX_EDITS, type BlockEdit, type WorldState } from '../domain/world/state.ts';
 import { initialStory, validateStoryState, type StoryDefs, type StoryState } from '../domain/narrative/story.ts';
 
-/** v1: M0 world edits + checkpoint + settings. v2: adds story (quests, flags, journal). */
-export const SAVE_SCHEMA_VERSION = 2;
+import { initialLearning, validateLearningState, type ChallengeContext, type LearningState } from '../domain/learning/challenge.ts';
+
+/** v1: M0 world edits + checkpoint + settings. v2: adds story. v3: adds learning (readiness, pending question, evidence, tokens). */
+export const SAVE_SCHEMA_VERSION = 3;
 
 export interface Settings {
   readonly reducedMotion: boolean;
 }
 
 export interface Save {
-  readonly schemaVersion: 2;
+  readonly schemaVersion: 3;
   readonly contentVersion: string;
   readonly profileId: string;
   /** milliseconds since epoch from the injected clock */
@@ -30,6 +32,7 @@ export interface Save {
   readonly heading: number;
   readonly settings: Settings;
   readonly story: StoryState;
+  readonly learning: LearningState;
 }
 
 export type LoadFailure = 'corrupt' | 'unsupported_newer_version' | 'wrong_region' | 'invalid_content';
@@ -42,6 +45,7 @@ export interface ValidationContext {
   readonly region: Region;
   readonly placeableMaterials: ReadonlySet<string>;
   readonly story: StoryDefs;
+  readonly challenges: readonly ChallengeContext[];
 }
 
 /** Parse and validate untrusted stored text. Never throws. */
@@ -67,6 +71,10 @@ export function migrate(raw: Record<string, unknown>, ctx: ValidationContext): R
   if (r.schemaVersion === 1) {
     // v1 → v2: M0 saves had no story yet; the player starts the chapter fresh, keeping every block they built.
     r = { ...r, schemaVersion: 2, story: initialStory(ctx.story) };
+  }
+  if (r.schemaVersion === 2) {
+    // v2 → v3: no maths had been attempted yet; readiness starts as "not sure" and can be changed in Settings.
+    r = { ...r, schemaVersion: 3, learning: initialLearning('unsure') };
   }
   return r.schemaVersion === SAVE_SCHEMA_VERSION ? r : null;
 }
@@ -98,10 +106,12 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
   if (!isObj(s) || typeof s.reducedMotion !== 'boolean') return bad('settings');
   const story = validateStoryState(ctx.story, r.story);
   if (!story) return { ok: false, reason: 'invalid_content', detail: 'story' };
+  const learning = validateLearningState(r.learning, ctx.challenges);
+  if (!learning) return { ok: false, reason: 'invalid_content', detail: 'learning' };
   return {
     ok: true,
     save: {
-      schemaVersion: 2,
+      schemaVersion: 3,
       contentVersion: r.contentVersion,
       profileId: r.profileId,
       savedAt: r.savedAt,
@@ -112,6 +122,7 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
       heading: r.heading,
       settings: { reducedMotion: s.reducedMotion },
       story,
+      learning,
     },
   };
 }
@@ -185,7 +196,7 @@ export class SaveStore {
 
   /** Write a new snapshot; the old current becomes previous. Rejects if another tab wrote since. */
   async write(save: Omit<Save, 'writeCount' | 'schemaVersion'>): Promise<WriteResult> {
-    const next: Save = { ...save, schemaVersion: 2, writeCount: this.lastWriteCount + 1 };
+    const next: Save = { ...save, schemaVersion: 3, writeCount: this.lastWriteCount + 1 };
     const text = JSON.stringify(next);
     let conflict = '';
     try {

@@ -7,6 +7,7 @@ import { Game, type SaveStatus } from './app/game.ts';
 import { BASIC_MATERIAL_IDS, MATERIALS } from './content/materials.ts';
 import { WOODLAND } from './content/woodland.ts';
 import { STORY } from './content/story.ts';
+import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { groundHeight } from './domain/world/region.ts';
 import type { Vec3i } from './domain/world/grid.ts';
 import { InputController, type Action } from './input/input.ts';
@@ -15,6 +16,8 @@ import { SaveStore, type OpenResult } from './persistence/save.ts';
 import { REJECT_TEXT } from './domain/world/state.ts';
 import type { Line } from './domain/narrative/story.ts';
 import { CAMERA_LIMITS, WorldView } from './render/view.ts';
+import { ChallengePanel, renderReadinessOptions } from './ui/challengePanel.ts';
+import type { Readiness } from './domain/learning/challenge.ts';
 
 const $ = <T extends HTMLElement = HTMLElement>(id: string): T => {
   const el = document.getElementById(id);
@@ -52,7 +55,7 @@ async function boot(): Promise<void> {
   let store: SaveStore;
   let opened: OpenResult;
   try {
-    store = new SaveStore(await openIndexedDbBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY });
+    store = new SaveStore(await openIndexedDbBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS });
     opened = await store.open();
   } catch {
     return showFallback('This browser is blocking local saving (for example, a private window with storage turned off). Try a normal window.');
@@ -198,11 +201,15 @@ async function boot(): Promise<void> {
   };
   // Conversations: one line at a time, Next to continue, Skip to close. Always skippable.
   let queue: Line[] = [];
+  let challengeAfterSpeech: string | null = null;
   const speakerName = (id: string | null) => (id ? (STORY.npcs.find((n) => n.id === id)?.roleLabel ?? '') : '');
   const showLine = () => {
     const l = queue.shift();
     if (!l) {
       speech.hidden = true;
+      const ask = challengeAfterSpeech;
+      challengeAfterSpeech = null;
+      if (ask && panel.show(ask)) return;
       canvas.focus({ preventScroll: true });
       return;
     }
@@ -213,8 +220,9 @@ async function boot(): Promise<void> {
     speech.hidden = false;
     $('btn-speech-next').focus({ preventScroll: true });
   };
-  const openConversation = (lines: readonly Line[]) => {
+  const openConversation = (lines: readonly Line[], challenge: string | null = null) => {
     queue = [...lines];
+    challengeAfterSpeech = challenge;
     showLine();
     refreshObjective();
   };
@@ -255,7 +263,37 @@ async function boot(): Promise<void> {
     settings.hidden = true;
     lastFocus?.focus({ preventScroll: true });
   };
-  for (const dlg of [settings, journal]) {
+  // ---------------------------------------------------------------- maths panel and readiness
+  const panel = new ChallengePanel({
+    game,
+    say,
+    onClosed: () => {
+      refreshObjective();
+      canvas.focus({ preventScroll: true });
+    },
+    onApplied: () => {
+      refreshObjective();
+      canvas.focus({ preventScroll: true });
+    },
+  });
+  const welcome = $('welcome');
+  const chooseReadiness = (r: Readiness) => {
+    game.setReadiness(r);
+    renderReadinessOptions($('settings-readiness'), 'readiness-settings', r, chooseReadiness);
+  };
+  renderReadinessOptions($('settings-readiness'), 'readiness-settings', game.learning.readiness, chooseReadiness);
+  if (opened.kind === 'fresh') {
+    let picked: Readiness = 'unsure';
+    renderReadinessOptions($('welcome-options'), 'readiness-welcome', picked, (r) => { picked = r; });
+    welcome.hidden = false;
+    $('btn-welcome-go').addEventListener('click', () => {
+      welcome.hidden = true;
+      chooseReadiness(picked);
+      canvas.focus({ preventScroll: true });
+    }, { once: true });
+  }
+
+  for (const dlg of [settings, journal, welcome]) {
     dlg.addEventListener('keydown', (e) => {
       if (e.key !== 'Tab') return;
       const f = [...dlg.querySelectorAll<HTMLElement>('input, button')];
@@ -280,14 +318,15 @@ async function boot(): Promise<void> {
   };
 
   const handleAction = (a: Action) => {
-    const modal = !settings.hidden || !journal.hidden;
+    const modal = !settings.hidden || !journal.hidden || panel.open || !welcome.hidden;
     if (modal && a !== 'escape') return;
     switch (a) {
       case 'toggleBuild': return setBuild(!game.build.active);
       case 'interact': {
         if (!speech.hidden) return showLine(); // E also advances the conversation
         const c = game.interact();
-        if (c && c.lines.length) openConversation(c.lines);
+        if (c && c.lines.length) openConversation(c.lines, c.challenge);
+        else if (c?.challenge) panel.show(c.challenge);
         return;
       }
       case 'zoomIn': v.rig.distance = Math.max(CAMERA_LIMITS.minDistance, v.rig.distance - 1); return;
@@ -396,7 +435,7 @@ async function boot(): Promise<void> {
     last = now;
     if (paused || contextLost) { step.reset(); return; }
     const { ticks } = step.advance(elapsed);
-    const blocked = !settings.hidden || !journal.hidden;
+    const blocked = !settings.hidden || !journal.hidden || panel.open || !welcome.hidden; // reasoning pauses the world
     for (let i = 0; i < ticks; i++) {
       const intent = blocked ? { forward: 0, right: 0 } : input.moveIntent();
       const { forward, right } = v.cameraBasis();
@@ -437,6 +476,7 @@ async function boot(): Promise<void> {
   $('loading').hidden = true;
   hud.hidden = false;
   requestAnimationFrame((t) => { last = t; frame(t); });
+  if (!welcome.hidden) welcome.querySelector<HTMLInputElement>('input:checked')?.focus({ preventScroll: true });
 
   if (import.meta.env.VITE_TEST_HOOKS === '1') {
     (window as unknown as { __nw: unknown }).__nw = {
@@ -448,6 +488,7 @@ async function boot(): Promise<void> {
         edits: [...game.world.edits].map(([k, e]) => ({ cell: k, material: e.material })),
         saveStatus: game.saveStatus,
         story: game.story,
+        learning: game.learning,
         build: { ...game.build, cursor: game.build.cursor ? [...game.build.cursor] : null },
         yaw: v.rig.yaw,
       }),

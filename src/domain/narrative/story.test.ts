@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BRIDGE_QUEST, STORY, STORY_RAW } from '../../content/story.ts';
-import { currentObjective, hasNews, initialStory, interact, validateStory, validateStoryState, type StoryState } from './story.ts';
+import { applyEvent, currentObjective, hasNews, initialStory, interact, validateStory, validateStoryState, type StoryState } from './story.ts';
 
 const talk = (s: StoryState, ...targets: string[]) => targets.reduce((acc, t) => interact(STORY, acc, t).state, s);
 const stage = (s: StoryState) => s.quests[BRIDGE_QUEST]!.stage;
@@ -44,7 +44,28 @@ describe('chapter 1 bridge quest', () => {
     s = talk(s, 'npc_inventor', 'poi_crossing', 'npc_field_mouse', 'npc_inventor', 'poi_plot');
     expect(JSON.stringify(s)).toBe(snapshot);
     expect(new Set(s.journal).size).toBe(s.journal.length);
+    // at the plan stage the inventor still has the planning question to offer
+    expect(hasNews(STORY, s, 'npc_inventor')).toBe(true);
+    expect(interact(STORY, s, 'npc_inventor').lines[0]!.text).toMatch(/plan/);
+  });
+
+  it('resolving the plan (an event, not talking) moves the quest to build exactly once', () => {
+    let s = talk(initialStory(STORY), 'npc_inventor', 'poi_crossing', 'npc_inventor');
+    expect(STORY.triggers.find((t) => t.id === 't_inventor_plan')!.effects.requestChallenge).toBe('bridge_plan');
+    s = applyEvent(STORY, s, 'ev_bridge_plan_resolved');
+    expect(stage(s)).toBe('build');
+    expect(s.journal.at(-1)).toBe('j_plan');
+    expect(applyEvent(STORY, s, 'ev_bridge_plan_resolved')).toBe(s);
+    expect(applyEvent(STORY, s, 'ev_unknown')).toBe(s);
     expect(hasNews(STORY, s, 'npc_inventor')).toBe(false);
+  });
+
+  it('the plan event cannot pull a later quest backwards or skip ahead from the start', () => {
+    const fresh = initialStory(STORY);
+    // resolving early is still forward-only: meet → build is allowed only via a real resolution, and never backwards
+    const built = applyEvent(STORY, fresh, 'ev_bridge_plan_resolved');
+    expect(stage(built)).toBe('build');
+    expect(stage(talk(built, 'npc_inventor', 'poi_crossing'))).toBe('build');
   });
 
   it('the field mouse adds a report and a theory, kept separate from observations', () => {

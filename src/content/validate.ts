@@ -13,6 +13,7 @@ import { fits } from '../domain/world/movement.ts';
 import { groundHeight, isAuthoredSolid, zoneAt, type Region } from '../domain/world/region.ts';
 import { emptyWorld, isSolid } from '../domain/world/state.ts';
 import { MATERIAL_IDS } from './materials.ts';
+import { BRIDGE_ENERGY_CONFIGURATION, BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY } from './challenges.ts';
 import { validateStory } from '../domain/narrative/story.ts';
 import { inBoundsXZ } from '../domain/world/region.ts';
 
@@ -84,6 +85,15 @@ export function validateSliceContract(raw: unknown, graph: SkillGraph | null, re
     compareVariants('bridge', bridge.variants, generated, graph, errors);
     const ratio = generated.find((g) => g.skillId === 'ratio_share')!;
     if (!Array.isArray(config) || !config.every((v, i) => equals(rational(num(v)), ratio.answer[i]!))) errors.push('bridge: ratio variant does not equal energy configuration');
+    // runtime challenge context must match the contract
+    if (BRIDGE_SOURCE_ENERGY !== source || !Array.isArray(config) || BRIDGE_ENERGY_CONFIGURATION.join() !== config.join()) errors.push('bridge: runtime challenge energy differs from contract');
+    for (const v of [...BRIDGE_PLAN.tiers, ...BRIDGE_PLAN.alternates]) {
+      const g = generated.find((x) => x.skillId === v.skillId);
+      if (!g || g.prompt !== v.prompt) errors.push(`bridge: runtime variant ${v.skillId} differs from contract`);
+      const last = v.worked.match(/\d+/g)?.map(Number) ?? [];
+      if (!v.answer.every((a) => last.includes(Number(a.num)))) errors.push(`bridge/${v.skillId}: worked solution does not state the answer`);
+      if (v.hints.length < 2) errors.push(`bridge/${v.skillId}: needs at least 2 hints`);
+    }
   }
 
   // Water wheel
