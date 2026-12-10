@@ -8,6 +8,8 @@ import { BASIC_MATERIAL_IDS, MATERIALS } from './content/materials.ts';
 import { WOODLAND } from './content/woodland.ts';
 import { STORY } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
+import { BRIDGE_PROJECT, PROJECTS } from './content/projects.ts';
+import { projectCellInColumn } from './domain/world/project.ts';
 import { groundHeight } from './domain/world/region.ts';
 import type { Vec3i } from './domain/world/grid.ts';
 import { InputController, type Action } from './input/input.ts';
@@ -55,7 +57,7 @@ async function boot(): Promise<void> {
   let store: SaveStore;
   let opened: OpenResult;
   try {
-    store = new SaveStore(await openIndexedDbBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS });
+    store = new SaveStore(await openIndexedDbBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS });
     opened = await store.open();
   } catch {
     return showFallback('This browser is blocking local saving (for example, a private window with storage turned off). Try a normal window.');
@@ -145,7 +147,9 @@ async function boot(): Promise<void> {
   };
   const setTool = (t: 'place' | 'remove') => {
     game.build.tool = t;
-    if (t === 'remove') {
+    if (game.build.mode === 'project') {
+      // stay on the same outline spot
+    } else if (t === 'remove') {
       // point at the top block in this column, if any
       const c = game.build.cursor;
       if (c && c[1] > 0) game.setCursor([c[0], game.surfaceY(c[0], c[2]) - 1, c[2]]);
@@ -159,12 +163,28 @@ async function boot(): Promise<void> {
     for (const b of materialsEl.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-checked', String(b.dataset.material === game.build.material));
     toolPlace.setAttribute('aria-checked', String(game.build.tool === 'place'));
     toolRemove.setAttribute('aria-checked', String(game.build.tool === 'remove'));
-    confirmBtn.textContent = game.build.tool === 'place' ? 'Place here' : 'Remove this';
+    const project = game.build.mode === 'project';
+    confirmBtn.textContent = game.build.tool === 'place' ? (project ? 'Place plank' : 'Place here') : (project ? 'Lift plank out' : 'Remove this');
     const c = game.build.cursor;
     const p = game.previewCursor();
     confirmBtn.setAttribute('aria-disabled', String(!p.valid));
     targetEl.dataset.valid = String(p.valid);
-    if (!c) targetEl.textContent = 'Tap a spot on your plot.';
+    materialsEl.hidden = project;
+    $('project-info').hidden = !project;
+    $('btn-next-spot').hidden = !project;
+    if (project) {
+      const prog = game.projectProgress();
+      $('project-progress-text').textContent = `Deck repair: ${prog.placed} of ${prog.total} planks placed`;
+      $<HTMLProgressElement>('project-progress').value = prog.placed;
+      $<HTMLProgressElement>('project-progress').max = prog.total;
+      $('btn-next-spot').setAttribute('aria-disabled', String(prog.complete));
+      const slot = game.projectCellAt(c);
+      const where = slot ? `Outline spot ${slot.index + 1}` : 'Off the outline';
+      if (prog.complete && game.build.tool === 'place') {
+        targetEl.dataset.valid = 'true';
+        targetEl.textContent = 'Every spot has a plank. Go and tell the inventor!';
+      } else targetEl.textContent = !c ? 'Tap a spot on the outline.' : p.valid ? `${where}: ready.` : `${where}: ${p.reason ? REJECT_TEXT[p.reason] : 'Choose a spot.'}`;
+    } else if (!c) targetEl.textContent = 'Tap a spot on your plot.';
     else {
       const where = `Spot ${c[0] - 2}, ${c[2] - 1}, layer ${c[1] - 1}`; // child-friendly coordinates relative to the plot corner
       targetEl.textContent = p.valid ? `${where}: ready.` : `${where}: ${p.reason ? REJECT_TEXT[p.reason] : 'Choose a spot.'}`;
@@ -183,17 +203,18 @@ async function boot(): Promise<void> {
     buildPanel.hidden = !on;
     document.body.classList.toggle('building', on);
     buildBtn.setAttribute('aria-pressed', String(on));
-    $('build-label').textContent = on ? 'Building' : 'Build';
     if (!on) updateInsets();
     if (on) {
       speech.hidden = true;
       refreshBuildUi();
-      say('Build mode: choose a material, pick a spot on your plot, then press Place.');
+      say(game.build.mode === 'project'
+        ? 'Deck repair: put a plank on each dashed spot over the gap.'
+        : 'Build mode: choose a material, pick a spot on your plot, then press Place.');
     }
   };
   const doConfirm = () => {
     const r = game.confirmBuild();
-    if (r?.kind === 'applied' && game.build.tool === 'remove') {
+    if (r?.kind === 'applied' && game.build.tool === 'remove' && game.build.mode === 'plot') {
       const c = game.build.cursor!;
       if (c[1] > groundHeight(WOODLAND, c[0], c[2])) game.setCursor([c[0], c[1] - 1, c[2]]);
     }
@@ -370,13 +391,16 @@ async function boot(): Promise<void> {
       if (!game.build.active) return;
       const p = v.pick(x, y);
       if (!p) return;
-      game.setCursor(game.build.tool === 'place' ? p.placeCell : p.hitCell);
+      // on the gap, a tap anywhere in an outline column means that outline spot
+      const slot = game.build.mode === 'project' ? (game.projectCellAt(p.planCell ?? null) ?? projectCellInColumn(BRIDGE_PROJECT, p.hitCell[0], p.hitCell[2]) ?? projectCellInColumn(BRIDGE_PROJECT, p.placeCell[0], p.placeCell[2])) : null;
+      game.setCursor(slot ? slot.cell : game.build.tool === 'place' ? p.placeCell : p.hitCell);
       refreshBuildUi();
     },
   });
 
   buildBtn.addEventListener('click', () => setBuild(!game.build.active));
   $('btn-exit-build').addEventListener('click', () => setBuild(false));
+  $('btn-next-spot').addEventListener('click', () => { game.jumpToNextProjectCell(); refreshBuildUi(); });
   confirmBtn.addEventListener('click', doConfirm);
   toolPlace.addEventListener('click', () => setTool('place'));
   toolRemove.addEventListener('click', () => setTool('remove'));
@@ -429,6 +453,7 @@ async function boot(): Promise<void> {
   let last = performance.now();
   let time = 0;
   let lastPoi: string | null = null;
+  const buildLabelEl = $('build-label');
   const frame = (now: number) => {
     requestAnimationFrame(frame);
     const elapsed = now - last;
@@ -452,6 +477,8 @@ async function boot(): Promise<void> {
       interactBtn.hidden = !near;
       if (near) $('interact-label').textContent = near.label;
     }
+    const buildLabel = game.build.active ? 'Building' : game.suggestedBuildMode() === 'project' ? 'Build deck' : 'Build';
+    if (buildLabelEl.textContent !== buildLabel) buildLabelEl.textContent = buildLabel;
     const news = new Set<string>();
     for (const n of STORY.npcs) if (game.hasNews(n.id)) news.add(n.id);
     for (const p of STORY.inspectables) if (game.hasNews(p.id)) news.add(p.id);
@@ -468,7 +495,7 @@ async function boot(): Promise<void> {
       reducedMotion: game.settings.reducedMotion,
       build: { active: game.build.active, cursor: game.build.cursor, tool: game.build.tool, valid: preview.valid, material: game.build.material },
       news,
-      showPlan: game.bridgeStage() === 'plan',
+      showPlan: game.bridgeStage() === 'plan' || game.bridgeStage() === 'build',
     }, sec);
   };
 
@@ -489,6 +516,7 @@ async function boot(): Promise<void> {
         saveStatus: game.saveStatus,
         story: game.story,
         learning: game.learning,
+        project: game.projectProgress(),
         build: { ...game.build, cursor: game.build.cursor ? [...game.build.cursor] : null },
         yaw: v.rig.yaw,
       }),

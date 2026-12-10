@@ -6,7 +6,8 @@ export type Snapshot = {
   revision: number;
   edits: { cell: string; material: string }[];
   saveStatus: string;
-  build: { active: boolean; tool: string; material: string; cursor: [number, number, number] | null };
+  build: { active: boolean; mode: string; tool: string; material: string; cursor: [number, number, number] | null };
+  project: { placed: number; total: number; complete: boolean; matched: string[] };
   yaw: number;
   story: { quests: Record<string, { stage: string }>; flags: string[]; journal: string[] };
   learning: {
@@ -70,4 +71,14 @@ export async function reachPlan(page: Page) {
   await page.locator('#btn-interact').click();
   await readConversation(page);
   await expect(page.locator('#challenge')).toBeVisible();
+}
+
+/** Solve the plan (2 × 6) so the deck repair opens. */
+export async function reachBuild(page: Page) {
+  await reachPlan(page);
+  const box = page.locator('#challenge-answers input').first();
+  await box.fill('12');
+  await page.locator('#btn-check').click();
+  await page.locator('#btn-use-plan').click();
+  await expect(page.locator('#challenge')).toBeHidden();
 }

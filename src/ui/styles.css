@@ -232,3 +232,8 @@ kbd { background: var(--paper-2); border: 1px solid var(--edge); border-radius: 
 .choice > span { display: flex; flex-direction: column; }
 .choice:has(input:checked) { background: #ffe08a; border-color: #c89a2a; }
 .welcome p { line-height: 1.4; }
+
+/* deck repair progress in the build panel */
+.project-info p { margin: 0 0 4px; font-weight: 700; }
+.project-info progress { width: 100%; height: 14px; accent-color: var(--accent); }
+.action[aria-disabled='true'] { opacity: 0.6; }

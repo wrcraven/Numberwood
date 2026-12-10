@@ -7,6 +7,8 @@ import { PLOT } from '../content/woodland.ts';
 import { BRIDGE_QUEST, STORY } from '../content/story.ts';
 import { applyEvent, currentObjective, hasNews, initialStory, interact as storyInteract, type Line, type StoryState } from '../domain/narrative/story.ts';
 import { BRIDGE_PLAN, CHALLENGE_CONTEXTS } from '../content/challenges.ts';
+import { BRIDGE_PROJECT } from '../content/projects.ts';
+import { nextProjectCell, projectProgress, type ProjectCell, type ProjectProgress } from '../domain/world/project.ts';
 import {
   canReveal, initialLearning, requestChallenge, resolveChallenge, revealSolution, setReadiness, showHint, submitAnswer, switchQuestion, variantFor,
   type ChallengeContext, type Feedback, type LearningState, type Pending, type Readiness, type Token,
@@ -21,9 +23,12 @@ import { editsForSave, worldFromSave, type SaveStore, type Save, type Settings }
 
 export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'conflict' | 'error';
 export type BuildTool = 'place' | 'remove';
+/** plot: free building on the personal plot; project: the village deck repair (exact outline) */
+export type BuildMode = 'plot' | 'project';
 
 export interface BuildState {
   active: boolean;
+  mode: BuildMode;
   tool: BuildTool;
   material: string;
   cursor: Vec3i | null;
@@ -57,7 +62,7 @@ export class Game {
   prevAvatar: AvatarState;
   settings: Settings;
   readonly profileId: string;
-  readonly build: BuildState = { active: false, tool: 'place', material: 'timber', cursor: null };
+  readonly build: BuildState = { active: false, mode: 'plot', tool: 'place', material: 'timber', cursor: null };
   story: StoryState;
   learning: LearningState;
   /** NPCs stand in a cell; the avatar walks around them, not through them */
@@ -120,15 +125,61 @@ export class Game {
 
   /** Test builds only (called from the test hook). Places the avatar on the ground at (x, z). */
   placeAvatarForTest(x: number, z: number): void {
-    const y = Math.max(0, groundHeight(this.region, Math.floor(x), Math.floor(z)));
+    // stand on the highest solid cell in this column (terrain or anything built, e.g. the deck)
+    let y = this.region.size[1];
+    while (y > 0 && !this.moveWorld.isSolid([Math.floor(x), y - 1, Math.floor(z)])) y--;
     this.avatar = this.prevAvatar = { ...initialAvatar([x, y, z], this.avatar.heading) };
   }
 
   // ----------------------------------------------------------------- building
 
-  setBuildActive(active: boolean): void {
+  setBuildActive(active: boolean, mode: BuildMode = this.suggestedBuildMode()): void {
     this.build.active = active;
-    if (active && !this.build.cursor) this.build.cursor = this.defaultCursor();
+    if (!active) return;
+    if (mode !== this.build.mode) this.build.cursor = null;
+    this.build.mode = mode;
+    if (mode === 'project') {
+      this.build.material = BRIDGE_PROJECT.ordered[0]!.materialId;
+      this.build.tool = 'place';
+      this.build.cursor = (nextProjectCell(BRIDGE_PROJECT, this.world) ?? BRIDGE_PROJECT.ordered[0]!).cell;
+    } else {
+      if (!BASIC_MATERIAL_IDS.has(this.build.material)) this.build.material = 'timber';
+      if (!this.build.cursor) this.build.cursor = this.defaultCursor();
+    }
+  }
+
+  // ---------------------------------------------------------- guided project
+
+  /** The deck repair is open once the plan is done (quest stage build). */
+  projectActive(): boolean {
+    return this.bridgeStage() === 'build' && !!this.tokenFor(BRIDGE_PLAN.id);
+  }
+
+  /** Close enough to the crossing to work on it (the build camera then centres on the gap). */
+  nearProject(): boolean {
+    const cells = BRIDGE_PROJECT.ordered.map((p) => p.cell);
+    const cx = cells.reduce((a, c) => a + c[0], 0) / cells.length + 0.5;
+    const cz = cells.reduce((a, c) => a + c[2], 0) / cells.length + 0.5;
+    return Math.hypot(this.avatar.pos[0] - cx, this.avatar.pos[2] - cz) <= 7;
+  }
+
+  suggestedBuildMode(): BuildMode {
+    return this.projectActive() && this.nearProject() ? 'project' : 'plot';
+  }
+
+  projectProgress(): ProjectProgress {
+    return projectProgress(BRIDGE_PROJECT, this.world);
+  }
+
+  /** The outline cell under the cursor, if any. */
+  projectCellAt(c: Vec3i | null): ProjectCell | null {
+    return c ? (BRIDGE_PROJECT.byKey.get(cellKey(c)) ?? null) : null;
+  }
+
+  /** Move the cursor to the next empty outline cell. */
+  jumpToNextProjectCell(): void {
+    const next = nextProjectCell(BRIDGE_PROJECT, this.world);
+    if (next) this.build.cursor = next.cell;
   }
 
   /** a cell on the plot surface nearest to the avatar */
@@ -162,7 +213,7 @@ export class Game {
   }
 
   private context() {
-    return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos) };
+    return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: this.projectActive() ? [BRIDGE_PROJECT] : [] };
   }
 
   /** Dry run for the preview; never mutates or persists. */
@@ -188,9 +239,19 @@ export class Game {
       this.world = result.state;
       this.events.worldChanged(this.world);
       const ev = result.events[0]!;
-      const label = MATERIALS.find((m) => m.id === ev.material)?.label ?? ev.material;
-      this.events.message(ev.type === 'block_placed' ? `Placed ${label.toLowerCase()}.` : `Removed ${label.toLowerCase()}.`, 'info');
-      if (this.build.tool === 'place') this.build.cursor = [c[0], c[1] + 1, c[2]]; // stack upward next
+      if (this.build.mode === 'project') {
+        const p = this.projectProgress();
+        if (ev.type === 'block_placed') {
+          this.events.message(p.complete ? `All ${p.total} planks are in! Go and tell the inventor.` : `Plank placed: ${p.placed} of ${p.total}.`, 'info');
+          this.jumpToNextProjectCell();
+        } else {
+          this.events.message(`Plank lifted out: ${p.placed} of ${p.total}.`, 'info');
+        }
+      } else {
+        const label = MATERIALS.find((m) => m.id === ev.material)?.label ?? ev.material;
+        this.events.message(ev.type === 'block_placed' ? `Placed ${label.toLowerCase()}.` : `Removed ${label.toLowerCase()}.`, 'info');
+        if (this.build.tool === 'place') this.build.cursor = [c[0], c[1] + 1, c[2]]; // stack upward next
+      }
       this.persist(); // important operations are saved immediately
     } else if (result.kind === 'rejected') {
       this.events.message(REJECT_TEXT[result.reason], 'warn');

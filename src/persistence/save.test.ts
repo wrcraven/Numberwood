@@ -3,11 +3,12 @@ import { BASIC_MATERIAL_IDS } from '../content/materials.ts';
 import { WOODLAND } from '../content/woodland.ts';
 import { STORY } from '../content/story.ts';
 import { CHALLENGE_CONTEXTS } from '../content/challenges.ts';
+import { BRIDGE_PROJECT, PROJECTS } from '../content/projects.ts';
 import { initialLearning } from '../domain/learning/challenge.ts';
 import { initialStory, interact } from '../domain/narrative/story.ts';
 import { editsForSave, MemoryBackend, parseSave, SaveStore, worldFromSave, type Save } from './save.ts';
 
-const ctx = { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS };
+const ctx = { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS };
 const base = (): Omit<Save, 'writeCount' | 'schemaVersion'> => ({
   contentVersion: WOODLAND.contentVersion,
   profileId: 'local-1a2b3c4d',
@@ -92,9 +93,17 @@ describe('save validation', () => {
     ['personal data shaped id', { profileId: 'Jane Smith' }, 'corrupt'],
     ['unknown story flag', { story: { quests: {}, flags: ['flying'], journal: [] } }, 'invalid_content'],
     ['missing story', { story: undefined }, 'invalid_content'],
+    ['ordinary block in a deck cell', { edits: [{ cell: [...BRIDGE_PROJECT.ordered[0]!.cell], material: 'timber', rotation: 0 }] }, 'invalid_content'],
+    ['deck plank off the outline', { edits: [{ cell: [17, 2, 15], material: 'timber_deck', rotation: 0 }] }, 'invalid_content'],
     ['grade label as readiness', { learning: { ...initialLearning(), readiness: 'grade_3' } }, 'invalid_content'],
   ])('rejects %s', (_label, over, reason) => {
     expect(parseSave(text(over), ctx)).toMatchObject({ ok: false, reason });
+  });
+
+  it('keeps deck planks placed in the outline', () => {
+    const edits = BRIDGE_PROJECT.ordered.slice(0, 3).map((p) => ({ cell: [...p.cell], material: 'timber_deck', rotation: 0 }));
+    const r = parseSave(text({ edits }), ctx);
+    expect(r.ok && r.save.edits).toHaveLength(3);
   });
 });
 

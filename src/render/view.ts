@@ -40,6 +40,8 @@ export interface Pick {
   readonly placeCell: Vec3i;
   readonly hitCell: Vec3i;
   readonly hitIsBlock: boolean;
+  /** set when the tap landed on a dashed outline spot (not solid, but selectable) */
+  readonly planCell?: Vec3i;
 }
 
 export const CAMERA_LIMITS = { minPitch: 0.15, maxPitch: 1.25, minDistance: 4, maxDistance: 16 } as const;
@@ -228,6 +230,8 @@ export class WorldView {
 
   syncWorld(world: WorldState): void {
     this.blocks.sync(world);
+    // the outline shows only the spots still waiting for a plank
+    for (const o of this.plan.children) o.visible = !world.edits.has(String(o.userData.cell));
   }
 
   /** Camera-relative basis for movement input. */
@@ -334,9 +338,14 @@ export class WorldView {
     const rect = this.renderer.domElement.getBoundingClientRect();
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
-    const hits = this.raycaster.intersectObjects([this.terrain, ...this.blocks.group.children], false);
+    const outline = this.plan.visible ? this.plan.children.filter((o) => o.visible && o instanceof THREE.Mesh) : [];
+    const hits = this.raycaster.intersectObjects([this.terrain, ...this.blocks.group.children, ...outline], false);
     const hit = hits[0];
     if (!hit || !hit.face) return null;
+    if (outline.includes(hit.object)) {
+      const c = String(hit.object.userData.cell).split(',').map(Number) as unknown as Vec3i;
+      return { placeCell: c, hitCell: c, hitIsBlock: false, planCell: c };
+    }
     const n = hit.face.normal.clone();
     // snap bevel normals to the dominant axis
     const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);

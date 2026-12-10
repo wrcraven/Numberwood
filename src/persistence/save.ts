@@ -6,6 +6,7 @@
  */
 import { cellKey, isCell, ROTATIONS, type Rotation, type Vec3i } from '../domain/world/grid.ts';
 import { zoneAt, type Region } from '../domain/world/region.ts';
+import type { ProjectRules } from '../domain/world/project.ts';
 import { MAX_EDITS, type BlockEdit, type WorldState } from '../domain/world/state.ts';
 import { initialStory, validateStoryState, type StoryDefs, type StoryState } from '../domain/narrative/story.ts';
 
@@ -44,6 +45,8 @@ const finite = (v: unknown): v is number => typeof v === 'number' && Number.isFi
 export interface ValidationContext {
   readonly region: Region;
   readonly placeableMaterials: ReadonlySet<string>;
+  /** guided-project blueprints whose exact cells may hold their required material */
+  readonly projects?: readonly ProjectRules[];
   readonly story: StoryDefs;
   readonly challenges: readonly ChallengeContext[];
 }
@@ -91,10 +94,15 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
   const edits: Save['edits'][number][] = [];
   for (const e of r.edits as unknown[]) {
     if (!isObj(e) || !isCell(e.cell) || typeof e.material !== 'string' || !ROTATIONS.includes(e.rotation as Rotation)) return bad('edit shape');
-    if (!ctx.placeableMaterials.has(e.material)) return { ok: false, reason: 'invalid_content', detail: `material ${e.material}` };
-    // A tampered or stale save must not put blocks into protected or project land.
-    if (zoneAt(ctx.region, e.cell).permission !== 'personal_plot') return { ok: false, reason: 'invalid_content', detail: `cell ${cellKey(e.cell)}` };
     const k = cellKey(e.cell);
+    // A tampered or stale save must not put blocks into protected land, or anything but the exact blueprint into project land.
+    const slot = ctx.projects?.find((p) => p.byKey.has(k))?.byKey.get(k);
+    if (slot) {
+      if (e.material !== slot.materialId || e.rotation !== slot.rotation) return { ok: false, reason: 'invalid_content', detail: `project cell ${k}` };
+    } else {
+      if (!ctx.placeableMaterials.has(e.material)) return { ok: false, reason: 'invalid_content', detail: `material ${e.material}` };
+      if (zoneAt(ctx.region, e.cell).permission !== 'personal_plot') return { ok: false, reason: 'invalid_content', detail: `cell ${k}` };
+    }
     if (seen.has(k)) return bad(`duplicate ${k}`);
     seen.add(k);
     edits.push({ cell: [e.cell[0], e.cell[1], e.cell[2]], material: e.material, rotation: e.rotation as Rotation });

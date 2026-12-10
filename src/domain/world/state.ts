@@ -4,6 +4,7 @@
  */
 import { boxOverlapsCell, cellKey, isCell, ROTATIONS, type Box, type Rotation, type Vec3i } from './grid.ts';
 import { isAuthoredSolid, zoneAt, type Region } from './region.ts';
+import type { ProjectRules } from './project.ts';
 
 export interface BlockEdit {
   readonly material: string;
@@ -39,6 +40,8 @@ export type RejectReason =
   | 'unknown_material'
   | 'bad_rotation'
   | 'nothing_to_remove'
+  | 'not_in_blueprint'
+  | 'wrong_material'
   | 'edit_limit';
 
 export type WorldEvent =
@@ -55,26 +58,32 @@ export interface EditContext {
   readonly placeableMaterials: ReadonlySet<string>;
   /** current avatar collision box, so a block is never placed inside the player */
   readonly avatarBox: Box;
+  /** guided projects whose tools are active right now (e.g. the bridge after its plan is done) */
+  readonly activeProjects?: readonly ProjectRules[];
 }
 
 export function isSolid(region: Region, state: WorldState, c: Vec3i): boolean {
   return isAuthoredSolid(region, c) || state.edits.has(cellKey(c));
 }
 
+type Permit = { ok: true; project: ProjectRules | null } | { ok: false; reason: RejectReason };
+
 /** Permission check shared by place and remove. */
-function editPermission(region: Region, cell: Vec3i): RejectReason | null {
-  const z = zoneAt(region, cell);
+function editPermission(ctx: EditContext, cell: Vec3i): Permit {
+  const z = zoneAt(ctx.region, cell);
   switch (z.permission) {
     case 'personal_plot':
-      return null;
+      return { ok: true, project: null };
     case 'out_of_bounds':
-      return 'out_of_bounds';
+      return { ok: false, reason: 'out_of_bounds' };
     case 'protected':
-      return 'protected';
-    case 'community_project':
-      return 'project_not_active'; // project tools arrive with the bridge quest (M1)
+      return { ok: false, reason: 'protected' };
+    case 'community_project': {
+      const project = ctx.activeProjects?.find((p) => p.zoneId === z.zone?.id);
+      return project ? { ok: true, project } : { ok: false, reason: 'project_not_active' };
+    }
     case 'wilderness':
-      return 'not_buildable';
+      return { ok: false, reason: 'not_buildable' };
   }
 }
 
@@ -83,14 +92,20 @@ export function applyEdit(state: WorldState, cmd: EditCommand, ctx: EditContext)
   const reject = (reason: RejectReason): CommandResult => ({ kind: 'rejected', reason, state });
   if (cmd.expectedRevision !== state.revision) return reject('stale_revision');
   if (!isCell(cmd.cell)) return reject('invalid_cell');
-  const perm = editPermission(ctx.region, cmd.cell);
-  if (perm) return reject(perm);
+  const perm = editPermission(ctx, cmd.cell);
+  if (!perm.ok) return reject(perm.reason);
   const key = cellKey(cmd.cell);
+  // exact-template mode: inside a project zone only the blueprint's cells and materials are allowed
+  const slot = perm.project ? perm.project.byKey.get(key) : undefined;
+  if (perm.project && !slot) return reject('not_in_blueprint');
 
   const edits = new Map(state.edits);
   let event: WorldEvent;
   if (cmd.type === 'place') {
-    if (!ctx.placeableMaterials.has(cmd.material)) return reject('unknown_material');
+    if (slot) {
+      if (cmd.material !== slot.materialId) return reject('wrong_material');
+      if (cmd.rotation !== slot.rotation) return reject('bad_rotation');
+    } else if (!ctx.placeableMaterials.has(cmd.material)) return reject('unknown_material');
     if (!ROTATIONS.includes(cmd.rotation)) return reject('bad_rotation');
     if (isSolid(ctx.region, state, cmd.cell)) return reject('occupied');
     if (boxOverlapsCell(ctx.avatarBox, cmd.cell)) return reject('overlaps_avatar');
@@ -99,7 +114,7 @@ export function applyEdit(state: WorldState, cmd: EditCommand, ctx: EditContext)
     event = { type: 'block_placed', cell: cmd.cell, material: cmd.material };
   } else {
     const existing = edits.get(key);
-    if (!existing) return reject('nothing_to_remove'); // authored terrain is never removed in M0
+    if (!existing) return reject('nothing_to_remove'); // authored terrain is never removed
     edits.delete(key);
     event = { type: 'block_removed', cell: cmd.cell, material: existing.material };
   }
@@ -120,5 +135,7 @@ export const REJECT_TEXT: Readonly<Record<RejectReason, string>> = {
   unknown_material: 'That material cannot be used here.',
   bad_rotation: 'That rotation is not allowed.',
   nothing_to_remove: 'There is no block of yours there to remove.',
+  not_in_blueprint: 'Deck planks go on the dashed outline over the gap.',
+  wrong_material: 'This repair needs deck planks.',
   edit_limit: 'Your plot is full. Remove some blocks first.',
 };

@@ -102,7 +102,10 @@
       "id": "t_inventor_build",
       "target": "npc_inventor",
       "when": { "quest": "q_bridge_01", "stage_in": ["build"] },
-      "lines": [{ "speaker": "npc_inventor", "text": "Plan done, planks stacked. Now the fun part: putting them in, one at a time, no launching." }],
+      "lines": [
+        { "speaker": "npc_inventor", "text": "Plan done, planks stacked. Now the fun part: putting them in, one at a time, no launching." },
+        { "speaker": "npc_inventor", "text": "Stand by the crossing and press Build deck. Each dashed spot needs one plank." }
+      ],
       "effects": {}
     },
     {

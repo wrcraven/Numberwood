@@ -653,6 +653,7 @@ export function buildPlanPreview(cells: readonly (readonly [number, number, numb
     l.position.copy(f.position);
     l.computeLineDistances();
     g.add(l);
+    f.userData.cell = l.userData.cell = `${x},${y},${z}`;
   }
   g.visible = false;
   return g;
