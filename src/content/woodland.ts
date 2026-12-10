@@ -19,6 +19,8 @@ export const BRIDGE_ZONE: Zone = { id: 'project_bridge_01', kind: 'community_pro
 
 export const WORKSHOP = { min: [20, 5] as const, max: [24, 9] as const, trunk: { x: 22, z: 7, radius: 1 } };
 export const WHEEL = { x: 29, z: 18.5, y: 2.2, radius: 1.9 };
+/** where the inventor stacks the 12 deck planks once the plan is done (one column on the south bank, beside the crossing) */
+export const PLANK_STACK = { x: 20, z: 11 } as const;
 
 /** tree trunk columns (one solid cell, three high) */
 export const TREES: readonly (readonly [number, number])[] = [

@@ -6,7 +6,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
 import { MATERIALS, type MaterialDef } from '../content/materials.ts';
-import { PLOT } from '../content/woodland.ts';
+import { BANK, BRIDGE_POSTS, PLANK_STACK, PLOT } from '../content/woodland.ts';
 import { blueprintCells } from '../domain/world/blueprint.ts';
 import type { StoryDefs } from '../domain/narrative/story.ts';
 import { cellNoise } from '../domain/math/rng.ts';
@@ -38,6 +38,16 @@ export interface FrameInput {
   readonly showPlan: boolean;
   /** where the guide arrow points (x, z of the current goal), or null to hide it */
   readonly guide?: readonly [number, number] | null;
+  /** the route column the arrow aims at (it bends around obstacles); falls back to the goal */
+  readonly guideAim?: readonly [number, number] | null;
+  /** the route to the goal, as columns (drawn as a short trail of glowing dots) */
+  readonly guidePath?: readonly (readonly [number, number])[] | null;
+  /** deck planks in the explorer's arms */
+  readonly carried?: number;
+  /** deck planks left on the stack by the crossing */
+  readonly stack?: number;
+  /** the far end of the half-built deck is roped off */
+  readonly rope?: boolean;
   /** close-up of the explorer's face (the explorer creator) */
   readonly portrait?: boolean;
 }
@@ -59,6 +69,11 @@ class BlockLayer {
   readonly group = new THREE.Group();
   /** instance index → cell, per material, for picking */
   readonly cells = new Map<string, Vec3i[]>();
+  /** newly placed blocks drop in with a little bounce: cell key → start time */
+  private readonly pops = new Map<string, number>();
+  private known: Set<string> | null = null;
+  private clock = 0;
+  private readonly where = new Map<string, { mesh: THREE.InstancedMesh; index: number; color: number }>();
 
   constructor(defs: readonly MaterialDef[]) {
     for (const d of defs) this.materials.set(d.id, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: d.id === 'stone' ? 0.95 : 0.8 }));
@@ -66,6 +81,10 @@ class BlockLayer {
   }
 
   sync(world: WorldState): void {
+    const keys = new Set(world.edits.keys());
+    if (this.known) for (const k of keys) if (!this.known.has(k)) this.pops.set(k, this.clock);
+    this.known = keys;
+    this.where.clear();
     const byMat = new Map<string, Vec3i[]>();
     for (const [k, e] of world.edits) byMat.set(e.material, [...(byMat.get(e.material) ?? []), parseCellKey(k)]);
     const m = new THREE.Matrix4();
@@ -89,6 +108,7 @@ class BlockLayer {
       cells.forEach((cell, i) => {
         m.makeTranslation(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5);
         mesh!.setMatrixAt(i, m);
+        this.where.set(`${cell[0]},${cell[1]},${cell[2]}`, { mesh: mesh!, index: i, color: def.color });
         const n = cellNoise(cell[0], cell[1], cell[2], 5);
         mesh!.setColorAt(i, c.setHex(def.color).lerp(new THREE.Color(def.accent), n * 0.35));
       });
@@ -97,6 +117,33 @@ class BlockLayer {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
       this.cells.set(def.id, cells);
+    }
+  }
+
+  /** Animate fresh blocks: they drop in from above and settle with a small squash. */
+  animate(dt: number, reducedMotion: boolean): void {
+    this.clock += dt;
+    if (this.pops.size === 0) return;
+    const m = new THREE.Matrix4();
+    const q = new THREE.Quaternion();
+    for (const [k, t0] of this.pops) {
+      const w = this.where.get(k);
+      const t = (this.clock - t0) / 0.32;
+      if (!w || t >= 1 || reducedMotion) {
+        if (w) {
+          const [x, y, z] = k.split(',').map(Number) as [number, number, number];
+          w.mesh.setMatrixAt(w.index, m.makeTranslation(x + 0.5, y + 0.5, z + 0.5));
+          w.mesh.instanceMatrix.needsUpdate = true;
+        }
+        this.pops.delete(k);
+        continue;
+      }
+      const [x, y, z] = k.split(',').map(Number) as [number, number, number];
+      const fall = (1 - t) * (1 - t) * 0.9;
+      const squash = t > 0.7 ? 1 - Math.sin(((t - 0.7) / 0.3) * Math.PI) * 0.12 : 1;
+      m.compose(new THREE.Vector3(x + 0.5, y + 0.5 + fall, z + 0.5), q, new THREE.Vector3(1 + (1 - squash) * 0.5, squash, 1 + (1 - squash) * 0.5));
+      w.mesh.setMatrixAt(w.index, m);
+      w.mesh.instanceMatrix.needsUpdate = true;
     }
   }
 
@@ -121,6 +168,11 @@ export class WorldView {
   private readonly blocks = new BlockLayer(MATERIALS);
   private readonly ghost: THREE.Group;
   private readonly guideArrow: THREE.Group;
+  private readonly guideTrail: THREE.InstancedMesh;
+  private readonly plankStack: THREE.Group;
+  private readonly carriedPlanks: THREE.Group;
+  private readonly deckRope: THREE.Group;
+  private carryBounce = 0;
   private readonly ghostFill: THREE.Mesh;
   private readonly ghostEdges: THREE.LineSegments;
   private readonly plotGrid: THREE.LineSegments;
@@ -170,6 +222,14 @@ export class WorldView {
     for (const n of this.npcs) this.scene.add(n.root);
     this.guideArrow = buildGuideArrow();
     this.scene.add(this.guideArrow);
+    this.guideTrail = buildGuideTrail();
+    this.scene.add(this.guideTrail);
+    this.plankStack = buildPlankStack();
+    this.scene.add(this.plankStack);
+    this.carriedPlanks = buildCarriedPlanks();
+    this.avatar.root.add(this.carriedPlanks);
+    this.deckRope = buildDeckRope();
+    this.scene.add(this.deckRope);
 
     // build ghost: translucent fill + outline; distinct from solid blocks, no collision
     this.ghost = new THREE.Group();
@@ -238,8 +298,13 @@ export class WorldView {
   }
 
   /** Test aid: is the guide arrow showing, and which way does it point (radians, 0 = +z)? */
-  guideState(): { visible: boolean; angle: number } {
-    return { visible: this.guideArrow.visible, angle: this.guideArrow.rotation.y };
+  guideState(): { visible: boolean; angle: number; trail: number; rope: boolean } {
+    return { visible: this.guideArrow.visible, angle: this.guideArrow.rotation.y, trail: this.guideTrail.visible ? this.guideTrail.count : 0, rope: this.deckRope.visible };
+  }
+
+  /** A plank was picked up or laid (the laid one drops in via the block layer). */
+  carryEvent(kind: 'picked_up' | 'laid' | 'full', _cell?: Vec3i): void {
+    if (kind === 'picked_up' || kind === 'full') this.carryBounce = 1;
   }
 
   /** Rebuild the explorer's parts (creator preview and after changes). */
@@ -316,11 +381,25 @@ export class WorldView {
     const gd = g ? Math.hypot(g[0] - x, g[1] - z) : 0;
     this.guideArrow.visible = !!g && gd > 2.2 && !f.build.active && !f.portrait;
     if (g && this.guideArrow.visible) {
-      const ang = Math.atan2(g[0] - x, g[1] - z);
+      // aim along the walkable route (it bends around things), not through walls
+      const aim = f.guideAim ? [f.guideAim[0] + 0.5, f.guideAim[1] + 0.5] as const : g;
+      const ang = Math.atan2(aim[0] - x, aim[1] - z);
       const pulse = f.reducedMotion ? 0 : Math.sin(t * 4) * 0.08;
       this.guideArrow.position.set(x + Math.sin(ang) * (0.95 + pulse), f.groundBelow + 0.04, z + Math.cos(ang) * (0.95 + pulse));
       this.guideArrow.rotation.y = ang;
     }
+    this.updateTrail(f, x, z, t);
+    this.blocks.animate(dt, f.reducedMotion);
+    // the plank stack by the crossing shows what is left; the explorer carries the rest
+    const stackN = f.stack ?? 0;
+    this.plankStack.visible = stackN > 0;
+    this.plankStack.children.forEach((c) => { if (c.name === 'stack-plank') c.visible = (c.userData.i as number) < stackN; });
+    this.deckRope.visible = !!f.rope;
+    const carried = f.carried ?? 0;
+    this.carriedPlanks.visible = carried > 0 && !f.portrait;
+    this.carriedPlanks.children.forEach((c, i) => { c.visible = i < carried; });
+    this.carryBounce = Math.max(0, this.carryBounce - dt * 4);
+    this.carriedPlanks.position.y = 0.86 + (f.reducedMotion ? 0 : Math.sin(this.carryBounce * Math.PI) * 0.12 + (f.moving ? Math.abs(Math.sin(this.stepPhase)) * 0.03 : 0));
     this.water.update(t, !f.reducedMotion);
     // the wheel turns slowly the wrong way: a mystery for the next chapter
     this.scenery.wheel.rotor.rotation.z = f.reducedMotion ? 0.3 : t * 0.35;
@@ -366,6 +445,36 @@ export class WorldView {
       this.ghostEdges.computeLineDistances();
     }
     this.renderer.render(this.scene, this.camera);
+  }
+
+  /** A short trail of glowing dots along the route ahead (skipping the explorer's own column). */
+  private updateTrail(f: FrameInput, x: number, z: number, t: number): void {
+    const path = f.guidePath ?? null;
+    const show = this.guideArrow.visible && !!path && path.length > 2;
+    const m = new THREE.Matrix4();
+    let n = 0;
+    if (show) {
+      const ahead = path!.slice(1, 1 + TRAIL_DOTS);
+      ahead.forEach((col, i) => {
+        const cx = col[0] + 0.5, cz = col[1] + 0.5;
+        if (Math.hypot(cx - x, cz - z) < 0.8) return;
+        const y = this.groundY(col[0], col[1]) + 0.06;
+        const pulse = f.reducedMotion ? 1 : 0.8 + 0.25 * Math.sin(t * 5 - i * 0.7);
+        const s = (1 - i / (TRAIL_DOTS + 2)) * pulse;
+        m.compose(new THREE.Vector3(cx, y, cz), new THREE.Quaternion(), new THREE.Vector3(s, 1, s));
+        this.guideTrail.setMatrixAt(n++, m);
+      });
+    }
+    this.guideTrail.count = n;
+    this.guideTrail.instanceMatrix.needsUpdate = true;
+    this.guideTrail.visible = n > 0;
+  }
+
+  private groundY(x: number, z: number): number {
+    // the trail only runs where the explorer can walk: ground level, or a laid deck plank over the water
+    const r = this.region;
+    if (r.waterColumns.has(`${x},${z}`)) return BANK;
+    return Math.max(0, r.heights[x + z * r.size[0]] ?? BANK);
   }
 
   /** Screen point (CSS px relative to canvas) → build target. */
@@ -427,6 +536,104 @@ export class WorldView {
     });
     this.renderer.dispose();
   }
+}
+
+const TRAIL_DOTS = 9;
+
+/** Glowing stepping-stone dots for the guide trail (instanced; only a few are visible). */
+function buildGuideTrail(): THREE.InstancedMesh {
+  const geo = new THREE.CircleGeometry(0.13, 14);
+  geo.rotateX(-Math.PI / 2);
+  const mat = new THREE.MeshBasicMaterial({ color: 0xffe27a, transparent: true, opacity: 0.85, depthWrite: false });
+  const mesh = new THREE.InstancedMesh(geo, mat, TRAIL_DOTS);
+  mesh.name = 'guide-trail';
+  mesh.count = 0;
+  mesh.frustumCulled = false;
+  mesh.renderOrder = 2;
+  return mesh;
+}
+
+/** The inventor's stack of 12 deck planks on a little pallet beside the crossing. */
+function buildPlankStack(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'plank-stack';
+  const wood = new THREE.MeshStandardMaterial({ color: 0x9c6b3c, roughness: 0.85 });
+  const dark = new THREE.MeshStandardMaterial({ color: 0x6e4826, roughness: 0.9 });
+  const pallet = new THREE.Mesh(new THREE.BoxGeometry(1.0, 0.1, 0.9), dark);
+  pallet.position.y = 0.05;
+  pallet.castShadow = pallet.receiveShadow = true;
+  g.add(pallet);
+  const plankGeo = new RoundedBoxGeometry(0.94, 0.07, 0.44, 1, 0.02);
+  for (let i = 0; i < 12; i++) {
+    const p = new THREE.Mesh(plankGeo, i % 3 === 1 ? dark : wood);
+    const layer = Math.floor(i / 2);
+    p.position.set(0, 0.14 + layer * 0.075, (i % 2 === 0 ? -0.22 : 0.22));
+    p.rotation.y = layer % 2 ? 0.04 : -0.03;
+    p.castShadow = true;
+    p.name = 'stack-plank';
+    p.userData.i = i;
+    g.add(p);
+  }
+  // a rope tie and a tag, so it reads as "the planks the inventor stacked for you"
+  const rope = new THREE.Mesh(new THREE.TorusGeometry(0.36, 0.02, 4, 16), new THREE.MeshStandardMaterial({ color: 0xcbb68b }));
+  rope.rotation.y = Math.PI / 2;
+  rope.position.y = 0.32;
+  g.add(rope);
+  g.position.set(PLANK_STACK.x + 0.5, BANK, PLANK_STACK.z + 0.5);
+  g.visible = false;
+  return g;
+}
+
+/** Up to six planks (one deck row) carried across the explorer's back. Children are shown one per carried plank. */
+function buildCarriedPlanks(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'carried-planks';
+  const geo = new RoundedBoxGeometry(0.86, 0.06, 0.26, 1, 0.02);
+  const mats = [0x9c6b3c, 0xa8774a, 0x8c5f35, 0xb07f4f].map((c) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.85 }));
+  for (let i = 0; i < 6; i++) {
+    const p = new THREE.Mesh(geo, mats[i % mats.length]!);
+    p.position.set((i % 2 ? 0.03 : -0.03), i * 0.062, -0.26);
+    p.rotation.y = (i % 2 ? 0.05 : -0.05);
+    p.castShadow = true;
+    g.add(p);
+  }
+  g.position.y = 0.86;
+  g.visible = false;
+  return g;
+}
+
+/**
+ * A sagging rope with little pennants between the two far-bank posts: the
+ * half-built crossing is closed until the deck is finished.
+ */
+function buildDeckRope(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'deck-rope';
+  const far = Math.max(...BRIDGE_POSTS.map((p) => p[2]));
+  const posts = BRIDGE_POSTS.filter((p) => p[2] === far).sort((a, b) => a[0] - b[0]);
+  const a = posts[0]!, b = posts[posts.length - 1]!;
+  const top = a[1] + 0.88;
+  const start = new THREE.Vector3(a[0] + 0.5, top, a[2] + 0.5);
+  const end = new THREE.Vector3(b[0] + 0.5, top, b[2] + 0.5);
+  const mid = start.clone().lerp(end, 0.5);
+  mid.y -= 0.32;
+  const curve = new THREE.QuadraticBezierCurve3(start, mid, end);
+  const rope = new THREE.Mesh(new THREE.TubeGeometry(curve, 20, 0.035, 6, false), new THREE.MeshStandardMaterial({ color: 0xd8c08e, roughness: 0.95 }));
+  rope.castShadow = true;
+  g.add(rope);
+  const flagGeo = new THREE.BufferGeometry();
+  flagGeo.setAttribute('position', new THREE.Float32BufferAttribute([-0.11, 0, 0, 0.11, 0, 0, 0, -0.24, 0], 3));
+  flagGeo.computeVertexNormals();
+  const colors = [0xe0603a, 0xf2c14e, 0xe0603a, 0xf2c14e, 0xe0603a];
+  colors.forEach((c, i) => {
+    const t = (i + 1) / (colors.length + 1);
+    const flag = new THREE.Mesh(flagGeo, new THREE.MeshStandardMaterial({ color: c, side: THREE.DoubleSide, roughness: 0.8 }));
+    flag.position.copy(curve.getPoint(t));
+    flag.position.y -= 0.02;
+    g.add(flag);
+  });
+  g.visible = false;
+  return g;
 }
 
 /** A flat golden chevron that lies on the ground; it points along +z before rotation. */

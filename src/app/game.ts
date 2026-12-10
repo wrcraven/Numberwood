@@ -3,12 +3,14 @@
  * state, then persists and notifies views. No Three.js or DOM here.
  */
 import { BASIC_MATERIAL_IDS, MATERIALS } from '../content/materials.ts';
-import { PLOT } from '../content/woodland.ts';
+import { BANK, PLANK_STACK, PLOT } from '../content/woodland.ts';
 import { BRIDGE_QUEST, STORY } from '../content/story.ts';
 import { applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, type Line, type StoryState } from '../domain/narrative/story.ts';
 import { BRIDGE_PLAN, CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { BRIDGE_PROJECT } from '../content/projects.ts';
-import { nextProjectCell, projectProgress, type ProjectCell, type ProjectProgress } from '../domain/world/project.ts';
+import { projectProgress, type ProjectProgress } from '../domain/world/project.ts';
+import { bumpsStack, CARRY_CAPACITY, layTarget, nextSpot, pickUpCount, railCells, STACK_REACH, stackCount } from '../domain/world/carry.ts';
+import { aimPoint, findPath, type Column, type GuideGrid } from '../domain/world/guide.ts';
 import {
   canReveal, initialLearning, requestChallenge, resolveChallenge, revealSolution, markExplained, setGrade, setReadiness, showHint, submitAnswer, switchQuestion, variantFor,
   type ChallengeContext, type Feedback, type Grade, type LearningState, type Pending, type Readiness, type Token,
@@ -24,12 +26,9 @@ import { editsForSave, worldFromSave, type SaveStore, type Save, type Settings }
 
 export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'conflict' | 'error';
 export type BuildTool = 'place' | 'remove';
-/** plot: free building on the personal plot; project: the village deck repair (exact outline) */
-export type BuildMode = 'plot' | 'project';
 
 export interface BuildState {
   active: boolean;
-  mode: BuildMode;
   tool: BuildTool;
   material: string;
   cursor: Vec3i | null;
@@ -40,6 +39,24 @@ export interface GameEvents {
   saveStatus(status: SaveStatus, detail?: string): void;
   message(text: string, tone: 'info' | 'warn'): void;
   moveEvents(events: readonly MoveEvent[]): void;
+  /** planks picked up from the stack or laid over the gap (sounds and animation) */
+  carry?(kind: 'picked_up' | 'laid' | 'full', cell?: Vec3i): void;
+}
+
+/** Where the guide arrow leads: a person, a place, the plank stack or the next deck spot. */
+export interface Goal {
+  readonly id: string;
+  readonly x: number;
+  readonly z: number;
+  /** close enough to count as arrived (cells) */
+  readonly reach: number;
+}
+
+export interface GuideRoute {
+  /** columns from the explorer to the goal */
+  readonly path: readonly Column[];
+  /** the farthest route point the explorer can walk to in a straight line (the arrow aims here) */
+  readonly aim: readonly [number, number] | null;
 }
 
 export interface ChallengeView {
@@ -56,6 +73,14 @@ export interface ChallengeView {
 
 const CHECKPOINT_INTERVAL_MS = 5000;
 
+/** Every cell the deck rail could ever occupy (the empty-world rail), for a quick bounds check. */
+const RAIL_BOUNDS = (() => {
+  const cells = [...railCells(BRIDGE_PROJECT, emptyWorld())].map((k) => k.split(',').map(Number) as [number, number, number]);
+  const min = [0, 1, 2].map((i) => Math.min(...cells.map((c) => c[i]!)));
+  const max = [0, 1, 2].map((i) => Math.max(...cells.map((c) => c[i]!)));
+  return { min, max } as { min: [number, number, number]; max: [number, number, number] };
+})();
+
 export class Game {
   readonly region: Region;
   world: WorldState;
@@ -63,7 +88,20 @@ export class Game {
   prevAvatar: AvatarState;
   settings: Settings;
   readonly profileId: string;
-  readonly build: BuildState = { active: false, mode: 'plot', tool: 'place', material: 'timber', cursor: null };
+  readonly build: BuildState = { active: false, tool: 'place', material: 'timber', cursor: null };
+  /** deck planks in the explorer's arms (not saved: on reload they are back on the stack) */
+  carried = 0;
+  private carryCooldown = 0;
+  /** the stack blocks the way (and can be bumped) while it holds planks */
+  private stackSolid = false;
+  /** while the deck is being built, the open gap is railed off: the explorer stops at the edge instead of falling in */
+  private railSolid = false;
+  private railCache: { revision: number; cells: ReadonlySet<string> } | null = null;
+  private emptyHandedAt = -Infinity;
+  /** a bump on the stack counts again only after the explorer has stepped away from it (no nagging while pushing on) */
+  private stackArmed = true;
+  private guideCache: { key: string; route: GuideRoute } | null = null;
+  private heightCache: { key: string; ys: Int16Array } | null = null;
   story: StoryState;
   learning: LearningState;
   appearance: Appearance;
@@ -96,7 +134,8 @@ export class Game {
     this.prevAvatar = this.avatar;
     this.lastSavedPos = this.avatar.pos;
     this.moveWorld = {
-      isSolid: (c) => isSolid(this.region, this.world, c) || this.npcCells.has(cellKey(c)),
+      isSolid: (c) =>
+        isSolid(this.region, this.world, c) || this.npcCells.has(cellKey(c)) || (this.stackSolid && this.isStackCell(c)) || (this.railSolid && this.isRailCell(c)),
       isWaterColumn: (x, z) => this.region.waterColumns.has(columnKey(x, z)),
       waterSurfaceY: this.region.waterSurfaceY,
     };
@@ -114,6 +153,8 @@ export class Game {
 
   tick(input: MoveInput, dt: number): void {
     this.prevAvatar = this.avatar;
+    this.refreshObstacles();
+    this.handleCarry(input, dt);
     const r = stepAvatar(this.moveWorld, this.avatar, input, dt);
     this.avatar = r.state;
     if (r.events.length) this.events.moveEvents(r.events);
@@ -136,19 +177,11 @@ export class Game {
 
   // ----------------------------------------------------------------- building
 
-  setBuildActive(active: boolean, mode: BuildMode = this.suggestedBuildMode()): void {
+  setBuildActive(active: boolean): void {
     this.build.active = active;
     if (!active) return;
-    if (mode !== this.build.mode) this.build.cursor = null;
-    this.build.mode = mode;
-    if (mode === 'project') {
-      this.build.material = BRIDGE_PROJECT.ordered[0]!.materialId;
-      this.build.tool = 'place';
-      this.build.cursor = (nextProjectCell(BRIDGE_PROJECT, this.world) ?? BRIDGE_PROJECT.ordered[0]!).cell;
-    } else {
-      if (!BASIC_MATERIAL_IDS.has(this.build.material)) this.build.material = 'timber';
-      if (!this.build.cursor) this.build.cursor = this.defaultCursor();
-    }
+    if (!BASIC_MATERIAL_IDS.has(this.build.material)) this.build.material = 'timber';
+    if (!this.build.cursor) this.build.cursor = this.defaultCursor();
   }
 
   // ---------------------------------------------------------- guided project
@@ -158,31 +191,109 @@ export class Game {
     return this.bridgeStage() === 'build' && !!this.tokenFor(BRIDGE_PLAN.id);
   }
 
-  /** Close enough to the crossing to work on it (the build camera then centres on the gap). */
-  nearProject(): boolean {
-    const cells = BRIDGE_PROJECT.ordered.map((p) => p.cell);
-    const cx = cells.reduce((a, c) => a + c[0], 0) / cells.length + 0.5;
-    const cz = cells.reduce((a, c) => a + c[2], 0) / cells.length + 0.5;
-    return Math.hypot(this.avatar.pos[0] - cx, this.avatar.pos[2] - cz) <= 7;
-  }
-
-  suggestedBuildMode(): BuildMode {
-    return this.projectActive() && this.nearProject() ? 'project' : 'plot';
-  }
-
   projectProgress(): ProjectProgress {
     return projectProgress(BRIDGE_PROJECT, this.world);
   }
 
-  /** The outline cell under the cursor, if any. */
-  projectCellAt(c: Vec3i | null): ProjectCell | null {
-    return c ? (BRIDGE_PROJECT.byKey.get(cellKey(c)) ?? null) : null;
+  // ------------------------------------------------------- carrying the planks
+
+  /** Planks still on the stack by the crossing. */
+  stackCount(): number {
+    return this.projectActive() ? stackCount(BRIDGE_PROJECT, this.world, this.carried) : 0;
   }
 
-  /** Move the cursor to the next empty outline cell. */
-  jumpToNextProjectCell(): void {
-    const next = nextProjectCell(BRIDGE_PROJECT, this.world);
-    if (next) this.build.cursor = next.cell;
+  /** The stack is there once the plan is done, until every plank has been taken. */
+  stackShown(): boolean {
+    return this.stackCount() > 0;
+  }
+
+  private isStackCell(c: Vec3i): boolean {
+    return c[0] === PLANK_STACK.x && c[2] === PLANK_STACK.z && (c[1] === BANK || c[1] === BANK + 1);
+  }
+
+  private isRailCell(c: Vec3i): boolean {
+    // cheap reject first: the rail can only ever be just above the outline or at its far end
+    const b = RAIL_BOUNDS;
+    if (c[0] < b.min[0] || c[0] > b.max[0] || c[1] < b.min[1] || c[1] > b.max[1] || c[2] < b.min[2] || c[2] > b.max[2]) return false;
+    if (this.railCache?.revision !== this.world.revision) this.railCache = { revision: this.world.revision, cells: railCells(BRIDGE_PROJECT, this.world) };
+    return this.railCache.cells.has(cellKey(c));
+  }
+
+  /** Is the gap railed off right now (deck repair under way)? The view hangs the rope while it is. */
+  railActive(): boolean {
+    return this.railSolid;
+  }
+
+  /** The stack and the rail come and go with the deck repair; both are settled before each move. */
+  private refreshObstacles(): void {
+    this.stackSolid = this.stackShown();
+    this.railSolid = this.projectActive() && !this.projectProgress().complete;
+  }
+
+  /**
+   * Bump the stack: pick planks up. Push out over the gap while carrying: lay
+   * one in the next open spot. Runs before the move, so a plank is under the
+   * explorer's next step before they would fall in.
+   */
+  private handleCarry(input: MoveInput, dt: number): void {
+    if (!this.projectActive()) {
+      this.carried = 0;
+      return;
+    }
+    this.carryCooldown = Math.max(0, this.carryCooldown - dt);
+    if (this.carryCooldown > 0 || !this.avatar.onGround) return;
+    const dir = { x: input.x, z: input.z };
+    const feet = this.avatar.pos;
+    if (this.carried > 0) {
+      const spot = layTarget(BRIDGE_PROJECT, this.world, feet, dir);
+      if (spot) {
+        const cmd = { type: 'place' as const, commandId: `${this.profileId}:${this.clock.now()}:${++this.commandCounter}`, expectedRevision: this.world.revision, cell: spot.cell, material: spot.materialId, rotation: spot.rotation };
+        const r = applyEdit(this.world, cmd, this.context());
+        if (r.kind === 'applied') {
+          this.world = r.state;
+          this.carried -= 1;
+          this.carryCooldown = 0.3;
+          this.events.worldChanged(this.world);
+          this.events.carry?.('laid', spot.cell);
+          const p = this.projectProgress();
+          this.events.message(
+            p.complete ? `All ${p.total} planks are in! Go and tell the inventor.`
+              : this.carried === 0 ? `Plank ${p.placed} of ${p.total} laid. Out of planks: fetch more from the stack.`
+                : `Plank ${p.placed} of ${p.total} laid.`,
+            'info',
+          );
+          this.persist();
+          this.refreshObstacles();
+          return;
+        }
+      }
+    }
+    const stack = { x: PLANK_STACK.x + 0.5, z: PLANK_STACK.z + 0.5 };
+    if (Math.hypot(feet[0] - stack.x, feet[2] - stack.z) > STACK_REACH + 0.25) this.stackArmed = true;
+    if (this.stackSolid && bumpsStack(feet, dir, stack)) {
+      const n = pickUpCount(this.carried, this.stackCount());
+      if (n > 0) {
+        this.carried += n;
+        this.carryCooldown = 0.5;
+        this.stackArmed = false;
+        this.events.carry?.('picked_up');
+        this.events.message(`You picked up ${n} plank${n === 1 ? '' : 's'}. Walk out into the gap to lay ${n === 1 ? 'it' : 'them'}.`, 'info');
+        this.refreshObstacles();
+      } else if (this.carried >= CARRY_CAPACITY && this.stackArmed) {
+        this.stackArmed = false;
+        this.events.carry?.('full');
+        this.events.message(`Your arms are full: ${CARRY_CAPACITY} planks is all you can carry. Lay these first.`, 'info');
+      }
+      return;
+    }
+    // empty-handed at the edge of the gap: say where the planks are (not too often)
+    if (this.carried === 0 && this.railSolid && layTarget(BRIDGE_PROJECT, this.world, feet, dir)) {
+      const now = this.clock.now();
+      if (now - this.emptyHandedAt > 4000) {
+        this.emptyHandedAt = now;
+        this.events.message('You need a plank to go further. The stack is right by the crossing.', 'info');
+      }
+    }
   }
 
   /** a cell on the plot surface nearest to the avatar */
@@ -219,11 +330,16 @@ export class Game {
     return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: this.projectActive() ? [BRIDGE_PROJECT] : [] };
   }
 
+  /** Build mode edits only the plot: the deck is laid by carrying planks, never with the build tools. */
+  private buildContext() {
+    return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: [] };
+  }
+
   /** Dry run for the preview; never mutates or persists. */
   previewCursor(): { valid: boolean; reason: RejectReason | null } {
     const c = this.build.cursor;
     if (!c) return { valid: false, reason: null };
-    const r = applyEdit(this.world, this.makeCommandDry(c), this.context());
+    const r = applyEdit(this.world, this.makeCommandDry(c), this.buildContext());
     return r.kind === 'applied' ? { valid: true, reason: null } : { valid: false, reason: r.kind === 'rejected' ? r.reason : null };
   }
 
@@ -237,24 +353,14 @@ export class Game {
   confirmBuild(): CommandResult | null {
     const c = this.build.cursor;
     if (!c || !this.build.active) return null;
-    const result = applyEdit(this.world, this.makeCommand(c, this.build.tool), this.context());
+    const result = applyEdit(this.world, this.makeCommand(c, this.build.tool), this.buildContext());
     if (result.kind === 'applied') {
       this.world = result.state;
       this.events.worldChanged(this.world);
       const ev = result.events[0]!;
-      if (this.build.mode === 'project') {
-        const p = this.projectProgress();
-        if (ev.type === 'block_placed') {
-          this.events.message(p.complete ? `All ${p.total} planks are in! Go and tell the inventor.` : `Plank placed: ${p.placed} of ${p.total}.`, 'info');
-          this.jumpToNextProjectCell();
-        } else {
-          this.events.message(`Plank lifted out: ${p.placed} of ${p.total}.`, 'info');
-        }
-      } else {
-        const label = MATERIALS.find((m) => m.id === ev.material)?.label ?? ev.material;
-        this.events.message(ev.type === 'block_placed' ? `Placed ${label.toLowerCase()}.` : `Removed ${label.toLowerCase()}.`, 'info');
-        if (this.build.tool === 'place') this.build.cursor = [c[0], c[1] + 1, c[2]]; // stack upward next
-      }
+      const label = MATERIALS.find((m) => m.id === ev.material)?.label ?? ev.material;
+      this.events.message(ev.type === 'block_placed' ? `Placed ${label.toLowerCase()}.` : `Removed ${label.toLowerCase()}.`, 'info');
+      if (this.build.tool === 'place') this.build.cursor = [c[0], c[1] + 1, c[2]]; // stack upward next
       this.persist(); // important operations are saved immediately
     } else if (result.kind === 'rejected') {
       this.events.message(REJECT_TEXT[result.reason], 'warn');
@@ -395,14 +501,78 @@ export class Game {
     }
   }
 
-  /** The current goal's id and ground position (the guide arrow points here). */
-  goal(): { id: string; x: number; z: number } | null {
+  /**
+   * The next thing to walk to (the guide arrow leads here). While the deck is
+   * being built this is step by step: the plank stack when your arms are
+   * empty, the next open spot over the gap when you carry planks, then the
+   * inventor once every plank is in.
+   */
+  goal(): Goal | null {
+    if (this.projectActive()) {
+      const p = this.projectProgress();
+      if (!p.complete) {
+        const [x, , z] = this.avatar.pos;
+        if (this.carried === 0 && this.stackShown()) return { id: 'plank_stack', x: PLANK_STACK.x + 0.5, z: PLANK_STACK.z + 0.5, reach: 1.3 };
+        const spot = nextSpot(BRIDGE_PROJECT, this.world, { x, z });
+        if (spot) return { id: 'deck_spot', x: spot.cell[0] + 0.5, z: spot.cell[2] + 0.5, reach: 1.4 };
+      }
+      return this.goalFor('npc_inventor');
+    }
     const id = currentTarget(STORY, this.story, BRIDGE_QUEST);
-    if (!id) return null;
+    return id ? this.goalFor(id) : null;
+  }
+
+  private goalFor(id: string): Goal | null {
     const npc = STORY.npcs.find((n) => n.id === id);
+    if (npc) return { id, x: npc.position[0], z: npc.position[2], reach: Math.max(1, npc.talkRadius - 0.5) };
     const poi = STORY.inspectables.find((p) => p.id === id);
-    const at = npc?.position ?? poi?.position;
-    return at ? { id, x: at[0], z: at[2] } : null;
+    if (poi) return { id, x: poi.position[0], z: poi.position[2], reach: Math.max(1, poi.radius - 0.6) };
+    return null;
+  }
+
+  /** Columns the explorer can stand in, for the guide (cached per world revision). */
+  private guideGrid(): GuideGrid {
+    const r = this.region;
+    const [ox, oz] = [0, 0];
+    const [w, h] = [r.size[0], r.size[2]];
+    const key = `${this.world.revision}|${this.stackSolid}|${this.railSolid}`;
+    if (this.heightCache?.key !== key) {
+      const ys = new Int16Array(w * h);
+      for (let z = 0; z < h; z++) {
+        for (let x = 0; x < w; x++) {
+          const cx = x + ox, cz = z + oz;
+          // feet height: one above the highest solid cell in the column
+          let y = r.size[1] + 1;
+          while (y > -1 && !this.moveWorld.isSolid([cx, y - 1, cz])) y--;
+          const water = r.waterColumns.has(columnKey(cx, cz));
+          const blocked = this.moveWorld.isSolid([cx, y, cz]) || (water && y <= r.waterSurfaceY);
+          ys[x + z * w] = blocked ? -32768 : y;
+        }
+      }
+      this.heightCache = { key, ys };
+    }
+    const ys = this.heightCache.ys;
+    return {
+      minX: ox, minZ: oz, maxX: ox + w - 1, maxZ: oz + h - 1,
+      standY: (x, z) => {
+        const v = ys[x - ox + (z - oz) * w];
+        return v === undefined || v === -32768 ? null : v;
+      },
+    };
+  }
+
+  /** The guide route to the current goal (recomputed only when something relevant changes). */
+  guideRoute(): GuideRoute | null {
+    const goal = this.goal();
+    if (!goal) return null;
+    const cx = Math.floor(this.avatar.pos[0]), cz = Math.floor(this.avatar.pos[2]);
+    const key = `${cx},${cz}|${goal.id}|${goal.x},${goal.z}|${this.world.revision}|${this.stackSolid}|${this.railSolid}`;
+    if (this.guideCache?.key === key) return this.guideCache.route;
+    const g = this.guideGrid();
+    const path = findPath(g, [cx, cz], goal, goal.reach) ?? [];
+    const route: GuideRoute = { path, aim: path.length > 1 ? aimPoint(g, path) : null };
+    this.guideCache = { key, route };
+    return route;
   }
 
   setGrade(g: Grade | null): void {
