@@ -513,9 +513,13 @@ describe('the old regulator in the game (slice beat 6)', () => {
 
   it('the golden path (calm, draw, calm, calm) wins: the reward is paid once in the same step, the session ends, and a reload keeps it', async () => {
     const { game, backend, rewards } = await atRegulator();
+    expect(game.regulatorView()).toEqual({ calm: false, store: 12, strength: 1 }); // packed full and thumping before it is found
     game.interact();
     game.openEncounter();
+    expect(game.challengeIsDraw('regulator_draw')).toBe(true);
+    expect(game.challengeIsDraw('wheel_plan')).toBe(false);
     const first = move(game, 'stabilize');
+    expect(game.regulatorView()).toEqual({ calm: false, store: 12, strength: 4 / 6 }); // the thump the encounter left
     expect(first).toMatchObject({ completed: null, report: { action: 'stabilize', pulse: 'hit', after: { vitality: 54, energy: 1, disturbance: 4, turn: 1 } } });
     // a wrong dial answer takes no turn, no energy and no steadiness
     const q = game.openChallenge('regulator_draw')!;
@@ -528,6 +532,7 @@ describe('the old regulator in the game (slice beat 6)', () => {
     expect(d).toMatchObject({ kind: 'turn', completed: null, report: { action: 'calibrate', transferred: 3, pulse: 'hit', after: { vitality: 48, energy: 4, reservoir: 9 } } });
     expect(game.learning.tokens.filter((t) => t.contextId === 'regulator_draw')).toEqual([expect.objectContaining({ consumed: true, energy: [3] })]);
     expect(game.learning.resolutions.at(-1)).toMatchObject({ contextId: 'regulator_draw', result: 'assisted' }); // a wrong first answer: assisted, never "failed"
+    expect(game.regulatorView().store).toBe(9); // its dial shows one section drawn
     move(game, 'stabilize');
     const win = move(game, 'stabilize');
     expect(win.report).toMatchObject({ pulse: 'none', after: { outcome: 'won', vitality: 42, energy: 0, reservoir: 9, disturbance: 0 } });
@@ -541,9 +546,14 @@ describe('the old regulator in the game (slice beat 6)', () => {
     expect(game.encounterView()).toBeNull();
     expect(game.openEncounter()).toBeNull();
     expect(game.encounterMove('stabilize')).toBeNull();
+    expect(game.regulatorView()).toEqual({ calm: true, store: 0, strength: 0 }); // calm for good: no more thumps
     expect(game.goal()).toBeNull(); // the story rests
     expect(game.nearbyTarget()?.label).toBe('Look at the old stone box');
-    expect(game.interact()!.lines.map((l) => l.text).join(' ')).toMatch(/fade away/);
+    // the panel plays the calm at the regulator itself, even where the field mouse stands nearer
+    game.placeAvatarForTest(41.6, 21.2);
+    expect(game.nearbyTarget()?.id).toBe('npc_field_mouse');
+    expect(game.interact('poi_regulator')!.lines.map((l) => l.text).join(' ')).toMatch(/fade away/);
+    game.placeAvatarForTest(42.5, 19.9);
     expect(game.interact()!.lines.map((l) => l.text).join(' ')).toMatch(/Not a single thump/);
 
     await game.flush();
@@ -645,5 +655,14 @@ describe('test setup', () => {
     // a second call changes nothing and pays nothing
     expect(game.finishBridgeForTest()).toBe(true);
     expect(game.progress.xp).toBe(40);
+  });
+
+  it('finishWheelForTest plays the wheel through with the real rules after the bridge: the regulator is next', async () => {
+    const { game } = setup();
+    expect(game.finishBridgeForTest()).toBe(true);
+    expect(game.finishWheelForTest()).toBe(true);
+    expect(game.wheelFixed()).toBe(true);
+    expect(game.progress.xp).toBe(80);
+    expect(game.activeQuestId()).toBe('q_regulator_01');
   });
 });

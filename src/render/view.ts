@@ -21,6 +21,7 @@ import type { Appearance } from '../domain/avatar/appearance.ts';
 import { buildAvatar, buildNpcs, buildPlanPreview, buildScenery, buildTerrain, buildWalker, buildWater, type AvatarModel, type NpcModel, type Scenery, type WalkerModel, type Water } from './models.ts';
 import { WHEEL_DEVICE } from '../content/devices.ts';
 import type { WheelFrame } from './waterworks.ts';
+import type { RegulatorFrame } from './regulator.ts';
 
 export interface CameraRig {
   yaw: number;
@@ -76,10 +77,14 @@ export interface FrameInput {
   readonly npcs?: readonly { readonly id: string; readonly position: readonly [number, number, number]; readonly facing: number }[];
   /** the water wheel: backward until the tank's water is shared, then with the stream (and the levels it shows) */
   readonly wheel?: WheelFrame;
+  /** the old regulator: its store, the thump's strength, and whether it is calm */
+  readonly regulator?: RegulatorFrame;
 }
 
 /** before the game says otherwise: all the water in the tank, the wheel turning backward */
 const WHEEL_AT_START: WheelFrame = { fixed: false, tank: WHEEL_DEVICE.source, troughs: WHEEL_DEVICE.shares.map(() => 0), shares: WHEEL_DEVICE.shares };
+/** before the game says otherwise: packed full and thumping */
+const REGULATOR_AT_START: RegulatorFrame = { calm: false, store: 12, strength: 1, periodic: true, thumpAt: null };
 
 export interface WalkerFrame {
   readonly id: string;
@@ -589,8 +594,10 @@ export class WorldView {
     this.carryBounce = Math.max(0, this.carryBounce - dt * 4);
     this.carriedPlanks.position.y = 0.86 + (f.reducedMotion ? 0 : Math.sin(this.carryBounce * Math.PI) * 0.12 + (f.moving ? Math.abs(Math.sin(this.stepPhase)) * 0.03 : 0));
     this.water.update(t, !f.reducedMotion);
-    // the wheel turns backward until the tank's water is shared out (then with the stream); the thrum pulses either way
-    this.scenery.waterworks.update(f.wheel ?? WHEEL_AT_START, t, dt, f.reducedMotion);
+    // the regulator thumps until it is calm; the wheel turns backward until the tank's water is shared out (then with
+    // the stream) and shudders with each thump either way
+    const pulseAge = this.scenery.regulator.update(f.regulator ?? REGULATOR_AT_START, t, dt, f.reducedMotion);
+    this.scenery.waterworks.update(f.wheel ?? WHEEL_AT_START, t, dt, f.reducedMotion, pulseAge);
     if (this.scenery.gear && !f.reducedMotion) this.scenery.gear.rotation.z = t * 0.8;
     // residents stand where the story has them now (their news marker goes with them)
     for (const n of this.npcs) {
@@ -791,6 +798,16 @@ export class WorldView {
   /** Test hook: what the waterworks show right now (wheel speed, levels, lit unit markers, spill, pulses). */
   wheelState(): ReturnType<Scenery['waterworks']['state']> {
     return this.scenery.waterworks.state();
+  }
+
+  /** Test hook: what the regulator shows right now (lit marks, thumps so far, calm, pointer in marks). */
+  regulatorState(): ReturnType<Scenery['regulator']['state']> {
+    return this.scenery.regulator.state();
+  }
+
+  /** The regulator's dial, for the camera's look during its conversations and the encounter. */
+  get regulatorDial(): THREE.Vector3 {
+    return this.scenery.regulator.dial;
   }
 
   /** For tests and accessibility helpers: where a cell centre appears on screen. */

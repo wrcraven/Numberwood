@@ -114,6 +114,8 @@ export interface ChallengePanelDeps {
   onClosed(): void;
   /** called after the plan is used and the story has moved on */
   onApplied(): void;
+  /** a draw's dial question is answered (or shown): take the draw (the panel has closed) */
+  onDraw(): void;
   say(text: string, tone?: 'info' | 'warn'): void;
 }
 
@@ -169,6 +171,7 @@ export class ChallengePanel {
     if (!view) return false;
     this.contextId = contextId;
     this.lastFeedback = '';
+    $('btn-use-plan').textContent = this.isDraw() ? 'Turn the dial' : 'Use this plan';
     this.renderAll(view, true);
     this.el.hidden = false;
     this.focusFirst(view);
@@ -264,7 +267,7 @@ export class ChallengePanel {
     this.deps.game.revealChallenge(this.contextId);
     const v = this.view();
     if (!v) return;
-    this.lastFeedback = 'Here is how it works. Read it through, then use the plan.';
+    this.lastFeedback = this.isDraw() ? 'Here is how it works. Read it through, then turn the dial.' : 'Here is how it works. Read it through, then use the plan.';
     $('challenge-feedback').dataset.tone = 'info';
     this.renderAll(v, false);
     if (v.worked) this.deps.speak(v.worked);
@@ -281,7 +284,18 @@ export class ChallengePanel {
     this.deps.speak(v.variant.prompt);
   }
 
+  private isDraw(): boolean {
+    return this.deps.game.challengeIsDraw(this.contextId);
+  }
+
   private usePlan(): void {
+    if (this.isDraw()) {
+      // the encounter takes the draw (its question is resolved and used in the same step)
+      if (this.deps.explainer.open) this.deps.explainer.close();
+      this.el.hidden = true;
+      this.deps.onDraw();
+      return;
+    }
     const token = this.deps.game.applyChallenge(this.contextId);
     if (!token) return;
     this.el.hidden = true;

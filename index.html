@@ -176,6 +176,27 @@
       </div>
     </section>
 
+    <section class="card encounter" id="encounter" role="dialog" aria-modal="true" aria-labelledby="encounter-title" hidden>
+      <div class="challenge-head">
+        <h2 id="encounter-title">The old regulator</h2>
+        <button type="button" class="icon-btn" id="btn-encounter-read" title="Read it to me"><span aria-hidden="true">🔊</span><span class="sr-only">Read it to me</span></button>
+      </div>
+      <div class="gauges">
+        <span class="gauge-name">Steadiness</span><span class="gauge-bar" id="gauge-vitality" role="img"><span class="gauge-fill"></span></span><output id="gauge-vitality-n"></output>
+        <span class="gauge-name">Your lantern</span><span class="pips" id="gauge-energy" data-kind="energy" role="img"></span><output id="gauge-energy-n"></output>
+        <span class="gauge-name">Its store</span><span class="pips" id="gauge-store" data-kind="store" role="img"></span><output id="gauge-store-n"></output>
+        <span class="gauge-name">Thump</span><span class="pips" id="gauge-thump" data-kind="thump" role="img"></span><output id="gauge-thump-n"></output>
+      </div>
+      <p class="encounter-say" id="encounter-say" role="status" aria-live="polite"></p>
+      <div class="moves" id="encounter-moves" role="radiogroup" aria-label="Moves"></div>
+      <div class="encounter-actions">
+        <button type="button" class="action primary" id="btn-encounter-go">Go</button>
+        <button type="button" class="action primary" id="btn-encounter-done" hidden>Close</button>
+        <button type="button" class="action" id="btn-encounter-retry">Start again</button>
+        <button type="button" class="action" id="btn-encounter-leave">Leave for now</button>
+      </div>
+    </section>
+
     <section class="card creator" id="creator" role="dialog" aria-modal="true" aria-labelledby="creator-title" hidden>
       <h2 id="creator-title">Make your explorer</h2>
       <div class="creator-tabs" id="creator-tabs" role="tablist" aria-label="What to change"></div>

@@ -6,7 +6,7 @@ import { BASIC_MATERIAL_IDS, MATERIAL_BY_ID } from '../content/materials.ts';
 import { paintName, PALETTE_IDS } from '../content/palette.ts';
 import { PIECE_BY_ID } from '../content/catalog.ts';
 import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT } from '../content/woodland.ts';
-import { BRIDGE_QUEST, STORY, WHEEL_QUEST, WHEEL_TANK } from '../content/story.ts';
+import { BRIDGE_QUEST, REGULATOR_QUEST, STORY, WHEEL_QUEST, WHEEL_TANK } from '../content/story.ts';
 import {
   applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, npcPlace, questOpen,
   type EncounterStoryDef, type Line, type StoryState, type WalkerDef,
@@ -15,7 +15,7 @@ import { activeQuest, completeQuest, encounterAllowed, questDone, type Completio
 import { initialProgress, type ProgressState, type Receipt } from '../domain/progress/progress.ts';
 import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, CHALLENGE_CONTEXTS, WHEEL_PLAN } from '../content/challenges.ts';
 import { WHEEL_DEVICE } from '../content/devices.ts';
-import { ENCOUNTERS } from '../content/encounters.ts';
+import { ENCOUNTERS, REGULATOR } from '../content/encounters.ts';
 import {
   actionOptions, canStillWin, retrySession, startSession, takeTurn, transferNow,
   type ActionType, type EncounterDef, type EncounterRules, type EncounterSession, type EncounterState, type Refusal, type TurnReport,
@@ -577,6 +577,26 @@ export class Game {
     return done;
   }
 
+  /**
+   * Test builds only: play the water wheel quest through with the game's own
+   * rules (after finishBridgeForTest): cross, look at the wheel, the troughs
+   * and the tank, answer the sharing question, deal the gates and open them.
+   * True when the wheel was fixed.
+   */
+  finishWheelForTest(): boolean {
+    this.placeAvatarForTest(18.5, 20.5);
+    this.tick({ x: 0, z: 0, jump: false }, 0.05);
+    for (const [x, z] of [[25.5, 19.5], [37.5, 22.5], [32.5, 21.5]] as const) {
+      this.placeAvatarForTest(x, z);
+      this.interact();
+    }
+    const view = this.openChallenge(WHEEL_PLAN.id);
+    if (view) this.submitChallenge(WHEEL_PLAN.id, view.variant.answer.map(rationalText));
+    this.applyChallenge(WHEEL_PLAN.id);
+    this.dealGates();
+    return this.openGates()?.kind === 'shared';
+  }
+
   /** Test builds only: try an edit on any cell with the game's own rules (e.g. to show the finished deck is locked). */
   tryEditForTest(cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }): CommandResult {
     const full: EditCommand = cmd.type === 'remove'
@@ -728,8 +748,9 @@ export class Game {
    * A conversation that finishes a quest runs the completion transaction
    * first; its lines are only spoken if the quest really was finished.
    */
-  interact(): InteractResult | null {
-    const t = this.nearbyTarget();
+  interact(at?: string): InteractResult | null {
+    // (at: a target the explorer is already at, such as the regulator right after its encounter)
+    const t = at ? { id: at } : this.nearbyTarget();
     if (!t) return null;
     // the plan for the water is ready: the tank's gates are set in their own panel (opening them finishes the quest)
     if (t.id === WHEEL_TANK && this.waterReady()) return { target: t.id, lines: [], challenge: null, completed: null, water: true, encounter: null };
@@ -976,6 +997,17 @@ export class Game {
     return this.commitTurn(p.story, turn.session, turn.report);
   }
 
+  /**
+   * What the old regulator shows: packed full and thumping until its
+   * encounter is won (then calm for good), or an unfinished encounter's store
+   * and thump, just as the explorer left it.
+   */
+  regulatorView(): { calm: boolean; store: number; strength: number } {
+    const calm = questDone(STORY, this, REGULATOR_QUEST);
+    const s = this.encounter?.id === REGULATOR.id ? this.encounter.state : REGULATOR.start;
+    return { calm, store: calm ? 0 : s.reservoir, strength: calm ? 0 : s.disturbance / REGULATOR.start.disturbance };
+  }
+
   /** Start the encounter again from its beginning (the checkpoint): the gauges go back, every answer given so far still counts. */
   retryEncounter(): EncounterView | null {
     const p = this.playableEncounter();
@@ -1047,6 +1079,11 @@ export class Game {
 
   private ctx(id: string): ChallengeContext | null {
     return CHALLENGE_CONTEXTS.find((c) => c.id === id) ?? null;
+  }
+
+  /** Is this question asked for an encounter's draw (asked again on every draw, and used by applyDraw)? */
+  challengeIsDraw(contextId: string): boolean {
+    return STORY.challenges.get(contextId)?.repeatable === true;
   }
 
   /**

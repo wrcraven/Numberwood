@@ -73,12 +73,19 @@ export const WATERWORKS = {
 } as const;
 
 /**
- * The steady thump the field mouse calls the thrum: every few seconds a ring
- * spreads on the stream just downstream of the wheel and the wheel shudders.
- * It keeps going after the wheel is fixed (it is not the wheel). Slice beat 6
- * finds what makes it (an old regulator nearby, proposed to stand here).
+ * The old regulator (D57): a mossy stone box standing in the stream's edge
+ * past the troughs (one cell; its brass dial faces the bank, where the
+ * explorer looks at it from).
  */
-export const PULSE = { x: 31.6, z: 16.2, period: 4.2 } as const;
+export const REGULATOR_SITE = { x: 42, z: 18, top: 3.1 } as const;
+
+/**
+ * The steady thump the field mouse calls the thrum: every few seconds the
+ * regulator jolts, a ring spreads on the stream around it and the wheel
+ * shudders. It keeps going after the wheel is fixed (it is not the wheel),
+ * and stops once the regulator is calm (D57, replacing D54's proposed spot).
+ */
+export const PULSE = { x: REGULATOR_SITE.x + 0.5, z: REGULATOR_SITE.z + 0.4, period: 4.2 } as const;
 
 /** Is this column one of the garden beds behind the troughs? */
 export const isBedColumn = (x: number, z: number): boolean =>

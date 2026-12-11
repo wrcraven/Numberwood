@@ -10,9 +10,9 @@ import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECES, PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
 import { PLOT, WOODLAND } from './content/woodland.ts';
-import { BRIDGE_QUEST, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
+import { BRIDGE_QUEST, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
-import { ENCOUNTERS } from './content/encounters.ts';
+import { ENCOUNTERS, REGULATOR, REGULATOR_TEXT } from './content/encounters.ts';
 import { PROJECTS } from './content/projects.ts';
 import { groundHeight } from './domain/world/region.ts';
 import type { Rotation, Vec3i } from './domain/world/grid.ts';
@@ -29,6 +29,7 @@ import { BuildPanel, TOOLS } from './ui/buildPanel.ts';
 import { renderPieceIcons } from './render/icons.ts';
 import { ExplainerView } from './ui/explainerView.ts';
 import { WaterPanel } from './ui/waterPanel.ts';
+import { EncounterPanel } from './ui/encounterPanel.ts';
 import { ReadAloud } from './audio/voice.ts';
 import { UI_LINES } from './audio/lines.ts';
 import { Music } from './audio/music.ts';
@@ -116,6 +117,7 @@ async function boot(): Promise<void> {
   let rewardTimer = 0;
   let firstCrossingPending = false;
   let wheelLookPending = false;
+  let regulatorLookPending = false;
   const showReward = (r: Receipt) => {
     $('reward-quest').textContent = STORY.quests.get(r.source)?.title ?? '';
     $('reward-xp').textContent = `+${r.xp} XP`;
@@ -292,7 +294,12 @@ async function boot(): Promise<void> {
    * look lasts the conversation and a moment after). Any move, tap or key
    * ends it (reading on through the conversation does not).
    */
-  let look: { kind: 'walker'; walker: string; until: number } | { kind: 'wheel'; until: number } | null = null;
+  let look: { kind: 'walker'; walker: string; until: number } | { kind: 'wheel' | 'regulator'; until: number } | null = null;
+  let encounterAfterSpeech = false;
+  /** the dial question for a draw is open (the encounter panel waits behind it) */
+  let drawing = false;
+  /** when the last turn's pulse happened (the regulator shows it once) */
+  let thumpAt: number | null = null;
   const startFirstCrossing = () => {
     firstCrossingPending = false;
     game.releaseWalkers();
@@ -311,6 +318,14 @@ async function boot(): Promise<void> {
     shortLandscape.matches ? { at: [30.8, 3.7, 19.6], rig: { yaw: 2.75, pitch: 0.5, distance: 12 } }
     : window.innerWidth < window.innerHeight ? { at: [30.2, -0.6, 19.4], rig: { yaw: 3.05, pitch: 0.58, distance: 17 } }
     : { at: [34.0, 0.4, 20.4], rig: { yaw: 2.7, pitch: 0.72, distance: 13 } };
+  /**
+   * The regulator from the bank, a little to the east, with the stream (where its rings spread) behind it; the
+   * encounter panel's side of the screen is left to the panel (see setInsets).
+   */
+  const regulatorFocus = (): { at: [number, number, number]; rig: { yaw: number; pitch: number; distance: number } } =>
+    shortLandscape.matches ? { at: [42.6, 2.4, 18.6], rig: { yaw: 0.62, pitch: 0.36, distance: 6.5 } }
+    : window.innerWidth < window.innerHeight ? { at: [42.6, 2.2, 18.4], rig: { yaw: 0.5, pitch: 0.5, distance: 9 } }
+    : { at: [42.6, 2.3, 18.5], rig: { yaw: 0.6, pitch: 0.42, distance: 7.5 } };
   const showLine = () => {
     const l = queue.shift();
     if (!l) {
@@ -318,8 +333,11 @@ async function boot(): Promise<void> {
       voice.stop();
       const ask = challengeAfterSpeech;
       challengeAfterSpeech = null;
+      const fight = encounterAfterSpeech;
+      encounterAfterSpeech = false;
       if (firstCrossingPending) startFirstCrossing();
-      if (look?.kind === 'wheel') look.until = Math.min(look.until, time + 1.2); // a moment more, then back to the explorer
+      if (fight && encounter.show()) return; // the camera keeps looking at the regulator
+      if (look?.kind === 'wheel' || look?.kind === 'regulator') look.until = Math.min(look.until, time + 1.2); // a moment more, then back to the explorer
       if (ask && panel.show(ask)) return;
       canvas.focus({ preventScroll: true });
       return;
@@ -332,12 +350,17 @@ async function boot(): Promise<void> {
     speech.hidden = false;
     $('btn-speech-next').focus({ preventScroll: true });
   };
-  const openConversation = (lines: readonly Line[], challenge: string | null = null) => {
+  const openConversation = (lines: readonly Line[], challenge: string | null = null, fight = false) => {
     queue = [...lines];
     challengeAfterSpeech = challenge;
+    encounterAfterSpeech = fight;
     if (wheelLookPending) {
       wheelLookPending = false;
       if (!game.settings.reducedMotion) look = { kind: 'wheel', until: Infinity };
+    }
+    if (regulatorLookPending) {
+      regulatorLookPending = false;
+      if (!game.settings.reducedMotion) look = { kind: 'regulator', until: Infinity };
     }
     showLine();
     refreshObjective();
@@ -415,7 +438,17 @@ async function boot(): Promise<void> {
     onClosed: () => {
       voice.stop();
       refreshObjective();
+      // closed without drawing: back to the encounter, the draw still there to pick
+      if (drawing) {
+        drawing = false;
+        return encounter.back(null);
+      }
       canvas.focus({ preventScroll: true });
+    },
+    onDraw: () => {
+      drawing = false;
+      voice.stop();
+      encounter.back(game.applyDraw());
     },
     onApplied: () => {
       refreshObjective();
@@ -437,6 +470,40 @@ async function boot(): Promise<void> {
     onShared: (r) => {
       voice.stop();
       openConversation(r.lines);
+    },
+  });
+  const encounter = new EncounterPanel({
+    game,
+    def: REGULATOR,
+    text: REGULATOR_TEXT,
+    speakAll: (ts) => voice.sayAll(ts.map((text) => ({ text }))),
+    say: (t) => say(t),
+    openDraw: () => {
+      const ask = game.playableEncounter()?.story.drawChallenge;
+      drawing = true;
+      voice.stop();
+      // a question already answered (then closed before the dial turned) is used straight away
+      if (!ask || !panel.show(ask)) {
+        drawing = false;
+        encounter.back(game.applyDraw());
+      }
+    },
+    thump: () => { thumpAt = time; },
+    onLayout: (card) => {
+      if (!card) return v.setInsets(0, 0);
+      // keep the regulator in the part of the screen the panel leaves free
+      const side = window.innerWidth >= window.innerHeight;
+      v.setInsets(side ? Math.max(0, window.innerWidth - card.left) : 0, side ? 0 : Math.max(0, window.innerHeight - card.top));
+    },
+    onClosed: (won) => {
+      refreshObjective();
+      if (won) {
+        // calm at last: the rings fade while the lines are read (the camera stays on the regulator)
+        const c = game.interact(REGULATOR_POI);
+        if (c && c.lines.length) return openConversation(c.lines);
+      }
+      if (look?.kind === 'regulator') look.until = Math.min(look.until, time + 1.2);
+      canvas.focus({ preventScroll: true });
     },
   });
   const welcome = $('welcome');
@@ -550,8 +617,8 @@ async function boot(): Promise<void> {
   };
 
   const handleAction = (a: Action) => {
-    if (!(a === 'interact' && !speech.hidden)) look = null; // reading on through the lines keeps the look
-    const modal = !settings.hidden || !journal.hidden || panel.open || water.open || !welcome.hidden || !intro.hidden || creator.open;
+    const modal = !settings.hidden || !journal.hidden || panel.open || water.open || encounter.open || !welcome.hidden || !intro.hidden || creator.open;
+    if (!modal && !(a === 'interact' && !speech.hidden)) look = null; // reading on through the lines (or a panel's keys) keeps the look
     if (modal && a !== 'escape') return;
     switch (a) {
       case 'toggleBuild': return setBuild(!game.build.active);
@@ -561,8 +628,10 @@ async function boot(): Promise<void> {
         if (c?.water) water.show();
         else if (c && c.lines.length) {
           if (c.target === WHEEL_POI || c.target === WHEEL_TANK) wheelLookPending = true; // see what the lines are about
-          openConversation(c.lines, c.challenge);
+          if (c.target === REGULATOR_POI) regulatorLookPending = true;
+          openConversation(c.lines, c.challenge, !!c.encounter);
         }
+        else if (c?.encounter) encounter.show();
         else if (c?.challenge) panel.show(c.challenge);
         return;
       }
@@ -683,7 +752,7 @@ async function boot(): Promise<void> {
     const simpler = budget?.push(elapsed) ?? null;
     if (simpler !== null) v.setQualityLevel(simpler);
     const { ticks } = step.advance(elapsed);
-    const blocked = !settings.hidden || !journal.hidden || panel.open || water.open || !welcome.hidden || !intro.hidden || creator.open; // reasoning pauses the world
+    const blocked = !settings.hidden || !journal.hidden || panel.open || water.open || encounter.open || !welcome.hidden || !intro.hidden || creator.open; // reasoning pauses the world
     for (let i = 0; i < ticks; i++) {
       const intent = blocked ? { forward: 0, right: 0 } : input.moveIntent();
       const { forward, right } = v.cameraBasis();
@@ -725,7 +794,7 @@ async function boot(): Promise<void> {
     let focusRig: { yaw: number; pitch: number; distance: number } | null = null;
     if (look) {
       const moving = Math.hypot(input.moveIntent().forward, input.moveIntent().right) > 0.1;
-      if (time > look.until || moving || blocked || game.build.active) look = null;
+      if (time > look.until || moving || (blocked && look.kind !== 'regulator') || game.build.active) look = null;
       else if (look.kind === 'walker') {
         // follow it until it has crossed (past the far bank)
         const walker = look.walker;
@@ -733,7 +802,7 @@ async function boot(): Promise<void> {
         if (!w || w.z > 20.5) look = null;
         else focus = [w.x, w.y, w.z];
       } else {
-        const wf = wheelFocus();
+        const wf = look.kind === 'regulator' ? regulatorFocus() : wheelFocus();
         focus = wf.at;
         focusRig = wf.rig;
       }
@@ -772,6 +841,8 @@ async function boot(): Promise<void> {
       focusRig,
       npcs: game.npcPlaces(),
       wheel: game.wheelView(),
+      // it thumps on its own, except while the explorer is choosing a move or answering (then once per turn)
+      regulator: { ...game.regulatorView(), periodic: !encounter.open && !drawing, thumpAt },
     }, sec);
   };
 
@@ -809,6 +880,14 @@ async function boot(): Promise<void> {
         npcs: game.npcPlaces(),
         wheel: { ...game.wheelView(), drawn: v.wheelState(), stage: game.wheelStage(), ready: game.waterReady() },
         gates: [...game.gates],
+        regulator: { ...game.regulatorView(), drawn: v.regulatorState() },
+        encounter: game.encounterView(),
+        encounterPanel: encounter.open ? {
+          say: $('encounter-say').textContent,
+          moves: [...document.querySelectorAll<HTMLElement>('#encounter-moves .move')].filter(() => !$('encounter-moves').hidden).map((b) => ({ move: b.dataset.move, checked: b.getAttribute('aria-checked') === 'true', refused: b.dataset.refused === 'true' })),
+          go: !$('btn-encounter-go').hidden, done: !$('btn-encounter-done').hidden,
+        } : null,
+        drawing,
         waterPanel: water.open ? {
           left: $('water-left').textContent, feedback: $('water-feedback').textContent, dealOffered: !$('btn-water-deal').hidden,
           counts: [...document.querySelectorAll('#water-gates output')].map((o) => Number(o.textContent)),
@@ -836,6 +915,8 @@ async function boot(): Promise<void> {
       },
       /** test setup only: the bridge quest played through with the game's own rules (its own tests play it by hand) */
       finishBridge: () => game.finishBridgeForTest(),
+      /** test setup only: the water wheel quest played through with the game's own rules (after finishBridge) */
+      finishWheel: () => game.finishWheelForTest(),
       /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
       placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),
       /** test setup only: turn the camera so "forward" is a known compass direction (and optionally tilt and pull back) */

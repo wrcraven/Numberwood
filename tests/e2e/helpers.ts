@@ -26,7 +26,7 @@ export type Snapshot = {
   crossingOpen: boolean;
   walkers: { id: string; species: string; x: number; y: number; z: number; heading: number; moving: boolean; waiting: boolean }[];
   /** the camera's short look at something: the otter's first crossing, or the waterworks */
-  look: 'walker' | 'wheel' | null;
+  look: 'walker' | 'wheel' | 'regulator' | null;
   reward: string | null;
   objectiveTitle: string;
   activeQuest: string;
@@ -37,6 +37,15 @@ export type Snapshot = {
     drawn: { wheelSpeed: number; tankUnits: number; troughUnits: number[]; litMarkers: number; spill: boolean; pulses: number; droop: number };
   };
   gates: number[];
+  /** the old regulator: what the game says (store, thump strength 0-1, calm) and what is drawn */
+  regulator: { calm: boolean; store: number; strength: number; drawn: { litMarks: number; pulses: number; calm: boolean; pointer: number } };
+  encounter: null | {
+    id: string; attempt: number; drawNow: number; stuck: boolean; drawAsked: boolean;
+    state: { vitality: number; energy: number; reservoir: number; disturbance: number; outcome: string; turn: number };
+    options: Record<string, string | null>;
+  };
+  encounterPanel: null | { say: string; moves: { move: string; checked: boolean; refused: boolean }[]; go: boolean; done: boolean };
+  drawing: boolean;
   waterPanel: { left: string; feedback: string; dealOffered: boolean; counts: number[] } | null;
   interactLabel: string | null;
   challengeTitle: string | null;

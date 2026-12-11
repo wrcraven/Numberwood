@@ -18,6 +18,7 @@ import {
 } from '../content/woodland.ts';
 import { WHEEL_DEVICE } from '../content/devices.ts';
 import { buildWaterworks, type Waterworks } from './waterworks.ts';
+import { buildRegulator, type Regulator } from './regulator.ts';
 
 const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, ...extra });
@@ -646,6 +647,8 @@ export interface Scenery {
   details: Details;
   /** the water wheel, its mill hut, tank, channel, troughs and gardens */
   waterworks: Waterworks;
+  /** the old regulator in the stream's edge past the troughs (the thump's source) */
+  regulator: Regulator;
   gear: THREE.Object3D | undefined;
   poiMarkers: Map<string, THREE.Object3D>;
   crossing: Crossing;
@@ -665,6 +668,8 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
   group.add(ws, cross.group, gathering, plotMarkers(), details.group);
   const waterworks = buildWaterworks(WHEEL_DEVICE);
   group.add(waterworks.group);
+  const regulator = buildRegulator();
+  group.add(regulator.group);
   const poiMarkers = new Map<string, THREE.Object3D>();
   const markerMat = std(0xffe08a, { emissive: 0xffc84a, emissiveIntensity: 0.9 });
   for (const p of [...story.npcs.map((n) => ({ id: n.id, at: n.position, h: 1.55 })), ...story.inspectables.map((i) => ({ id: i.id, at: i.position, h: 1.8 }))]) {
@@ -675,7 +680,7 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
     poiMarkers.set(p.id, m);
     group.add(m);
   }
-  return { group, forest, details, waterworks, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
+  return { group, forest, details, waterworks, regulator, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
 }
 
 // ---------------------------------------------------------------------------

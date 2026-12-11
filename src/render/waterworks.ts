@@ -14,7 +14,7 @@
  */
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
-import { BANK, MILL_HUT, PULSE, WATERWORKS, WHEEL } from '../content/woodland.ts';
+import { BANK, MILL_HUT, WATERWORKS, WHEEL } from '../content/woodland.ts';
 
 /** What the game says about the wheel (see Game.wheelView). */
 export interface WheelFrame {
@@ -28,15 +28,16 @@ export interface Waterworks {
   readonly group: THREE.Group;
   /** the wheel's hub, for the camera's look when it turns around */
   readonly hub: THREE.Vector3;
-  update(w: WheelFrame, t: number, dt: number, reducedMotion: boolean): void;
+  /** pulseAge: seconds since the regulator's last thump (Infinity once it is calm) */
+  update(w: WheelFrame, t: number, dt: number, reducedMotion: boolean, pulseAge: number): void;
   /** test hook: what is drawn right now */
   state(): { wheelSpeed: number; tankUnits: number; troughUnits: number[]; litMarkers: number; spill: boolean; pulses: number; droop: number };
 }
 
-const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, ...extra });
+export const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) => new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, ...extra });
 
 /** Give a geometry one flat colour (so differently coloured parts can be merged into one mesh). */
-function tint(g: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
+export function tint(g: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
   const c = new THREE.Color(hex);
   const n = g.getAttribute('position').count;
   const a = new Float32Array(n * 3);
@@ -46,12 +47,12 @@ function tint(g: THREE.BufferGeometry, hex: number): THREE.BufferGeometry {
 }
 
 /** Move (and turn) a geometry in place. */
-function put(g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, s: readonly [number, number, number] = [1, 1, 1]): THREE.BufferGeometry {
+export function put(g: THREE.BufferGeometry, x: number, y: number, z: number, rx = 0, ry = 0, rz = 0, s: readonly [number, number, number] = [1, 1, 1]): THREE.BufferGeometry {
   const m = new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromEuler(new THREE.Euler(rx, ry, rz)), new THREE.Vector3(...s));
   return g.applyMatrix4(m);
 }
 
-const merged = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry => {
+export const merged = (parts: THREE.BufferGeometry[]): THREE.BufferGeometry => {
   // some primitives come indexed and some not: merge them all as plain triangles
   const g = mergeGeometries(parts.map((p) => (p.index ? p.toNonIndexed() : p)), false);
   if (!g) throw new Error('waterworks: could not merge parts');
@@ -389,11 +390,7 @@ export function buildWaterworks(device: { readonly source: number; readonly shar
   const sp = spill();
   const ch = channelAndTroughs(shares);
   const gd = gardens();
-  const pulse = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40), new THREE.MeshBasicMaterial({ color: 0xeaf6ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
-  pulse.rotation.x = -Math.PI / 2;
-  pulse.position.set(PULSE.x, 1.42, PULSE.z);
-  pulse.name = 'pulse-ring';
-  group.add(rotor, hut, tk.group, sp.group, ch.group, gd.group, pulse);
+  group.add(rotor, hut, tk.group, sp.group, ch.group, gd.group);
 
   const hub = new THREE.Vector3(WHEEL.x, WHEEL.y, WHEEL.z);
   // animation state
@@ -402,7 +399,7 @@ export function buildWaterworks(device: { readonly source: number; readonly shar
   let lastFixed: boolean | null = null;
   /** seconds since the share happened on screen (Infinity: it was already done when the woods loaded) */
   let since = Infinity;
-  let lastPulse = -1;
+  let lastAge = Infinity;
   let pulses = 0;
   const seen = { tankUnits: 0, troughUnits: [0, 0, 0], litMarkers: 0, spill: false, droop: 1 };
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), v = new THREE.Vector3(), sc = new THREE.Vector3();
@@ -427,7 +424,7 @@ export function buildWaterworks(device: { readonly source: number; readonly shar
   return {
     group,
     hub,
-    update(w, t, dt, reducedMotion) {
+    update(w, t, dt, reducedMotion, pulseAge) {
       if (lastFixed === null) since = w.fixed ? Infinity : 0;
       else if (w.fixed && !lastFixed) since = 0;
       lastFixed = w.fixed;
@@ -436,16 +433,10 @@ export function buildWaterworks(device: { readonly source: number; readonly shar
       const k = !w.fixed ? 0 : reducedMotion ? 1 : easeInOut(since / FILL_SECONDS);
       const flowing = w.fixed && !reducedMotion && since < FILL_SECONDS + 0.8;
 
-      // the pulse: a ring on the water and a shudder through the wheel, every few seconds, fixed or not
-      const n = Math.floor(t / PULSE.period);
-      if (n !== lastPulse) {
-        lastPulse = n;
-        pulses += 1;
-      }
-      const age = t % PULSE.period;
-      const ringK = Math.min(1, age / 1.8);
-      (pulse.material as THREE.MeshBasicMaterial).opacity = age < 1.8 ? 0.65 * (1 - ringK) : 0;
-      pulse.scale.setScalar(reducedMotion ? 1.6 : 0.35 + ringK * 2.6);
+      // each of the regulator's thumps shudders through the wheel, fixed or not (until the regulator is calm)
+      if (pulseAge < lastAge) pulses += 1;
+      lastAge = pulseAge;
+      const age = Math.min(pulseAge, 1000); // (Infinity would turn the shudder into NaN)
 
       // the wheel: backward while the spill pushes it, slowing, then turning with the stream once the water is shared
       const target = w.fixed ? SPEED_FORWARD : SPEED_BACKWARD;

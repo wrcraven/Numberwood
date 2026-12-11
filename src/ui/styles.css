@@ -163,6 +163,7 @@ kbd { background: var(--paper-2); border: 1px solid var(--edge); border-radius: 
   display: flex; align-items: center; gap: 10px; padding: 10px 16px; border-radius: 16px;
   background: linear-gradient(180deg, #fff6d8, #ffe7a3); color: #4a3412; border: 2px solid #e2b54a;
   box-shadow: 0 6px 18px rgba(80, 55, 10, 0.25); pointer-events: none; max-width: calc(100vw - 24px); z-index: 4;
+  width: max-content; /* (centred from the middle, it would otherwise wrap at half the screen's width) */
 }
 .reward[hidden] { display: none; }
 /* short landscape screens: the speech card sits near the top, so the banner goes below it, between the joystick and the buttons */
@@ -515,3 +516,76 @@ body.creating #hud > *:not(.top-right) { visibility: hidden; }
 @media (orientation: landscape) and (max-height: 560px) { .picture[data-look='jars'] .tiles { width: min(100%, 176px); } }
 [data-look='jars'] .tile.lit { background: #4aa3c9; border-color: #1f6f93; }
 [data-look='water'] .dot, [data-look='water'] .mini-dot { background: #4aa3c9; border-color: #1f6f93; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }
+
+/* ---------------------------------------------------------------- the regulator encounter (D58) */
+/* wide screens: a column on the right, so the regulator stays in view on the left */
+.encounter {
+  position: fixed; right: 16px; top: 50%; transform: translateY(-50%); z-index: 10;
+  width: min(420px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto;
+  padding: 14px 16px; display: flex; flex-direction: column; gap: 10px;
+}
+.encounter > * { flex-shrink: 0; }
+.encounter h2 { margin: 0; font-size: 1.1rem; }
+.gauges { display: grid; grid-template-columns: auto minmax(0, 1fr) 2.6ch; gap: 6px 10px; align-items: center; background: var(--paper-2); border-radius: 14px; padding: 8px 10px; }
+.gauge-name { font-weight: 800; white-space: nowrap; }
+.gauges output { font-size: 1.15rem; font-weight: 800; text-align: right; }
+.gauge-bar { display: block; height: 18px; border-radius: 9px; background: #e8dcc0; border: 2px solid #8a6a2a; overflow: hidden; }
+.gauge-fill { display: block; height: 100%; width: calc(var(--fill, 1) * 100%); background: #5fae74; transition: width 0.35s; }
+.pips { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
+.pip-group { display: flex; gap: 3px; padding: 2px 3px; border: 2px solid #c0913c; border-radius: 8px; }
+.pip-group.plain { border-color: transparent; padding-inline: 0; }
+.pip { width: 16px; height: 16px; border-radius: 50%; border: 2px solid #8a6a2a; background: #fffaf0; transition: background-color 0.3s; }
+.pips[data-kind='energy'] .pip.on { background: #ffd84a; }
+.pips[data-kind='store'] .pip { border-radius: 4px; width: 10px; }
+.pips[data-kind='store'] .pip-group { padding: 2px; gap: 2px; }
+.pips[data-kind='store'] .pip.on { background: #ffd84a; }
+.pips[data-kind='thump'] .pip.on { background: #8f7fc9; border-color: #4f3f8a; }
+.encounter-say { margin: 0; min-height: 2.7em; font-weight: 700; line-height: 1.35; }
+.encounter-say[data-tone='warn'] { color: #6a3f12; }
+.moves { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.move {
+  min-height: 56px; padding: 6px 8px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  border: 2px solid var(--edge); border-radius: 12px; background: var(--paper-2); color: inherit; font: inherit; cursor: pointer;
+}
+.move[aria-checked='true'] { background: #ffe08a; border-color: #c89a2a; box-shadow: 0 0 0 2px #c89a2a inset; }
+.move[data-refused='true'] .move-name, .move[data-refused='true'] .move-cost { opacity: 0.55; }
+.move-name { font-weight: 800; font-size: 1.02rem; }
+.move-cost { font-size: 0.85rem; }
+/* Go (or Close), Start again and Leave for now in one row */
+.encounter-actions { display: grid; grid-template-columns: 1.25fr 1fr 1fr; gap: 8px; }
+.encounter-actions .action { min-height: 48px; padding-inline: 8px; }
+.encounter-actions .action:not(.primary) { font-size: 0.92rem; }
+.encounter-actions:has(#btn-encounter-go[hidden]) { grid-template-columns: 1fr 1fr; }
+.encounter-actions:has(#btn-encounter-done:not([hidden])) { grid-template-columns: 1fr; }
+@media (prefers-reduced-motion: reduce) { .gauge-fill, .pip { transition: none; } }
+/* tall screens: a sheet along the bottom, the regulator above it */
+@media (orientation: portrait) {
+  .encounter { right: 8px; left: 8px; top: auto; bottom: calc(var(--safe-b) + 8px); transform: none; width: auto; max-height: 60dvh; gap: 7px; padding: 10px 12px; }
+  .encounter .challenge-head h2 { font-size: 1rem; }
+  .gauges { gap: 3px 8px; padding: 5px 8px; }
+  .gauges output { font-size: 1rem; }
+  .pip { width: 14px; height: 14px; }
+  .pips[data-kind='store'] .pip { width: 9px; }
+  .encounter-say { min-height: 2.6em; font-size: 0.95rem; line-height: 1.3; }
+  .move { min-height: 48px; padding: 3px 6px; }
+}
+/* short landscape phones: a column on the right half, everything without scrolling */
+@media (orientation: landscape) and (max-height: 560px) {
+  .encounter { top: 6px; bottom: auto; transform: none; right: 8px; width: min(440px, 54vw); max-height: calc(100dvh - 12px); gap: 5px; padding: 6px 12px 8px; }
+  .encounter .challenge-head h2 { font-size: 1rem; }
+  .encounter .icon-btn { min-height: 40px; min-width: 40px; }
+  .gauges { padding: 3px 8px; gap: 1px 8px; }
+  .gauges output { font-size: 0.95rem; }
+  .gauge-name { font-size: 0.9rem; }
+  .gauge-bar { height: 14px; }
+  .pip { width: 12px; height: 12px; }
+  .pips[data-kind='store'] .pip { width: 8px; }
+  .encounter-say { min-height: 2.5em; font-size: 0.88rem; line-height: 1.25; }
+  .moves { gap: 5px; }
+  .move { min-height: 44px; padding: 2px 6px; gap: 0; }
+  .move-name { font-size: 0.95rem; }
+  .move-cost { font-size: 0.78rem; }
+  .encounter-actions .action { min-height: 44px; }
+}
+/* the dial question's pictures: the marks on the regulator's dial */
+[data-look='dial'] .dot, [data-look='dial'] .mini-dot { background: #ffd84a; border-color: #8a6a2a; border-radius: 4px; }
