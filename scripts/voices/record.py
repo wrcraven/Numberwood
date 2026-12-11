@@ -7,7 +7,9 @@ itself never calls a speech service.
 Setup (Python 3.10-3.12): pip install "kokoro>=0.9.4" soundfile numpy ; ffmpeg ; espeak-ng
 Run from the repo root:  python scripts/voices/record.py
 Writes src/assets/voices/voices.m4a and src/assets/voices/manifest.json.
-Lines come from src/audio/lines.ts (via scripts/voices/list-lines.ts).
+Lines come from src/audio/lines.ts (via scripts/voices/list-lines.ts). How each
+character speaks and how each line is read (pace, beats, operative words, pitch)
+is directed in direction.py and performed by perform.py.
 """
 import json
 import subprocess
@@ -23,15 +25,8 @@ OUT = ROOT / 'src' / 'assets' / 'voices'
 RATE = 24000
 GAP = 0.25  # seconds of silence between clips in the pack
 
-# speaker -> Kokoro voice, pace, pitch lift (semitones, by gentle resampling), loudness trim
-CAST = {
-    # warm, clear storyteller for places, questions and help
-    'narrator': {'voice': 'af_heart', 'speed': 0.94, 'lift': 0.0, 'gain': 1.0},
-    # the beaver inventor: an eager, playful tinkerer
-    'npc_inventor': {'voice': 'am_puck', 'speed': 1.0, 'lift': -0.5, 'gain': 1.0},
-    # the field mouse: small, bright and quick
-    'npc_field_mouse': {'voice': 'af_bella', 'speed': 0.98, 'lift': 2.5, 'gain': 0.95},
-}
+sys.path.insert(0, str(Path(__file__).parent))
+from direction import CAST, direction  # noqa: E402  who each character is and how each line is read
 
 
 def lines() -> list[dict]:
@@ -67,8 +62,10 @@ def tidy(audio: np.ndarray, gain: float) -> np.ndarray:
 
 def main() -> None:
     from kokoro import KPipeline  # imported late so --help works without the model
+    from perform import Performer
 
-    pipe = KPipeline(lang_code='a')
+    pipe = KPipeline(lang_code='a', repo_id='hexgrad/Kokoro-82M')
+    actor = Performer(pipe)
     todo = lines()
     unknown = sorted({l['speaker'] for l in todo} - CAST.keys())
     if unknown:
@@ -78,8 +75,9 @@ def main() -> None:
     t = 0.0
     for i, line in enumerate(todo, 1):
         cast = CAST[line['speaker']]
-        parts = [np.asarray(r.audio, dtype=np.float32) for r in pipe(line['text'], voice=cast['voice'], speed=cast['speed'])]
-        audio = tidy(lift(np.concatenate(parts), cast['lift']), cast['gain'])
+        read, over = direction(line['speaker'], line['text'])
+        audio = actor.render(read, cast, **over)
+        audio = tidy(lift(audio, cast.lift), over.get('gain', cast.gain))
         clips[line['key']] = [round(t, 3), round(len(audio) / RATE, 3)]
         pack += [audio, np.zeros(int(GAP * RATE), dtype=np.float32)]
         t += len(audio) / RATE + GAP
@@ -91,7 +89,7 @@ def main() -> None:
         subprocess.run(['ffmpeg', '-hide_banner', '-loglevel', 'error', '-y', '-i', str(wav),
                         '-af', 'highpass=f=70,equalizer=f=3500:t=q:w=1:g=1.5',
                         '-c:a', 'aac', '-b:a', '80k', '-ac', '1', '-movflags', '+faststart', str(OUT / 'voices.m4a')], check=True)
-    voices = {k: v['voice'] for k, v in CAST.items()}
+    voices = {k: v.voice for k, v in CAST.items()}
     (OUT / 'manifest.json').write_text(json.dumps({'engine': 'Kokoro-82M v1.0 (Apache-2.0)', 'voices': voices, 'clips': clips}, indent=1) + '\n')
     print(f'wrote {len(clips)} clips, {t / 60:.1f} min, to {OUT}')
 

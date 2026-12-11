@@ -104,7 +104,7 @@
       "when": { "quest": "q_bridge_01", "stage_in": ["build"] },
       "lines": [
         { "speaker": "npc_inventor", "text": "Plan done, planks stacked. Now the fun part: putting them in, one at a time, no launching." },
-        { "speaker": "npc_inventor", "text": "Stand by the crossing and press Build deck. Each dashed spot needs one plank." }
+        { "speaker": "npc_inventor", "text": "The planks are stacked right by the crossing. Bump into the stack to pick some up, then walk out over the gap and lay them down, one row at a time." }
       ],
       "effects": {}
     },
@@ -136,7 +136,7 @@
       "id": "t_plot_sign",
       "target": "poi_plot",
       "when": {},
-      "lines": [{ "speaker": null, "text": "This patch of land is yours. Open Build to place and remove blocks here. Basic materials never run out." }],
+      "lines": [{ "speaker": null, "text": "This whole meadow is yours to build on. Open Build to pick shapes, materials and colours. Basic materials never run out." }],
       "effects": {}
     }
   ],

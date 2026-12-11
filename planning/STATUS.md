@@ -4,6 +4,11 @@
 **Current milestone:** M1, task 3 of 6 complete, plus two playtest polish rounds (2026-12-10).
 **Next task (M1 task 4):** completion transaction. Talking to the inventor with all 12 planks matched checks the four `completion_requires` items (matched components, learning resolution token, energy configuration [4, 8], walkable bank-to-bank connection), consumes the planning token once, grants 40 XP once with a receipt, locks the 12 deck cells, moves the quest to done, writes a journal entry, and sends a resident across the deck on an authored route. Reload and repeat must never double the reward.
 
+## Voice direction (2026-12-10, D45)
+- **Delivered:** all 81 lines re-recorded with a directed read per line and a speaking style per character (guide: slower, warm, room to think; inventor: fast, bright, runaway sentences, dry jokes; field mouse: light, quick, stops to listen). Two inventor/guide lines rewritten for the carry-the-planks build and the larger meadow (text from the gameplay thread).
+- **Evidence:** `npm run check` pass (179 unit tests, content validation: 81 lines all recorded); `tests/e2e/voices.spec.ts` pass on 3 sizes; `python scripts/voices/check_clarity.py`: every line understood by an offline recogniser (99.4% / 97.8% / 96.2% words right).
+- **Not verified:** a person listening, real phone speakers.
+
 ## Playtest round 2 (2026-12-10): recorded voices, explorer names, orchestral music
 - **Delivered:** name picker from a fixed list (D34, save v5); recorded-voice playback and the full list of 81 spoken lines with a recording script (D35); new orchestral theme rendered from code with real instrument samples (D36). The single-file preview now inlines audio as data URLs.
 - **Voices recorded (same day):** all 81 lines recorded with Kokoro 0.9.4 (narrator af_heart, inventor am_puck, field mouse af_bella lifted 2.5 semitones): 5.7 min in one 3.7 MB AAC pack plus index in `src/assets/voices/`. Content validation confirms every line has a recording. New browser test `tests/e2e/voices.spec.ts` (desktop, portrait, landscape) checks the intro and the inventor's lines play from the decoded pack and no request leaves the game. Not verified: how the voices sound on real phone speakers.

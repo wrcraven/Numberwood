@@ -8,327 +8,327 @@
  "clips": {
   "npc_inventor|Oh! A new neighbor, and you have already looked at my crossing.": [
    0.0,
-   2.784
+   2.687
   ],
   "npc_inventor|Two rows of six planks, gone in the spring flood. I like to say it saves on maintenance.": [
-   3.034,
-   4.939
+   2.937,
+   5.564
   ],
   "npc_inventor|My plank-launcher would fling them across, but it keeps flinging them into the stream. Let's plan it properly instead.": [
-   8.224,
-   6.343
+   8.751,
+   6.03
   ],
   "npc_inventor|Oh! A new neighbor. Perfect timing, I need a fresh pair of eyes.": [
-   14.816,
-   3.246
+   15.031,
+   3.239
   ],
   "npc_inventor|The crossing lost its deck in the spring flood. I like to say it saves on maintenance.": [
-   18.312,
-   4.598
+   18.52,
+   5.051
   ],
   "npc_inventor|Could you look at the gap and tell me what is missing? I would look myself, but I am busy building a plank-launcher.": [
-   23.16,
-   5.842
+   23.821,
+   5.392
   ],
   "npc_inventor|The crossing is just up the path, by the stream. Count what is missing while I keep launching. Carefully!": [
-   29.253,
-   5.759
+   29.463,
+   5.553
   ],
   "npc_inventor|Two rows of six? Hmm. My launcher would have thrown all of them into the stream.": [
-   35.261,
-   3.987
+   35.266,
+   4.422
   ],
   "npc_inventor|Let's do this the slow way, with a plan. Slow is a kind of fast if you only do it once.": [
-   39.498,
-   5.05
+   39.938,
+   5.634
   ],
   "npc_inventor|I drew the outline of the new deck right over the gap. Before we cut any wood, let's work out the plan together.": [
-   44.799,
-   5.999
+   45.822,
+   6.136
   ],
   "npc_inventor|Plan done, planks stacked. Now the fun part: putting them in, one at a time, no launching.": [
-   51.048,
-   4.785
+   52.207,
+   5.297
   ],
-  "npc_inventor|Stand by the crossing and press Build deck. Each dashed spot needs one plank.": [
-   56.082,
-   4.407
+  "npc_inventor|The planks are stacked right by the crossing. Bump into the stack to pick some up, then walk out over the gap and lay them down, one row at a time.": [
+   57.754,
+   7.729
   ],
   "narrator|The old crossing is broken. Two rows of six deck planks are missing, and the water is too deep to wade.": [
-   60.74,
-   6.304
+   65.733,
+   7.696
   ],
   "narrator|Two rows. Six planks in each row. The posts on both banks still look strong.": [
-   67.294,
-   4.829
+   73.679,
+   6.21
   ],
   "npc_field_mouse|Shh! Did you hear that? A sort of thrum, thrum, thrum from downstream.": [
-   72.373,
-   4.227
+   80.139,
+   5.972
   ],
   "npc_field_mouse|I am writing it down. I think it is a very large frog. A very large, very regular frog.": [
-   76.85,
-   5.126
+   86.361,
+   6.521
   ],
-  "narrator|This patch of land is yours. Open Build to place and remove blocks here. Basic materials never run out.": [
-   82.226,
-   6.693
+  "narrator|This whole meadow is yours to build on. Open Build to pick shapes, materials and colours. Basic materials never run out.": [
+   93.132,
+   9.613
   ],
   "narrator|Follow the golden arrow by your feet. It always points to your next goal. Just walk right up to it.": [
-   89.169,
-   5.807
+   102.995,
+   7.152
   ],
   "narrator|I will read things out loud for you.": [
-   95.226,
-   1.746
+   110.397,
+   2.074
   ],
   "narrator|Type a number in each box first.": [
-   97.222,
-   1.841
+   112.722,
+   2.062
   ],
   "narrator|Use digits, like 12.": [
-   99.313,
-   1.484
+   115.034,
+   1.954
   ],
   "narrator|That number is too long. Try a shorter one.": [
-   101.047,
-   2.573
+   117.237,
+   3.233
   ],
   "narrator|A fraction cannot have 0 on the bottom.": [
-   103.87,
-   2.346
+   120.72,
+   2.645
   ],
   "narrator|Fill in every box.": [
-   106.466,
-   1.333
+   123.615,
+   1.597
   ],
   "narrator|Not quite yet. You can look at a hint, or I can show you how it works.": [
-   108.049,
-   3.986
+   125.462,
+   5.036
   ],
   "narrator|Not quite. Look at the picture again, or try a hint.": [
-   112.286,
-   2.918
+   130.748,
+   3.848
   ],
   "narrator|Count the highlighted deck tiles.": [
-   115.453,
-   1.746
+   134.846,
+   1.927
   ],
   "narrator|Count one row first. Then keep counting along the next row.": [
-   117.449,
-   3.521
+   137.023,
+   4.368
   ],
   "narrator|The first row has 6 tiles. Keep going: 7, 8, ...": [
-   121.22,
-   3.581
+   141.641,
+   5.052
   ],
   "narrator|One row has 6 tiles. Counting every row gives 12 tiles.": [
-   125.051,
-   3.948
+   146.943,
+   4.835
   ],
   "narrator|Yes! One row has 6 tiles. Counting every row gives 12 tiles.": [
-   129.249,
-   4.375
+   152.028,
+   5.732
   ],
   "narrator|That is one row. There is another row to count too.": [
-   133.874,
-   2.838
+   158.011,
+   3.631
   ],
   "narrator|Let's count the deck tiles together. We touch each tile once and say the next number.": [
-   136.962,
-   4.52
+   161.891,
+   5.783
   ],
   "narrator|Start at the first row: 1, 2, 3, 4, 5, 6.": [
-   141.732,
-   3.342
+   167.925,
+   4.841
   ],
   "narrator|Keep going on the next row. Don't start again at 1!": [
-   145.324,
-   3.011
+   173.015,
+   3.706
   ],
   "narrator|One tile is left. What number does it get? That number is how many tiles there are.": [
-   148.585,
-   4.958
+   176.971,
+   6.445
   ],
   "narrator|There are 6 tiles in each of 2 rows. How many in all?": [
-   153.793,
-   3.185
+   183.666,
+   4.167
   ],
   "narrator|Add the rows together: 6 plus 6.": [
-   157.227,
-   2.396
+   188.083,
+   2.973
   ],
   "narrator|Start at 6 and count on 6 more.": [
-   159.873,
-   2.112
+   191.306,
+   2.743
   ],
   "narrator|6 plus 6 equals 12. The deck needs 12 tiles.": [
-   162.235,
-   3.782
+   194.299,
+   4.618
   ],
   "narrator|Yes! 6 plus 6 equals 12. The deck needs 12 tiles.": [
-   166.268,
-   4.216
+   199.167,
+   5.477
   ],
   "narrator|That is how many are in one row. How many in both rows together?": [
-   170.734,
-   3.842
+   204.894,
+   4.75
   ],
   "narrator|This row has 6 tiles.": [
-   174.825,
-   1.516
+   209.894,
+   1.819
   ],
   "narrator|The next row has 6 tiles too.": [
-   176.592,
-   1.822
+   211.963,
+   2.248
   ],
   "narrator|6 plus 6 means: start at 6, then count on 6 more.": [
-   178.664,
-   3.828
+   214.461,
+   4.812
   ],
   "narrator|6... then 7, 8, 9, 10, 11...": [
-   182.742,
-   2.745
-  ],
-  "narrator|What number comes on the last tile? That is 6 plus 6.": [
-   185.737,
-   3.374
-  ],
-  "narrator|How many deck tiles are in 2 rows of 6?": [
-   189.361,
-   2.419
-  ],
-  "narrator|2 rows of 6 means 2 groups of 6.": [
-   192.03,
-   2.322
-  ],
-  "narrator|2 times 6 is the same as 6 plus 6.": [
-   194.602,
-   2.843
-  ],
-  "narrator|2 times 6 equals 12. The deck needs 12 tiles.": [
-   197.695,
-   3.727
-  ],
-  "narrator|Yes! 2 times 6 equals 12. The deck needs 12 tiles.": [
-   201.673,
-   3.988
-  ],
-  "narrator|It looks like the 2 and the 6 were added. Each row has 6 tiles, and there are 2 rows.": [
-   205.911,
-   5.623
-  ],
-  "narrator|2 rows of 6 means 2 equal groups, with 6 in each group.": [
-   211.784,
-   3.858
-  ],
-  "narrator|Here is one group of 6.": [
-   215.892,
-   1.594
-  ],
-  "narrator|And another group of 6.": [
-   217.736,
-   1.452
-  ],
-  "narrator|So 2 times 6 is the same as 6 plus 6.": [
-   219.438,
-   3.024
-  ],
-  "narrator|What is 2 times 6? You can add the rows if that helps.": [
-   222.712,
-   3.463
-  ],
-  "narrator|Split 12 units of stabilizer energy between channels A and B in a 1 to 2 ratio.": [
-   226.425,
-   5.811
-  ],
-  "narrator|1 to 2 means B gets 2 parts for every 1 part A gets. That is 3 parts in all.": [
-   232.485,
-   5.592
-  ],
-  "narrator|12 units divided by 3 parts = 4 units in each part.": [
-   238.328,
-   4.117
-  ],
-  "narrator|A gets 1 part = 4 units. B gets 2 parts = 8 units. 4 plus 8 equals 12, so no energy is lost or made up.": [
-   242.695,
-   9.226
-  ],
-  "narrator|Yes! A gets 1 part = 4 units. B gets 2 parts = 8 units. 4 plus 8 equals 12, so no energy is lost or made up.": [
-   252.17,
-   9.609
-  ],
-  "narrator|Close! Check which channel should get more. B gets the bigger share.": [
-   262.029,
-   3.595
-  ],
-  "narrator|Those shares are equal. In 1 to 2, B gets 2 times as much as A.": [
-   265.874,
-   3.879
-  ],
-  "narrator|1 and 2 only make 3 units. All 12 units need to be shared out.": [
-   270.003,
-   4.354
-  ],
-  "narrator|1 to 2 means A gets 1 part and B gets 2 parts. That is 3 parts, all the same size.": [
-   274.607,
-   5.701
-  ],
-  "narrator|Share the 12 units out one at a time: one into each part, round and round.": [
-   280.557,
-   4.607
-  ],
-  "narrator|Every part got the same amount. Count the units in one part.": [
-   285.415,
-   3.53
-  ],
-  "narrator|How many units are in one part? Then A gets 1 part, and B gets 2 parts.": [
-   289.194,
-   4.483
-  ],
-  "narrator|What is one third of the 12 deck tiles?": [
-   293.927,
-   2.169
-  ],
-  "narrator|One third means split the tiles into 3 equal groups.": [
-   296.347,
-   3.262
-  ],
-  "narrator|12 tiles in 3 equal groups. How many in each group?": [
-   299.859,
-   3.54
-  ],
-  "narrator|12 divided by 3 equals 4, so one third of 12 is 4.": [
-   303.649,
+   219.523,
    4.108
   ],
+  "narrator|What number comes on the last tile? That is 6 plus 6.": [
+   223.88,
+   4.198
+  ],
+  "narrator|How many deck tiles are in 2 rows of 6?": [
+   228.328,
+   2.676
+  ],
+  "narrator|2 rows of 6 means 2 groups of 6.": [
+   231.254,
+   2.907
+  ],
+  "narrator|2 times 6 is the same as 6 plus 6.": [
+   234.41,
+   3.328
+  ],
+  "narrator|2 times 6 equals 12. The deck needs 12 tiles.": [
+   237.988,
+   4.623
+  ],
+  "narrator|Yes! 2 times 6 equals 12. The deck needs 12 tiles.": [
+   242.861,
+   5.369
+  ],
+  "narrator|It looks like the 2 and the 6 were added. Each row has 6 tiles, and there are 2 rows.": [
+   248.48,
+   6.617
+  ],
+  "narrator|2 rows of 6 means 2 equal groups, with 6 in each group.": [
+   255.347,
+   4.74
+  ],
+  "narrator|Here is one group of 6.": [
+   260.337,
+   1.771
+  ],
+  "narrator|And another group of 6.": [
+   262.359,
+   1.779
+  ],
+  "narrator|So 2 times 6 is the same as 6 plus 6.": [
+   264.388,
+   3.853
+  ],
+  "narrator|What is 2 times 6? You can add the rows if that helps.": [
+   268.491,
+   4.621
+  ],
+  "narrator|Split 12 units of stabilizer energy between channels A and B in a 1 to 2 ratio.": [
+   273.362,
+   7.062
+  ],
+  "narrator|1 to 2 means B gets 2 parts for every 1 part A gets. That is 3 parts in all.": [
+   280.674,
+   7.0
+  ],
+  "narrator|12 units divided by 3 parts = 4 units in each part.": [
+   287.924,
+   4.721
+  ],
+  "narrator|A gets 1 part = 4 units. B gets 2 parts = 8 units. 4 plus 8 equals 12, so no energy is lost or made up.": [
+   292.895,
+   11.938
+  ],
+  "narrator|Yes! A gets 1 part = 4 units. B gets 2 parts = 8 units. 4 plus 8 equals 12, so no energy is lost or made up.": [
+   305.083,
+   12.887
+  ],
+  "narrator|Close! Check which channel should get more. B gets the bigger share.": [
+   318.22,
+   4.522
+  ],
+  "narrator|Those shares are equal. In 1 to 2, B gets 2 times as much as A.": [
+   322.992,
+   5.048
+  ],
+  "narrator|1 and 2 only make 3 units. All 12 units need to be shared out.": [
+   328.29,
+   5.237
+  ],
+  "narrator|1 to 2 means A gets 1 part and B gets 2 parts. That is 3 parts, all the same size.": [
+   333.777,
+   7.485
+  ],
+  "narrator|Share the 12 units out one at a time: one into each part, round and round.": [
+   341.512,
+   6.003
+  ],
+  "narrator|Every part got the same amount. Count the units in one part.": [
+   347.764,
+   4.397
+  ],
+  "narrator|How many units are in one part? Then A gets 1 part, and B gets 2 parts.": [
+   352.412,
+   5.689
+  ],
+  "narrator|What is one third of the 12 deck tiles?": [
+   358.35,
+   2.45
+  ],
+  "narrator|One third means split the tiles into 3 equal groups.": [
+   361.05,
+   3.903
+  ],
+  "narrator|12 tiles in 3 equal groups. How many in each group?": [
+   365.203,
+   4.855
+  ],
+  "narrator|12 divided by 3 equals 4, so one third of 12 is 4.": [
+   370.308,
+   5.246
+  ],
   "narrator|Yes! 12 divided by 3 equals 4, so one third of 12 is 4.": [
-   308.007,
-   4.595
+   375.804,
+   6.262
   ],
   "narrator|One third is a smaller part of the deck, so the answer is less than 12.": [
-   312.851,
-   4.382
+   382.316,
+   5.242
   ],
   "narrator|Not quite. Split all 12 tiles into 3 equal groups instead.": [
-   317.484,
-   4.06
+   387.808,
+   5.052
   ],
   "narrator|To find one third, we share all 12 tiles into 3 equal groups.": [
-   321.793,
-   4.214
+   393.11,
+   5.109
   ],
   "narrator|Deal them out like cards: one to each group, again and again, until none are left.": [
-   326.258,
-   4.674
+   398.469,
+   6.067
   ],
   "narrator|Every group got the same number of tiles. Count the tiles of one colour.": [
-   331.182,
-   4.105
+   404.786,
+   5.169
   ],
   "narrator|How many tiles are in one group? That is one third of 12.": [
-   335.537,
-   3.63
+   410.205,
+   4.57
   ]
  }
 }
