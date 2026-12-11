@@ -3,14 +3,16 @@
  * input/HUD → fixed-step loop. Exposes a read-only test hook only in test builds.
  */
 import { createFixedStep } from './app/loop.ts';
-import { Game, type SaveStatus } from './app/game.ts';
-import { BASIC_MATERIAL_IDS, MATERIALS } from './content/materials.ts';
-import { WOODLAND } from './content/woodland.ts';
+import { Game, type BuildTool, type SaveStatus } from './app/game.ts';
+import { BASIC_MATERIAL_IDS } from './content/materials.ts';
+import { PIECES, PIECE_BY_ID } from './content/catalog.ts';
+import { PALETTE_IDS } from './content/palette.ts';
+import { PLOT, WOODLAND } from './content/woodland.ts';
 import { STORY } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { PROJECTS } from './content/projects.ts';
 import { groundHeight } from './domain/world/region.ts';
-import type { Vec3i } from './domain/world/grid.ts';
+import type { Rotation, Vec3i } from './domain/world/grid.ts';
 import { InputController, type Action } from './input/input.ts';
 import { openIndexedDbBackend } from './persistence/indexedDbBackend.ts';
 import { DEFAULT_SOUND, MemoryBackend, SaveStore, type OpenResult, type SaveBackend } from './persistence/save.ts';
@@ -20,6 +22,8 @@ import { CAMERA_LIMITS, WorldView } from './render/view.ts';
 import { ChallengePanel, renderGradeOptions, type GradeChoice } from './ui/challengePanel.ts';
 import { Creator } from './ui/creator.ts';
 import { makeMovable, watchViewport } from './ui/movable.ts';
+import { BuildPanel, TOOLS } from './ui/buildPanel.ts';
+import { renderPieceIcons } from './render/icons.ts';
 import { ExplainerView } from './ui/explainerView.ts';
 import { ReadAloud } from './audio/voice.ts';
 import { UI_LINES } from './audio/lines.ts';
@@ -77,7 +81,7 @@ async function boot(): Promise<void> {
   let store: SaveStore;
   let opened: OpenResult;
   try {
-    store = new SaveStore(await openBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS });
+    store = new SaveStore(await openBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, palette: PALETTE_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS });
     opened = await store.open();
   } catch {
     return showFallback('This browser is blocking local saving (for example, a private window with storage turned off). Try a normal window.');
@@ -157,51 +161,65 @@ async function boot(): Promise<void> {
   const interactBtn = $('btn-interact');
   const speech = $('speech');
   const settings = $('settings');
-  const materialsEl = $('materials');
-  const toolPlace = $('tool-place');
-  const toolRemove = $('tool-remove');
   const reduced = $<HTMLInputElement>('opt-reduced-motion');
   reduced.checked = game.settings.reducedMotion;
 
-  for (const [i, m] of MATERIALS.filter((d) => d.basic).entries()) {
-    const b = document.createElement('button');
-    b.className = 'chip';
-    b.setAttribute('role', 'radio');
-    b.dataset.material = m.id;
-    b.innerHTML = `<span class="swatch" style="background:#${m.color.toString(16).padStart(6, '0')}"></span>${m.label}<span class="sr-only"> (key ${i + 1})</span>`;
-    b.addEventListener('click', () => selectMaterial(m.id));
-    materialsEl.append(b);
-  }
-  const selectMaterial = (id: string) => {
-    game.build.material = id;
-    if (game.build.tool !== 'place') setTool('place');
-    refreshBuildUi();
-  };
-  const setTool = (t: 'place' | 'remove') => {
+  /** The cell a tool works on: the top piece in the column (paint, copy, remove) or the spot above it (place). */
+  const setTool = (t: BuildTool) => {
+    const was = game.build.tool;
     game.build.tool = t;
-    if (t === 'remove') {
-      // point at the top block in this column, if any
-      const c = game.build.cursor;
-      if (c && c[1] > 0) game.setCursor([c[0], game.surfaceY(c[0], c[2]) - 1, c[2]]);
-    } else {
-      const c = game.build.cursor;
-      if (c) game.setCursor([c[0], game.surfaceY(c[0], c[2]), c[2]]);
+    const c = game.build.cursor;
+    const onPiece = (x: BuildTool) => x !== 'place';
+    if (c && onPiece(t) !== onPiece(was)) {
+      if (onPiece(t)) {
+        if (!game.pieceAt(c) && c[1] > 0) game.setCursor([c[0], game.surfaceY(c[0], c[2]) - 1, c[2]]);
+      } else if (game.pieceAt(c)) game.setCursor([c[0], game.surfaceY(c[0], c[2]), c[2]]);
     }
     refreshBuildUi();
   };
+  const kit = new BuildPanel(buildPanel, {
+    build: game.build,
+    setTool,
+    changed: () => refreshBuildUi(),
+    turn: () => doTurn(),
+    pieceChosen: () => { game.build.rotation = facingRotation(); },
+    undo: () => { game.undo(); refreshBuildUi(); },
+    redo: () => { game.redo(); refreshBuildUi(); },
+    canUndo: () => game.canUndo(),
+    canRedo: () => game.canRedo(),
+  });
+  /** The turn that makes a new piece climb away from the camera (and face back toward it). */
+  const facingRotation = (): Rotation => {
+    const { forward } = v.cameraBasis();
+    return Math.abs(forward[0]) > Math.abs(forward[1]) ? (forward[0] > 0 ? 270 : 90) : forward[1] > 0 ? 0 : 180;
+  };
+  const doTurn = () => {
+    if (game.build.tool !== 'place' || !PIECE_BY_ID.get(game.build.shape)?.turns) {
+      say(game.build.tool === 'place' ? 'This piece looks the same every way round.' : 'Turning is for placing pieces.');
+      return;
+    }
+    game.turnPiece();
+    refreshBuildUi();
+  };
+  let iconsDrawn = false;
+  const drawIcons = () => {
+    if (iconsDrawn) return;
+    iconsDrawn = true;
+    // after the panel is on screen, so opening build mode never waits for the pictures
+    requestAnimationFrame(() => setTimeout(() => kit.setIcons(renderPieceIcons(PIECES.map((p) => p.id))), 0));
+  };
   const refreshBuildUi = () => {
-    for (const b of materialsEl.querySelectorAll<HTMLButtonElement>('button')) b.setAttribute('aria-checked', String(b.dataset.material === game.build.material));
-    toolPlace.setAttribute('aria-checked', String(game.build.tool === 'place'));
-    toolRemove.setAttribute('aria-checked', String(game.build.tool === 'remove'));
-    confirmBtn.textContent = game.build.tool === 'place' ? 'Place here' : 'Remove this';
+    kit.refresh();
     const c = game.build.cursor;
     const p = game.previewCursor();
     confirmBtn.setAttribute('aria-disabled', String(!p.valid));
     targetEl.dataset.valid = String(p.valid);
-    if (!c) targetEl.textContent = 'Tap a spot on your plot.';
+    if (!c) targetEl.textContent = 'Tap a spot on your meadow.';
     else {
-      const where = `Spot ${c[0] - 2}, ${c[2] - 1}, layer ${c[1] - 1}`; // child-friendly coordinates relative to the plot corner
-      targetEl.textContent = p.valid ? `${where}: ready.` : `${where}: ${p.reason ? REJECT_TEXT[p.reason] : 'Choose a spot.'}`;
+      // child-friendly coordinates: counted from the meadow's corner post, starting at 1
+      const where = `Spot ${c[0] - PLOT.min[0] + 1}, ${c[2] - PLOT.min[2] + 1}, layer ${c[1] - PLOT.min[1] + 1}`;
+      const reason = p.reason === 'nothing_to_paint' && game.build.tool === 'pick' ? 'Point at one of your pieces to copy it.' : p.reason ? REJECT_TEXT[p.reason] : 'Choose a spot.';
+      targetEl.textContent = p.valid ? `${where}: ready.` : `${where}: ${reason}`;
     }
     document.body.style.setProperty('--build-panel-h', `${buildPanel.offsetHeight + 16}px`);
     updateInsets();
@@ -209,8 +227,9 @@ async function boot(): Promise<void> {
   const updateInsets = () => {
     if (!game.build.active) return v.setInsets(0, 0);
     const r = buildPanel.getBoundingClientRect();
-    const column = r.height > window.innerHeight * 0.6 && r.left > window.innerWidth * 0.4;
-    v.setInsets(column ? window.innerWidth - r.left : 0, column ? 0 : window.innerHeight - r.top);
+    // a column on the right (wide screens, phones held sideways, or dragged there) narrows the view; a bar along the bottom shortens it
+    const side = r.left > window.innerWidth * 0.45;
+    v.setInsets(side ? Math.max(0, window.innerWidth - r.left) : 0, side ? 0 : Math.max(0, window.innerHeight - r.top));
   };
   const setBuild = (on: boolean) => {
     game.setBuildActive(on);
@@ -220,12 +239,17 @@ async function boot(): Promise<void> {
     if (!on) updateInsets();
     if (on) {
       speech.hidden = true;
+      game.build.rotation = facingRotation();
       refreshBuildUi();
-      say('Build mode: choose a material, pick a spot on your plot, then press Place.');
+      drawIcons();
+      say('Build mode: choose a piece, a material and a colour, tap a spot on your meadow, then press Place.');
     }
   };
   const doConfirm = () => {
+    const copying = game.build.tool === 'pick';
     const r = game.confirmBuild();
+    // after a copy the kit opens on the copied piece's shelf and material's kind
+    if (copying && game.build.tool === 'place') kit.showChosen();
     if (r?.kind === 'applied' && game.build.tool === 'remove') {
       const c = game.build.cursor!;
       if (c[1] > groundHeight(WOODLAND, c[0], c[2])) game.setCursor([c[0], c[1] - 1, c[2]]);
@@ -466,14 +490,12 @@ async function boot(): Promise<void> {
       case 'cursorUp': return nudge('up');
       case 'cursorDown': return nudge('down');
       case 'confirm': return doConfirm();
-      case 'toggleTool': return setTool(game.build.tool === 'place' ? 'remove' : 'place');
-      case 'material1': case 'material2': case 'material3': case 'material4': {
-        const basic = MATERIALS.filter((m) => m.basic);
-        const m = basic[Number(a.slice(-1)) - 1];
-        if (m) selectMaterial(m.id);
-        return;
-      }
+      case 'toggleTool': return setTool(TOOLS[(TOOLS.indexOf(game.build.tool) + 1) % TOOLS.length]!);
+      case 'turn': return doTurn();
+      case 'undo': game.undo(); return refreshBuildUi();
+      case 'redo': game.redo(); return refreshBuildUi();
       default:
+        if (a.startsWith('choose')) kit.choose(Number(a.slice(6)));
     }
   };
 
@@ -489,6 +511,8 @@ async function boot(): Promise<void> {
       const p = v.pick(x, y);
       if (!p) return;
       game.setCursor(game.build.tool === 'place' ? p.placeCell : p.hitCell);
+      // copying changes nothing in the world, so a tap on a piece copies it straight away
+      if (game.build.tool === 'pick' && p.hitIsBlock) return doConfirm();
       refreshBuildUi();
     },
   });
@@ -496,8 +520,6 @@ async function boot(): Promise<void> {
   buildBtn.addEventListener('click', () => setBuild(!game.build.active));
   $('btn-exit-build').addEventListener('click', () => setBuild(false));
   confirmBtn.addEventListener('click', doConfirm);
-  toolPlace.addEventListener('click', () => setTool('place'));
-  toolRemove.addEventListener('click', () => setTool('remove'));
   $('btn-jump').addEventListener('click', () => input.queueJump());
   interactBtn.addEventListener('click', () => handleAction('interact'));
   $('btn-speech-next').addEventListener('click', showLine);
@@ -613,7 +635,10 @@ async function boot(): Promise<void> {
       groundBelow: groundBelow(game, pos),
       time,
       reducedMotion: game.settings.reducedMotion,
-      build: { active: game.build.active, cursor: game.build.cursor, tool: game.build.tool, valid: preview.valid, material: game.build.material },
+      build: {
+        active: game.build.active, cursor: game.build.cursor, tool: game.build.tool, valid: preview.valid,
+        material: game.build.material, shape: game.build.shape, color: game.build.color, rotation: game.build.rotation,
+      },
       news,
       showPlan: game.bridgeStage() === 'plan' || game.bridgeStage() === 'build',
       guide: goal ? [goal.x, goal.z] : null,
@@ -639,7 +664,8 @@ async function boot(): Promise<void> {
         avatar: [...game.avatar.pos],
         onGround: game.avatar.onGround,
         revision: game.world.revision,
-        edits: [...game.world.edits].map(([k, e]) => ({ cell: k, material: e.material })),
+        edits: [...game.world.edits].map(([k, e]) => (e.shape === 'cube' && e.color === null && e.rotation === 0 ? { cell: k, material: e.material } : { cell: k, material: e.material, shape: e.shape, color: e.color, rotation: e.rotation })),
+        kit: { tab: kit.openList, undo: game.canUndo(), redo: game.canRedo(), pieces: v.blockStats() },
         saveStatus: game.saveStatus,
         story: game.story,
         learning: game.learning,
@@ -659,6 +685,9 @@ async function boot(): Promise<void> {
       }),
       projectCell: (c: Vec3i) => v.projectCell(c),
       distinctColors: () => v.distinctColors(),
+      /** draw calls and triangles in the last frame (for checking the cost of the larger world) */
+      census: () => v.census(),
+      renderInfo: () => ({ ...v.renderer.info.render, geometries: v.renderer.info.memory.geometries, programs: v.renderer.info.programs?.length ?? 0 }),
       flush: () => game.flush(),
       /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
       placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),

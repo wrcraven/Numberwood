@@ -4,9 +4,11 @@ export type Snapshot = {
   avatar: [number, number, number];
   onGround: boolean;
   revision: number;
-  edits: { cell: string; material: string }[];
+  /** plain timber-style blocks show cell and material only; other pieces also show shape, paint and turn */
+  edits: { cell: string; material: string; shape?: string; color?: string | null; rotation?: number }[];
   saveStatus: string;
-  build: { active: boolean; mode: string; tool: string; material: string; cursor: [number, number, number] | null };
+  build: { active: boolean; mode: string; tool: string; material: string; shape: string; color: string | null; rotation: number; cursor: [number, number, number] | null };
+  kit: { tab: string; undo: boolean; redo: boolean; pieces: { pieces: number; batches: number } };
   project: { placed: number; total: number; complete: boolean; matched: string[] };
   appearance: { name: string; species: string; fur: string; cloth: string; hat: string; hatColor: string; pack: string; marking: string; eyes: string; packColor: string; markColor: string };
   settings: { reducedMotion: boolean; readAloud: boolean; music: number };

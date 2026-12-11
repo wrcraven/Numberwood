@@ -6,6 +6,7 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
+import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { populateAvatar } from './avatar.ts';
 import type { Appearance } from '../domain/avatar/appearance.ts';
 import { cellNoise } from '../domain/math/rng.ts';
@@ -146,12 +147,20 @@ export interface Forest {
   clearView(target: THREE.Vector3, camera: THREE.Vector3): void;
   /** how many trees are hidden right now (a test aid) */
   hidden(): number;
+  /** full detail for trees near this point, simpler clumps far away */
+  near(at: THREE.Vector3): void;
 }
+const TREE_DETAIL_RANGE = 34;
+
+/** Trees and ground details are split into square chunks of the map, so the camera and the sun's shadow only draw the chunks they can see. */
+const CHUNK = 24;
+const chunkOf = (region: Region, x: number, z: number) => `${Math.floor((x - region.origin[0]) / CHUNK)},${Math.floor((z - region.origin[1]) / CHUNK)}`;
 
 /**
- * Every tree in two instanced meshes (trunks, leaf clumps), so hundreds of
- * trees cost two draw calls. Each tree keeps the shape the first hand-made
- * trees had: a tapering trunk and three to five leafy clumps around its top.
+ * Every tree as instanced trunks and leaf clumps, one pair of meshes per map
+ * chunk, so hundreds of trees cost a few draw calls and only nearby chunks
+ * are drawn into the sun's shadow. Each tree keeps the shape the first
+ * hand-made trees had: a tapering trunk and three to five leafy clumps.
  */
 function buildForest(region: Region): Forest {
   const g = new THREE.Group();
@@ -159,59 +168,105 @@ function buildForest(region: Region): Forest {
   const trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 1, 7);
   trunkGeo.translate(0, 0.5, 0);
   const leafGeo = new THREE.IcosahedronGeometry(1, 1);
-  const clumps = TREES.reduce((sum, [x, z]) => sum + 3 + Math.floor(cellNoise(x, 0, z, 3) * 3), 0);
-  const trunks = new THREE.InstancedMesh(trunkGeo, std(0xffffff), TREES.length);
-  const leaves = new THREE.InstancedMesh(leafGeo, std(0xffffff, { flatShading: true }), clumps);
-  trunks.castShadow = leaves.castShadow = true;
-  trunks.name = 'tree-trunks';
-  leaves.name = 'tree-leaves';
+  // far away (in the haze) a clump needs a quarter of the facets
+  const leafGeoFar = new THREE.IcosahedronGeometry(1, 0);
+  const trunkMat = std(0xffffff);
+  const leafMat = std(0xffffff, { flatShading: true });
+  const blobsOf = (x: number, z: number) => 3 + Math.floor(cellNoise(x, 0, z, 3) * 3);
+  // which trees live in which chunk
+  const byChunk = new Map<string, number[]>();
+  TREES.forEach(([x, z], i) => {
+    const key = chunkOf(region, x, z);
+    byChunk.set(key, [...(byChunk.get(key) ?? []), i]);
+  });
+  interface Chunk { trunks: THREE.InstancedMesh; leaves: THREE.InstancedMesh; leavesFar: THREE.InstancedMesh; box: THREE.Box3; trunkBase: Float32Array; leafBase: Float32Array }
+  /** each tree's crown (a sphere round its leaves), its chunk and its own instances there */
+  const crowns: { x: number; y: number; z: number; r: number; chunk: Chunk; trunk: number; first: number; count: number }[] = new Array(TREES.length);
   const m = new THREE.Matrix4();
   const q = new THREE.Quaternion();
   const c = new THREE.Color();
   const up = new THREE.Vector3(0, 1, 0);
-  /** each tree's crown (a sphere round its leaves) and which leaf instances are its own */
-  const crowns: { x: number; y: number; z: number; r: number; first: number; count: number }[] = [];
+  const chunks: Chunk[] = [];
+  for (const [key, ids] of byChunk) {
+    const clumps = ids.reduce((sum, i) => sum + blobsOf(TREES[i]![0], TREES[i]![1]), 0);
+    const trunks = new THREE.InstancedMesh(trunkGeo, trunkMat, ids.length);
+    const leaves = new THREE.InstancedMesh(leafGeo, leafMat, clumps);
+    trunks.castShadow = leaves.castShadow = true;
+    trunks.name = `tree-trunks-${key}`;
+    leaves.name = `tree-leaves-${key}`;
+    const leavesFar = new THREE.InstancedMesh(leafGeoFar, leafMat, clumps);
+    leavesFar.castShadow = true;
+    leavesFar.name = `tree-leaves-far-${key}`;
+    leavesFar.visible = false;
+    const [cx, cz] = key.split(',').map(Number) as [number, number];
+    const x0 = region.origin[0] + cx * CHUNK, z0 = region.origin[1] + cz * CHUNK;
+    const box = new THREE.Box3(new THREE.Vector3(x0, -8, z0), new THREE.Vector3(x0 + CHUNK, 40, z0 + CHUNK));
+    const chunk: Chunk = { trunks, leaves, leavesFar, box, trunkBase: new Float32Array(0), leafBase: new Float32Array(0) };
+    let k = 0;
+    ids.forEach((i, local) => {
+      const [x, z] = TREES[i]!;
+      const ground = groundHeight(region, x, z);
+      const scale = treeScale(x, z);
+      const n = cellNoise(x, 0, z, 3);
+      const trunkH = (2.6 + n) * scale;
+      const turn = n * Math.PI * 2;
+      m.compose(new THREE.Vector3(x + 0.5, ground, z + 0.5), q.setFromAxisAngle(up, turn), new THREE.Vector3(scale, trunkH, scale));
+      trunks.setMatrixAt(local, m);
+      trunks.setColorAt(local, c.setHex(0x6d4a2e).multiplyScalar(0.9 + cellNoise(x, 7, z, 3) * 0.2));
+      const blobs = blobsOf(x, z);
+      crowns[i] = { x: x + 0.5, y: ground + trunkH + 0.25 * scale, z: z + 0.5, r: 1.75 * scale, chunk, trunk: local, first: k, count: blobs };
+      for (let j = 0; j < blobs; j++) {
+        const r = (0.9 + cellNoise(x, j, z, 9) * 0.6) * scale;
+        const a = (j / blobs) * Math.PI * 2 + n * 6 + turn;
+        const p = new THREE.Vector3(x + 0.5 + Math.cos(a) * 0.6 * scale, ground + trunkH + (j % 2) * 0.5 * scale - 0.2, z + 0.5 - Math.sin(a) * 0.6 * scale);
+        m.compose(p, q.setFromAxisAngle(up, a), new THREE.Vector3(r, r, r));
+        leaves.setMatrixAt(k, m);
+        leaves.setColorAt(k++, c.setHex(leafColors[(j + Math.floor(n * 5)) % leafColors.length]!));
+      }
+    });
+    for (const mesh of [trunks, leaves]) {
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+    }
+    chunk.trunkBase = Float32Array.from(trunks.instanceMatrix.array as Float32Array);
+    chunk.leafBase = Float32Array.from(leaves.instanceMatrix.array as Float32Array);
+    // the far clumps share the near ones' places and colours (hiding a tree hides both)
+    leavesFar.instanceMatrix = leaves.instanceMatrix;
+    leavesFar.instanceColor = leaves.instanceColor;
+    leavesFar.boundingSphere = leaves.boundingSphere;
+    chunks.push(chunk);
+    g.add(trunks, leaves, leavesFar);
+  }
+
+  // a finer grid of tree ids for the camera check
   const BUCKET = 8;
   const buckets = new Map<string, number[]>();
-  let k = 0;
   TREES.forEach(([x, z], i) => {
-    const ground = groundHeight(region, x, z);
-    const scale = treeScale(x, z);
-    const n = cellNoise(x, 0, z, 3);
-    const trunkH = (2.6 + n) * scale;
-    const turn = n * Math.PI * 2;
-    m.compose(new THREE.Vector3(x + 0.5, ground, z + 0.5), q.setFromAxisAngle(up, turn), new THREE.Vector3(scale, trunkH, scale));
-    trunks.setMatrixAt(i, m);
-    trunks.setColorAt(i, c.setHex(0x6d4a2e).multiplyScalar(0.9 + cellNoise(x, 7, z, 3) * 0.2));
-    const blobs = 3 + Math.floor(n * 3);
-    crowns.push({ x: x + 0.5, y: ground + trunkH + 0.25 * scale, z: z + 0.5, r: 1.75 * scale, first: k, count: blobs });
     const key = `${Math.floor(x / BUCKET)},${Math.floor(z / BUCKET)}`;
     buckets.set(key, [...(buckets.get(key) ?? []), i]);
-    for (let j = 0; j < blobs; j++) {
-      const r = (0.9 + cellNoise(x, j, z, 9) * 0.6) * scale;
-      const a = (j / blobs) * Math.PI * 2 + n * 6 + turn;
-      const p = new THREE.Vector3(x + 0.5 + Math.cos(a) * 0.6 * scale, ground + trunkH + (j % 2) * 0.5 * scale - 0.2, z + 0.5 - Math.sin(a) * 0.6 * scale);
-      m.compose(p, q.setFromAxisAngle(up, a), new THREE.Vector3(r, r, r));
-      leaves.setMatrixAt(k, m);
-      leaves.setColorAt(k++, c.setHex(leafColors[(j + Math.floor(n * 5)) % leafColors.length]!));
-    }
   });
-  for (const mesh of [trunks, leaves]) {
-    mesh.instanceMatrix.needsUpdate = true;
-    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
-    mesh.computeBoundingSphere();
-  }
-  g.add(trunks, leaves);
-
-  const base = Float32Array.from(leaves.instanceMatrix.array as Float32Array);
-  const trunkBase = Float32Array.from(trunks.instanceMatrix.array as Float32Array);
   const hidden = new Set<number>();
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), p = new THREE.Vector3(), closest = new THREE.Vector3();
   const seg = new THREE.Line3(a, b);
+  const show = (i: number, on: boolean, dirty: Set<THREE.InstancedMesh>) => {
+    const t = crowns[i]!;
+    const { trunks, leaves, trunkBase, leafBase } = t.chunk;
+    for (let j = t.first; j < t.first + t.count; j++) leaves.setMatrixAt(j, on ? m.fromArray(leafBase, j * 16) : zero);
+    trunks.setMatrixAt(t.trunk, on ? m.fromArray(trunkBase, t.trunk * 16) : zero);
+    dirty.add(trunks).add(leaves);
+  };
   return {
     group: g,
     hidden: () => hidden.size,
+    near(at) {
+      for (const ch of chunks) {
+        const close = ch.box.distanceToPoint(at) < TREE_DETAIL_RANGE;
+        ch.leaves.visible = close;
+        ch.leavesFar.visible = !close;
+      }
+    },
     clearView(target, camera) {
       a.copy(target);
       b.copy(camera);
@@ -228,24 +283,10 @@ function buildForest(region: Region): Forest {
           }
         }
       }
-      let changed = false;
-      for (const i of hidden) {
-        if (now.has(i)) continue;
-        const t = crowns[i]!;
-        for (let j = t.first; j < t.first + t.count; j++) leaves.setMatrixAt(j, m.fromArray(base, j * 16));
-        trunks.setMatrixAt(i, m.fromArray(trunkBase, i * 16));
-        hidden.delete(i);
-        changed = true;
-      }
-      for (const i of now) {
-        if (hidden.has(i)) continue;
-        const t = crowns[i]!;
-        for (let j = t.first; j < t.first + t.count; j++) leaves.setMatrixAt(j, zero);
-        trunks.setMatrixAt(i, zero);
-        hidden.add(i);
-        changed = true;
-      }
-      if (changed) leaves.instanceMatrix.needsUpdate = trunks.instanceMatrix.needsUpdate = true;
+      const dirty = new Set<THREE.InstancedMesh>();
+      for (const i of hidden) if (!now.has(i)) { show(i, true, dirty); hidden.delete(i); }
+      for (const i of now) if (!hidden.has(i)) { show(i, false, dirty); hidden.add(i); }
+      for (const mesh of dirty) mesh.instanceMatrix.needsUpdate = true;
     },
   };
 }
@@ -435,53 +476,99 @@ function plotMarkers(): THREE.Group {
   return g;
 }
 
-function groundDetails(region: Region): THREE.Group {
+/** Flowers, stones and mushrooms, by map chunk; chunks far from the explorer are not drawn (they would be a few pixels in the fog). */
+export interface Details {
+  group: THREE.Group;
+  /** show only the chunks within reach of this point */
+  near(at: THREE.Vector3): void;
+}
+const DETAIL_RANGE = 46;
+
+function groundDetails(region: Region): Details {
   const g = new THREE.Group();
-  const flowerGeo = new THREE.IcosahedronGeometry(0.09, 0);
+  g.name = 'ground-details';
+  const flowerGeo = new THREE.OctahedronGeometry(0.1, 0);
   const stoneGeo = new THREE.DodecahedronGeometry(0.22, 0);
-  const capGeo = new THREE.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
-  const stemGeo = new THREE.CylinderGeometry(0.05, 0.06, 0.18, 6);
+  // a mushroom is one piece: cream stem under a red cap (vertex colours)
+  const cap = new THREE.SphereGeometry(0.16, 8, 4, 0, Math.PI * 2, 0, Math.PI / 2).toNonIndexed();
+  cap.translate(0, 0.09, 0);
+  const stem = new THREE.CylinderGeometry(0.05, 0.06, 0.18, 6).toNonIndexed();
+  const paint = (geo: THREE.BufferGeometry, hex: number) => {
+    const col = new THREE.Color(hex);
+    const n = geo.getAttribute('position')!.count;
+    geo.setAttribute('color', new THREE.BufferAttribute(Float32Array.from({ length: n * 3 }, (_, i) => [col.r, col.g, col.b][i % 3]!), 3));
+    geo.deleteAttribute('uv');
+    return geo;
+  };
+  const mushroomGeo = mergeGeometries([paint(cap, 0xc4553a), paint(stem, 0xf2ead6)], false);
   const flowerColors = [0xf4d35e, 0xf28482, 0xffffff, 0xb8a1f7];
-  const FLOWERS = 1800, STONES = 900, MUSHROOMS = 450;
-  const flowers = flowerColors.map((c) => new THREE.InstancedMesh(flowerGeo, std(c), FLOWERS));
-  const stones = new THREE.InstancedMesh(stoneGeo, std(0x9a978e, { flatShading: true }), STONES);
-  const caps = new THREE.InstancedMesh(capGeo, std(0xc4553a), MUSHROOMS);
-  const stems = new THREE.InstancedMesh(stemGeo, std(0xf2ead6), MUSHROOMS);
-  const counts = { f: [0, 0, 0, 0], s: 0, m: 0 };
-  const m = new THREE.Matrix4();
+  const flowerMat = std(0xffffff);
+  const stoneMat = std(0x9a978e, { flatShading: true });
+  const mushroomMat = std(0xffffff, { vertexColors: true });
+  type Bits = { flowers: [number, number, number, number][]; stones: [number, number, number][]; mushrooms: [number, number, number][] };
+  const chunks = new Map<string, Bits>();
   const treeCols = new Set(TREES.map(([x, z]) => columnKey(x, z)));
   forEachColumn(region, (x, z) => {
     const h = groundHeight(region, x, z);
     if (h <= 0 || isMeadowColumn(x, z) || PATH_COLUMNS.has(columnKey(x, z)) || treeCols.has(columnKey(x, z))) return;
     if (x >= WORKSHOP.min[0] && x <= WORKSHOP.max[0] && z >= WORKSHOP.min[1] && z <= WORKSHOP.max[1]) return;
+    const key = chunkOf(region, x, z);
+    let bits = chunks.get(key);
+    if (!bits) chunks.set(key, (bits = { flowers: [], stones: [], mushrooms: [] }));
     const n = cellNoise(x, h, z, 11);
     const ox = 0.2 + cellNoise(x, 1, z, 12) * 0.6, oz = 0.2 + cellNoise(x, 2, z, 13) * 0.6;
     if (n < 0.16) {
       const k = Math.floor(cellNoise(x, 3, z, 14) * 4);
-      for (let j = 0; j < 3 && counts.f[k]! < FLOWERS; j++) {
-        m.makeTranslation(x + ox + j * 0.12, h + 0.12, z + oz - j * 0.1);
-        flowers[k]!.setMatrixAt(counts.f[k]!++, m);
-      }
-    } else if (n > 0.95 && counts.s < STONES) {
-      m.makeTranslation(x + ox, h + 0.08, z + oz);
-      stones.setMatrixAt(counts.s++, m);
-    } else if (n > 0.9 && n <= 0.95 && counts.m < MUSHROOMS) {
-      m.makeTranslation(x + ox, h + 0.18, z + oz);
-      caps.setMatrixAt(counts.m, m);
-      m.makeTranslation(x + ox, h + 0.09, z + oz);
-      stems.setMatrixAt(counts.m++, m);
-    }
+      for (let j = 0; j < 3; j++) bits.flowers.push([x + ox + j * 0.12, h + 0.12, z + oz - j * 0.1, k]);
+    } else if (n > 0.95) bits.stones.push([x + ox, h + 0.08, z + oz]);
+    else if (n > 0.9) bits.mushrooms.push([x + ox, h + 0.09, z + oz]);
   });
-  flowers.forEach((f, i) => { f.count = counts.f[i]!; g.add(f); });
-  stones.count = counts.s;
-  caps.count = stems.count = counts.m;
-  g.add(stones, caps, stems);
-  return g;
+  const m = new THREE.Matrix4();
+  const c = new THREE.Color();
+  const parts: { box: THREE.Box3; meshes: THREE.InstancedMesh[] }[] = [];
+  for (const [key, bits] of chunks) {
+    const meshes: THREE.InstancedMesh[] = [];
+    if (bits.flowers.length) {
+      const f = new THREE.InstancedMesh(flowerGeo, flowerMat, bits.flowers.length);
+      bits.flowers.forEach(([x, y, z, k], i) => { f.setMatrixAt(i, m.makeTranslation(x, y, z)); f.setColorAt(i, c.setHex(flowerColors[k]!)); });
+      meshes.push(f);
+    }
+    if (bits.stones.length) {
+      const st = new THREE.InstancedMesh(stoneGeo, stoneMat, bits.stones.length);
+      bits.stones.forEach(([x, y, z], i) => st.setMatrixAt(i, m.makeTranslation(x, y, z)));
+      meshes.push(st);
+    }
+    if (bits.mushrooms.length) {
+      const mu = new THREE.InstancedMesh(mushroomGeo, mushroomMat, bits.mushrooms.length);
+      bits.mushrooms.forEach(([x, y, z], i) => mu.setMatrixAt(i, m.makeTranslation(x, y, z)));
+      meshes.push(mu);
+    }
+    const [cx, cz] = key.split(',').map(Number) as [number, number];
+    const x0 = region.origin[0] + cx * CHUNK, z0 = region.origin[1] + cz * CHUNK;
+    parts.push({ box: new THREE.Box3(new THREE.Vector3(x0, -8, z0), new THREE.Vector3(x0 + CHUNK, 32, z0 + CHUNK)), meshes });
+    for (const mesh of meshes) {
+      mesh.name = `details-${key}`;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      g.add(mesh);
+    }
+  }
+  return {
+    group: g,
+    near(at) {
+      for (const p of parts) {
+        const on = p.box.distanceToPoint(at) < DETAIL_RANGE;
+        for (const mesh of p.meshes) mesh.visible = on;
+      }
+    },
+  };
 }
 
 export interface Scenery {
   group: THREE.Group;
   forest: Forest;
+  details: Details;
   wheel: Wheel;
   gear: THREE.Object3D | undefined;
   poiMarkers: Map<string, THREE.Object3D>;
@@ -493,7 +580,8 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
   const forest = buildForest(region);
   group.add(forest.group);
   const ws = workshop();
-  group.add(ws, brokenCrossing(), plotMarkers(), groundDetails(region));
+  const details = groundDetails(region);
+  group.add(ws, brokenCrossing(), plotMarkers(), details.group);
   const wheel = waterWheel();
   group.add(wheel.group);
   const poiMarkers = new Map<string, THREE.Object3D>();
@@ -506,7 +594,7 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
     poiMarkers.set(p.id, m);
     group.add(m);
   }
-  return { group, forest, wheel, gear: ws.getObjectByName('workshop-gear'), poiMarkers };
+  return { group, forest, details, wheel, gear: ws.getObjectByName('workshop-gear'), poiMarkers };
 }
 
 // ---------------------------------------------------------------------------

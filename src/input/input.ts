@@ -6,7 +6,8 @@ export type Action =
   | 'forward' | 'back' | 'left' | 'right' | 'jump' | 'interact' | 'toggleBuild'
   | 'camLeft' | 'camRight' | 'zoomIn' | 'zoomOut'
   | 'cursorForward' | 'cursorBack' | 'cursorLeft' | 'cursorRight' | 'cursorUp' | 'cursorDown'
-  | 'confirm' | 'toggleTool' | 'escape' | 'material1' | 'material2' | 'material3' | 'material4';
+  | 'confirm' | 'toggleTool' | 'escape' | 'turn' | 'undo' | 'redo'
+  | 'choose1' | 'choose2' | 'choose3' | 'choose4' | 'choose5' | 'choose6' | 'choose7' | 'choose8' | 'choose9';
 
 export const KEY_MAP: Readonly<Record<string, Action>> = {
   KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back',
@@ -14,8 +15,9 @@ export const KEY_MAP: Readonly<Record<string, Action>> = {
   Space: 'jump', KeyE: 'interact', KeyB: 'toggleBuild',
   KeyZ: 'camLeft', KeyC: 'camRight', Minus: 'zoomOut', Equal: 'zoomIn',
   KeyI: 'cursorForward', KeyK: 'cursorBack', KeyJ: 'cursorLeft', KeyL: 'cursorRight', KeyO: 'cursorUp', KeyU: 'cursorDown',
-  Enter: 'confirm', KeyT: 'toggleTool', Escape: 'escape',
-  Digit1: 'material1', Digit2: 'material2', Digit3: 'material3', Digit4: 'material4',
+  Enter: 'confirm', KeyT: 'toggleTool', Escape: 'escape', KeyR: 'turn',
+  Digit1: 'choose1', Digit2: 'choose2', Digit3: 'choose3', Digit4: 'choose4', Digit5: 'choose5',
+  Digit6: 'choose6', Digit7: 'choose7', Digit8: 'choose8', Digit9: 'choose9',
 };
 
 const HELD: ReadonlySet<Action> = new Set(['forward', 'back', 'left', 'right', 'camLeft', 'camRight']);
@@ -51,12 +53,24 @@ export class InputController {
     };
 
     on(window, 'keydown', (e) => {
-      const action = KEY_MAP[e.code];
-      if (!action) return;
       const t = e.target as HTMLElement | null;
       if (t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.isContentEditable)) return;
-      // a focused button handles its own Enter/Space activation
-      if (t && t.tagName === 'BUTTON' && (action === 'confirm' || action === 'jump')) return;
+      // Ctrl/Cmd+Z undoes, Ctrl/Cmd+Y or Ctrl/Cmd+Shift+Z redoes; every other shortcut belongs to the browser
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        if (!e.altKey && (e.code === 'KeyZ' || e.code === 'KeyY')) {
+          e.preventDefault();
+          if (!e.repeat) this.cb.onAction(e.code === 'KeyY' || e.shiftKey ? 'redo' : 'undo');
+        }
+        return;
+      }
+      const action = KEY_MAP[e.code];
+      if (!action) return;
+      // a focused button handles its own Enter/Space activation, except the builder's kit:
+      // there Space chooses the focused piece, material or colour and Enter builds (like submitting a form)
+      if (t && t.tagName === 'BUTTON' && (action === 'confirm' || action === 'jump')) {
+        const kitChoice = action === 'confirm' && t.getAttribute('role') === 'radio' && !!t.closest('[data-enter-confirms]');
+        if (!kitChoice) return;
+      }
       e.preventDefault();
       if (HELD.has(action)) this.held.add(action);
       if (e.repeat && !HELD.has(action) && !action.startsWith('cursor')) return;

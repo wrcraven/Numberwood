@@ -123,7 +123,7 @@ test.describe('M1 deck repair: carry the planks by hand', () => {
     // Build near the crossing is the free plot only: the deck is built by carrying, not by a button
     await place(page, 17.5, 11.5);
     await page.keyboard.press('KeyB');
-    await expect(page.locator('#materials')).toBeVisible();
+    await expect(page.locator('#piece-grid')).toBeVisible();
     expect((await snap(page)).build.active).toBe(true);
     await page.keyboard.press('Escape');
   });

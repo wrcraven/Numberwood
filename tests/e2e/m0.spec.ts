@@ -115,11 +115,13 @@ test.describe('M0 woodland', () => {
     const errors: string[] = [];
     await start(page, errors);
     await page.keyboard.press('KeyB');
-    await page.keyboard.press('Digit2'); // stone
+    await page.keyboard.press('Digit2'); // the second piece on the open shelf: a half block
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await snap(page)).edits.length).toBe(1);
-    expect((await snap(page)).edits[0]!.material).toBe('stone');
-    await page.keyboard.press('KeyT'); // remove tool targets the top block in the column
+    expect((await snap(page)).edits[0]).toMatchObject({ material: 'timber', shape: 'slab' });
+    // T steps through the tools: paint, copy, then remove (which targets the top piece in the column)
+    for (let i = 0; i < 3; i++) await page.keyboard.press('KeyT');
+    expect((await snap(page)).build.tool).toBe('remove');
     await page.keyboard.press('Enter');
     await expect.poll(async () => (await snap(page)).edits.length).toBe(0);
     await flush(page);

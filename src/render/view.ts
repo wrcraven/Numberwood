@@ -5,14 +5,17 @@
  */
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { MATERIALS, type MaterialDef } from '../content/materials.ts';
+import { MATERIAL_BY_ID, type Surface } from '../content/materials.ts';
+import { paintHex } from '../content/palette.ts';
 import { BANK, BRIDGE_POSTS, PLANK_STACK, PLOT } from '../content/woodland.ts';
 import { blueprintCells } from '../domain/world/blueprint.ts';
 import type { StoryDefs } from '../domain/narrative/story.ts';
 import { cellNoise } from '../domain/math/rng.ts';
 import { parseCellKey, type Vec3i } from '../domain/world/grid.ts';
 import { groundHeight, regionCentre, type Region } from '../domain/world/region.ts';
-import type { WorldState } from '../domain/world/state.ts';
+import type { BlockEdit, WorldState } from '../domain/world/state.ts';
+import type { ShapeId } from '../domain/world/shapes.ts';
+import { bodyMaterial, glassMaterial, glowMaterial, LAYERS, NATURAL_COLOR, pieceGeometry, pieceOutline, trimMaterial, WARM_LIGHT, type Layer } from './pieces.ts';
 import { populateAvatar } from './avatar.ts';
 import type { Appearance } from '../domain/avatar/appearance.ts';
 import { buildAvatar, buildNpcs, buildPlanPreview, buildScenery, buildTerrain, buildWater, type AvatarModel, type NpcModel, type Scenery, type Water } from './models.ts';
@@ -31,7 +34,16 @@ export interface FrameInput {
   readonly groundBelow: number;
   readonly time: number;
   readonly reducedMotion: boolean;
-  readonly build: { readonly active: boolean; readonly cursor: Vec3i | null; readonly tool: 'place' | 'remove'; readonly valid: boolean; readonly material: string };
+  readonly build: {
+    readonly active: boolean;
+    readonly cursor: Vec3i | null;
+    readonly tool: 'place' | 'remove' | 'paint' | 'pick';
+    readonly valid: boolean;
+    readonly material: string;
+    readonly shape: ShapeId;
+    readonly color: string | null;
+    readonly rotation: number;
+  };
   /** targets whose next conversation changes something (show a marker) */
   readonly news: ReadonlySet<string>;
   /** show the inventor's outline of the missing deck */
@@ -62,96 +74,171 @@ export interface Pick {
 
 export const CAMERA_LIMITS = { minPitch: 0.15, maxPitch: 1.25, minDistance: 4, maxDistance: 26 } as const;
 
+interface Slot {
+  readonly mesh: THREE.InstancedMesh;
+  readonly index: number;
+}
+
+const UP = new THREE.Vector3(0, 1, 0);
+
+/** The resting transform of a piece: its cell centre, turned (same sense as the domain's rotateOffset). */
+function pieceMatrix(cell: Vec3i, rotation: number, out = new THREE.Matrix4()): THREE.Matrix4 {
+  return out.makeRotationAxis(UP, (-rotation * Math.PI) / 180).setPosition(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5);
+}
+
+/**
+ * Every placed piece, drawn as instanced meshes: one per piece shape, layer
+ * and surface (so a hundred brick stairs are one draw call). Each copy gets
+ * its own colour (paint, the piece's natural colour, or its material's colour
+ * with a little natural variation) and its own turn.
+ */
 class BlockLayer {
   private readonly meshes = new Map<string, THREE.InstancedMesh>();
-  private readonly geometry = new RoundedBoxGeometry(0.98, 0.98, 0.98, 2, 0.08);
-  private readonly materials = new Map<string, THREE.MeshStandardMaterial>();
+  private readonly looks = new Map<string, THREE.Material>();
   readonly group = new THREE.Group();
-  /** instance index → cell, per material, for picking */
-  readonly cells = new Map<string, Vec3i[]>();
-  /** newly placed blocks drop in with a little bounce: cell key → start time */
+  /** instance index → cell, per mesh, for picking */
+  private readonly cellsOf = new Map<THREE.Object3D, Vec3i[]>();
+  /** newly placed or repainted pieces drop in with a little bounce: cell key → start time */
   private readonly pops = new Map<string, number>();
-  private known: Set<string> | null = null;
+  private known: Map<string, BlockEdit> | null = null;
   private clock = 0;
-  private readonly where = new Map<string, { mesh: THREE.InstancedMesh; index: number; color: number }>();
+  private readonly where = new Map<string, { slots: Slot[]; rest: THREE.Matrix4 }>();
 
-  constructor(defs: readonly MaterialDef[]) {
-    for (const d of defs) this.materials.set(d.id, new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: d.id === 'stone' ? 0.95 : 0.8 }));
+  constructor() {
     this.group.name = 'blocks';
   }
 
+  private look(layer: Layer, surface: Surface): { key: string; material: THREE.Material } {
+    const key = layer === 'body' ? `body-${surface}` : layer;
+    let material = this.looks.get(key);
+    if (!material) {
+      material = layer === 'body' ? bodyMaterial(surface) : layer === 'trim' ? trimMaterial() : layer === 'glow' ? glowMaterial() : glassMaterial();
+      this.looks.set(key, material);
+    }
+    return { key, material };
+  }
+
   sync(world: WorldState): void {
-    const keys = new Set(world.edits.keys());
-    if (this.known) for (const k of keys) if (!this.known.has(k)) this.pops.set(k, this.clock);
-    this.known = keys;
+    const before = this.known;
+    if (before) for (const [k, e] of world.edits) { const was = before.get(k); if (!was || was.shape !== e.shape || was.material !== e.material || was.color !== e.color || was.rotation !== e.rotation) this.pops.set(k, this.clock); }
+    this.known = new Map(world.edits);
     this.where.clear();
-    const byMat = new Map<string, Vec3i[]>();
-    for (const [k, e] of world.edits) byMat.set(e.material, [...(byMat.get(e.material) ?? []), parseCellKey(k)]);
-    const m = new THREE.Matrix4();
-    const c = new THREE.Color();
-    for (const def of MATERIALS) {
-      const cells = byMat.get(def.id) ?? [];
-      let mesh = this.meshes.get(def.id);
-      if (!mesh || mesh.instanceMatrix.count < cells.length) {
+    type Batch = { geo: THREE.BufferGeometry; material: THREE.Material; layer: Layer; cells: Vec3i[]; keys: string[]; matrices: THREE.Matrix4[]; colors: THREE.Color[] };
+    const batches = new Map<string, Batch>();
+    const tmp = new THREE.Color();
+    for (const [k, e] of world.edits) {
+      const cell = parseCellKey(k);
+      const def = MATERIAL_BY_ID.get(e.material);
+      const surface = def?.surface ?? 'matte';
+      const geo = pieceGeometry(e.shape);
+      const rest = pieceMatrix(cell, e.rotation);
+      this.where.set(k, { slots: [], rest });
+      for (const layer of LAYERS) {
+        const g = geo[layer];
+        if (!g) continue;
+        const look = this.look(layer, surface);
+        const key = `${e.shape}|${look.key}`;
+        let b = batches.get(key);
+        if (!b) batches.set(key, (b = { geo: g, material: look.material, layer, cells: [], keys: [], matrices: [], colors: [] }));
+        b.cells.push(cell);
+        b.keys.push(k);
+        b.matrices.push(rest);
+        b.colors.push(layer === 'body' ? bodyColor(e, cell, tmp).clone() : layer === 'glow' ? new THREE.Color(paintHex(e.color) ?? WARM_LIGHT) : new THREE.Color(0xffffff));
+      }
+    }
+    for (const [key, mesh] of this.meshes) if (!batches.has(key)) { mesh.count = 0; this.cellsOf.set(mesh, []); }
+    for (const [key, b] of batches) {
+      let mesh = this.meshes.get(key);
+      if (!mesh || mesh.instanceMatrix.count < b.cells.length) {
         if (mesh) {
           this.group.remove(mesh);
+          this.cellsOf.delete(mesh);
           mesh.dispose();
         }
-        const cap = Math.max(64, 2 ** Math.ceil(Math.log2(Math.max(1, cells.length))));
-        mesh = new THREE.InstancedMesh(this.geometry, this.materials.get(def.id)!, cap);
-        mesh.castShadow = mesh.receiveShadow = true;
-        mesh.name = `blocks-${def.id}`;
-        mesh.userData.materialId = def.id;
-        this.meshes.set(def.id, mesh);
+        const cap = Math.max(32, 2 ** Math.ceil(Math.log2(Math.max(1, b.cells.length))));
+        mesh = new THREE.InstancedMesh(b.geo, b.material, cap);
+        mesh.castShadow = b.layer === 'body' || b.layer === 'trim';
+        mesh.receiveShadow = b.layer !== 'glow';
+        mesh.name = `blocks-${key}`;
+        this.meshes.set(key, mesh);
         this.group.add(mesh);
       }
-      cells.forEach((cell, i) => {
-        m.makeTranslation(cell[0] + 0.5, cell[1] + 0.5, cell[2] + 0.5);
-        mesh!.setMatrixAt(i, m);
-        this.where.set(`${cell[0]},${cell[1]},${cell[2]}`, { mesh: mesh!, index: i, color: def.color });
-        const n = cellNoise(cell[0], cell[1], cell[2], 5);
-        mesh!.setColorAt(i, c.setHex(def.color).lerp(new THREE.Color(def.accent), n * 0.35));
-      });
-      mesh.count = cells.length;
+      for (let i = 0; i < b.cells.length; i++) {
+        mesh.setMatrixAt(i, b.matrices[i]!);
+        mesh.setColorAt(i, b.colors[i]!);
+        this.where.get(b.keys[i]!)!.slots.push({ mesh, index: i });
+      }
+      mesh.count = b.cells.length;
       mesh.instanceMatrix.needsUpdate = true;
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       mesh.computeBoundingSphere();
-      this.cells.set(def.id, cells);
+      this.cellsOf.set(mesh, b.cells);
     }
   }
 
-  /** Animate fresh blocks: they drop in from above and settle with a small squash. */
+  /** The cell of a picked copy, if the ray hit a placed piece. */
+  cellOf(object: THREE.Object3D, instanceId: number | undefined): Vec3i | null {
+    const cells = this.cellsOf.get(object);
+    return cells && instanceId !== undefined ? (cells[instanceId] ?? null) : null;
+  }
+
+  /** Visible meshes for picking (empty ones are skipped). */
+  pickables(): THREE.Object3D[] {
+    return [...this.meshes.values()].filter((m) => m.count > 0);
+  }
+
+  /** How many pieces are drawn, and in how many batches (test aid). */
+  stats(): { pieces: number; batches: number } {
+    return { pieces: this.where.size, batches: [...this.meshes.values()].filter((m) => m.count > 0).length };
+  }
+
+  /** Animate fresh pieces: they drop in from above and settle with a small squash. */
   animate(dt: number, reducedMotion: boolean): void {
     this.clock += dt;
     if (this.pops.size === 0) return;
     const m = new THREE.Matrix4();
-    const q = new THREE.Quaternion();
+    const lift = new THREE.Matrix4();
     for (const [k, t0] of this.pops) {
       const w = this.where.get(k);
       const t = (this.clock - t0) / 0.32;
       if (!w || t >= 1 || reducedMotion) {
-        if (w) {
-          const [x, y, z] = k.split(',').map(Number) as [number, number, number];
-          w.mesh.setMatrixAt(w.index, m.makeTranslation(x + 0.5, y + 0.5, z + 0.5));
-          w.mesh.instanceMatrix.needsUpdate = true;
-        }
+        if (w) for (const s of w.slots) { s.mesh.setMatrixAt(s.index, w.rest); s.mesh.instanceMatrix.needsUpdate = true; }
         this.pops.delete(k);
         continue;
       }
-      const [x, y, z] = k.split(',').map(Number) as [number, number, number];
       const fall = (1 - t) * (1 - t) * 0.9;
       const squash = t > 0.7 ? 1 - Math.sin(((t - 0.7) / 0.3) * Math.PI) * 0.12 : 1;
-      m.compose(new THREE.Vector3(x + 0.5, y + 0.5 + fall, z + 0.5), q, new THREE.Vector3(1 + (1 - squash) * 0.5, squash, 1 + (1 - squash) * 0.5));
-      w.mesh.setMatrixAt(w.index, m);
-      w.mesh.instanceMatrix.needsUpdate = true;
+      // squash about the piece's base, then lift: applied in world space around the cell's bottom centre
+      const [x, y, z] = k.split(',').map(Number) as [number, number, number];
+      lift.makeTranslation(x + 0.5, y + fall, z + 0.5)
+        .multiply(m.makeScale(1 + (1 - squash) * 0.5, squash, 1 + (1 - squash) * 0.5))
+        .multiply(m.makeTranslation(-(x + 0.5), -y, -(z + 0.5)))
+        .multiply(w.rest);
+      for (const s of w.slots) { s.mesh.setMatrixAt(s.index, lift); s.mesh.instanceMatrix.needsUpdate = true; }
     }
   }
 
   dispose(): void {
     for (const mesh of this.meshes.values()) mesh.dispose();
-    this.geometry.dispose();
-    for (const mat of this.materials.values()) mat.dispose();
+    for (const mat of this.looks.values()) mat.dispose();
   }
+}
+
+/** A piece's own colour: paint first, then a garden piece's natural colour, then its material's colour with a little grain. */
+function bodyColor(e: BlockEdit, cell: Vec3i, out: THREE.Color): THREE.Color {
+  const n = cellNoise(cell[0], cell[1], cell[2], 5);
+  const paint = paintHex(e.color);
+  if (paint !== null) return out.setHex(paint).offsetHSL(0, 0, (n - 0.5) * 0.035);
+  const natural = NATURAL_COLOR[e.shape];
+  if (natural !== undefined) return out.setHex(natural).offsetHSL(0, 0, (n - 0.5) * 0.05);
+  const def = MATERIAL_BY_ID.get(e.material);
+  return out.setHex(def?.color ?? 0xb07a45).lerp(ACCENT.setHex(def?.accent ?? 0x7a4f2a), n * 0.35);
+}
+const ACCENT = new THREE.Color();
+
+/** The colour a piece would have, for the build preview (same rules as placed pieces, without the grain). */
+function previewColor(shape: ShapeId, material: string, color: string | null): number {
+  return paintHex(color) ?? NATURAL_COLOR[shape] ?? MATERIAL_BY_ID.get(material)?.color ?? 0xffffff;
 }
 
 export class WorldView {
@@ -165,7 +252,7 @@ export class WorldView {
   private readonly avatar: AvatarModel;
   private readonly npcs: NpcModel[];
   private readonly plan: THREE.Group;
-  private readonly blocks = new BlockLayer(MATERIALS);
+  private readonly blocks = new BlockLayer();
   private readonly ghost: THREE.Group;
   private readonly guideArrow: THREE.Group;
   private readonly guideTrail: THREE.InstancedMesh;
@@ -177,6 +264,7 @@ export class WorldView {
   private readonly sun: THREE.DirectionalLight;
   private readonly dome: THREE.Mesh;
   private readonly ghostFill: THREE.Mesh;
+  private readonly ghostPiece: THREE.Mesh;
   private readonly ghostEdges: THREE.LineSegments;
   private readonly plotGrid: THREE.LineSegments;
   private readonly raycaster = new THREE.Raycaster();
@@ -196,7 +284,7 @@ export class WorldView {
     this.renderer.shadowMap.enabled = quality.shadows;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 160);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 120); // the fog is complete at 96 and the sky dome sits at 110
     const sky = new THREE.Color(0xbfe3f2);
     this.scene.background = sky;
     this.scene.fog = new THREE.Fog(0xe9e4cf, 34, 96);
@@ -241,8 +329,11 @@ export class WorldView {
     // build ghost: translucent fill + outline; distinct from solid blocks, no collision
     this.ghost = new THREE.Group();
     this.ghostFill = new THREE.Mesh(new THREE.BoxGeometry(1.02, 1.02, 1.02), new THREE.MeshBasicMaterial({ color: 0xfff6d8, transparent: true, opacity: 0.35, depthWrite: false }));
+    // the piece itself, see-through, turned the way it will be placed
+    this.ghostPiece = new THREE.Mesh(pieceOutline('cube'), new THREE.MeshLambertMaterial({ color: 0xffffff, emissive: 0x222222, transparent: true, opacity: 0.62, depthWrite: false }));
+    this.ghostPiece.scale.setScalar(1.015);
     this.ghostEdges = new THREE.LineSegments(new THREE.EdgesGeometry(new THREE.BoxGeometry(1.04, 1.04, 1.04)), new THREE.LineDashedMaterial({ color: 0xffffff, dashSize: 0.12, gapSize: 0.08 }));
-    this.ghost.add(this.ghostFill, this.ghostEdges);
+    this.ghost.add(this.ghostFill, this.ghostPiece, this.ghostEdges);
     this.ghost.visible = false;
     this.ghost.name = 'build-ghost';
     this.scene.add(this.ghost);
@@ -308,6 +399,26 @@ export class WorldView {
   /** Test aid: is the guide arrow showing, and which way does it point (radians, 0 = +z)? */
   guideState(): { visible: boolean; angle: number; trail: number; rope: boolean; hiddenTrees: number } {
     return { visible: this.guideArrow.visible, angle: this.guideArrow.rotation.y, trail: this.guideTrail.visible ? this.guideTrail.count : 0, rope: this.deckRope.visible, hiddenTrees: this.scenery.forest.hidden() };
+  }
+
+  /** Test aid: triangles each visible thing would draw (instances counted), largest first. */
+  census(): [string, number][] {
+    const out = new Map<string, number>();
+    this.scene.traverseVisible((o) => {
+      const mesh = o as THREE.Mesh;
+      if (!mesh.isMesh || !mesh.geometry) return;
+      const g = mesh.geometry;
+      const tris = (g.index ? g.index.count : g.getAttribute('position')!.count) / 3;
+      const n = (mesh as THREE.InstancedMesh).isInstancedMesh ? (mesh as THREE.InstancedMesh).count : 1;
+      const name = (mesh.name || mesh.parent?.name || 'unnamed').replace(/-[-0-9,]+$/, '');
+      out.set(name, (out.get(name) ?? 0) + tris * n);
+    });
+    return [...out].sort((a, b) => b[1] - a[1]).slice(0, 25);
+  }
+
+  /** Test aid: how many placed pieces are drawn, in how many instanced batches. */
+  blockStats(): { pieces: number; batches: number } {
+    return this.blocks.stats();
   }
 
   /** A plank was picked up or laid (the laid one drops in via the block layer). */
@@ -384,7 +495,11 @@ export class WorldView {
     this.dome.position.set(camPos.x, 0, camPos.z); // the sky is always all round, however far the explorer goes
     this.followSun(this.camTarget);
     // trees between the camera and the explorer step out of the way (the explorer is never lost in the woods)
-    if (++this.viewChecks % 3 === 0 || f.portrait) this.scenery.forest.clearView(this.camTarget, camPos);
+    if (++this.viewChecks % 3 === 0 || f.portrait) {
+      this.scenery.forest.clearView(this.camTarget, camPos);
+      this.scenery.details.near(this.camTarget);
+      this.scenery.forest.near(this.camTarget);
+    }
 
     // ambient life
     const t = f.time;
@@ -444,16 +559,27 @@ export class WorldView {
     this.plotGrid.visible = f.build.active;
     this.ghost.visible = cur !== null;
     if (cur) {
+      const b = f.build;
       this.ghost.position.set(cur[0] + 0.5, cur[1] + 0.5, cur[2] + 0.5);
       const fill = this.ghostFill.material as THREE.MeshBasicMaterial;
       const edge = this.ghostEdges.material as THREE.LineDashedMaterial;
-      const removing = f.build.tool === 'remove';
-      fill.color.setHex(!f.build.valid ? 0xd9534f : removing ? 0xf0a35e : (MATERIALS.find((m) => m.id === f.build.material)?.color ?? 0xffffff));
-      fill.opacity = f.build.valid ? 0.45 : 0.25;
-      edge.color.setHex(f.build.valid ? 0xffffff : 0x5a1f1d);
+      // placing shows the piece itself; the other tools tint the whole cell
+      const placing = b.tool === 'place' && b.valid;
+      this.ghostPiece.visible = placing;
+      this.ghostFill.visible = !placing;
+      if (placing) {
+        const geo = pieceOutline(b.shape);
+        if (this.ghostPiece.geometry !== geo) this.ghostPiece.geometry = geo;
+        this.ghostPiece.rotation.y = (-b.rotation * Math.PI) / 180;
+        (this.ghostPiece.material as THREE.MeshLambertMaterial).color.setHex(previewColor(b.shape, b.material, b.color));
+      }
+      const toolTint = b.tool === 'remove' ? 0xf0a35e : b.tool === 'pick' ? 0x8fd3ff : b.tool === 'paint' ? previewColor('cube', b.material, b.color) : 0xffffff;
+      fill.color.setHex(!b.valid ? 0xd9534f : toolTint);
+      fill.opacity = b.valid ? 0.45 : 0.25;
+      edge.color.setHex(b.valid ? 0xffffff : 0x5a1f1d);
       // dashed outline when invalid, solid when valid: validity is never colour-only
-      edge.dashSize = f.build.valid ? 10 : 0.1;
-      edge.gapSize = f.build.valid ? 0 : 0.08;
+      edge.dashSize = b.valid ? 10 : 0.1;
+      edge.gapSize = b.valid ? 0 : 0.08;
       this.ghostEdges.computeLineDistances();
     }
     this.renderer.render(this.scene, this.camera);
@@ -510,12 +636,22 @@ export class WorldView {
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
     const outline = this.plan.visible ? this.plan.children.filter((o) => o.visible && o instanceof THREE.Mesh) : [];
-    const hits = this.raycaster.intersectObjects([this.terrain, ...this.blocks.group.children, ...outline], false);
+    const hits = this.raycaster.intersectObjects([this.terrain, ...this.blocks.pickables(), ...outline], false);
     const hit = hits[0];
     if (!hit || !hit.face) return null;
     if (outline.includes(hit.object)) {
       const c = String(hit.object.userData.cell).split(',').map(Number) as unknown as Vec3i;
       return { placeCell: c, hitCell: c, hitIsBlock: false, planCell: c };
+    }
+    const piece = this.blocks.cellOf(hit.object, hit.instanceId);
+    if (piece) {
+      // a placed piece: it is the hit cell whatever its shape; the new piece goes on the face that was tapped
+      const turned = new THREE.Matrix4();
+      (hit.object as THREE.InstancedMesh).getMatrixAt(hit.instanceId!, turned);
+      const d = hit.face.normal.clone().transformDirection(turned);
+      const ax = Math.abs(d.x), ay = Math.abs(d.y), az = Math.abs(d.z);
+      const step: Vec3i = ax > ay && ax > az ? [Math.sign(d.x), 0, 0] : ay >= az ? [0, Math.sign(d.y) || 1, 0] : [0, 0, Math.sign(d.z)];
+      return { placeCell: [piece[0] + step[0], piece[1] + step[1], piece[2] + step[2]], hitCell: piece, hitIsBlock: true };
     }
     const n = hit.face.normal.clone();
     // snap bevel normals to the dominant axis

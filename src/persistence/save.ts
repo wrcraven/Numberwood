@@ -8,7 +8,8 @@ import { cellKey, isCell, ROTATIONS, type Rotation, type Vec3i } from '../domain
 import { zoneAt, type Region } from '../domain/world/region.ts';
 import type { ProjectRules } from '../domain/world/project.ts';
 import { DEFAULT_APPEARANCE, validateAppearance, type Appearance } from '../domain/avatar/appearance.ts';
-import { MAX_EDITS, type BlockEdit, type WorldState } from '../domain/world/state.ts';
+import { MAX_EDITS, paintAllowed, type BlockEdit, type WorldState } from '../domain/world/state.ts';
+import { DEFAULT_SHAPE, isShape, type ShapeId } from '../domain/world/shapes.ts';
 import { initialStory, validateStoryState, type StoryDefs, type StoryState } from '../domain/narrative/story.ts';
 
 import { initialLearning, validateLearningState, type ChallengeContext, type LearningState } from '../domain/learning/challenge.ts';
@@ -18,8 +19,9 @@ import { initialLearning, validateLearningState, type ChallengeContext, type Lea
  * v4: adds the explorer's appearance and sound settings (read aloud, music volume).
  * v5: the explorer gets a name chosen from a fixed list.
  * v6: more explorer colours (eyes, bag, markings).
+ * v7: building pieces have a shape (slab, stairs, flower...) and an optional paint colour.
  */
-export const SAVE_SCHEMA_VERSION = 6;
+export const SAVE_SCHEMA_VERSION = 7;
 
 export interface Settings {
   readonly reducedMotion: boolean;
@@ -32,7 +34,7 @@ export interface Settings {
 export const DEFAULT_SOUND = { readAloud: true, music: 0.6 } as const;
 
 export interface Save {
-  readonly schemaVersion: 6;
+  readonly schemaVersion: 7;
   readonly contentVersion: string;
   readonly profileId: string;
   /** milliseconds since epoch from the injected clock */
@@ -40,7 +42,7 @@ export interface Save {
   /** monotonically increasing write counter for conflict detection */
   readonly writeCount: number;
   readonly worldRevision: number;
-  readonly edits: readonly { readonly cell: Vec3i; readonly material: string; readonly rotation: Rotation }[];
+  readonly edits: readonly { readonly cell: Vec3i; readonly material: string; readonly rotation: Rotation; readonly shape: ShapeId; readonly color: string | null }[];
   readonly checkpoint: readonly [number, number, number];
   readonly heading: number;
   readonly settings: Settings;
@@ -62,6 +64,8 @@ export interface ValidationContext {
   readonly projects?: readonly ProjectRules[];
   readonly story: StoryDefs;
   readonly challenges: readonly ChallengeContext[];
+  /** paint colours a block may carry */
+  readonly palette: ReadonlySet<string>;
 }
 
 /** Parse and validate untrusted stored text. Never throws. */
@@ -108,6 +112,11 @@ export function migrate(raw: Record<string, unknown>, ctx: ValidationContext): R
     const appearance = isObj(a) ? { eyes: 'dark', packColor: 'leather', markColor: a.marking === 'socks' ? 'snow' : 'shade', ...a } : a;
     r = { ...r, schemaVersion: 6, appearance };
   }
+  if (r.schemaVersion === 6) {
+    // v6 → v7: every block built so far was a plain cube in its material's own colour.
+    const edits = Array.isArray(r.edits) ? r.edits.map((e: unknown) => (isObj(e) ? { shape: DEFAULT_SHAPE, color: null, ...e } : e)) : r.edits;
+    r = { ...r, schemaVersion: 7, edits };
+  }
   return r.schemaVersion === SAVE_SCHEMA_VERSION ? r : null;
 }
 
@@ -125,18 +134,21 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
   const edits: Save['edits'][number][] = [];
   for (const e of r.edits as unknown[]) {
     if (!isObj(e) || !isCell(e.cell) || typeof e.material !== 'string' || !ROTATIONS.includes(e.rotation as Rotation)) return bad('edit shape');
+    if (!isShape(e.shape)) return { ok: false, reason: 'invalid_content', detail: `piece ${String(e.shape)}` };
+    const color = e.color;
+    if (!paintAllowed(ctx.palette, color)) return { ok: false, reason: 'invalid_content', detail: `colour ${String(color)}` };
     const k = cellKey(e.cell);
     // A tampered or stale save must not put blocks into protected land, or anything but the exact blueprint into project land.
     const slot = ctx.projects?.find((p) => p.byKey.has(k))?.byKey.get(k);
     if (slot) {
-      if (e.material !== slot.materialId || e.rotation !== slot.rotation) return { ok: false, reason: 'invalid_content', detail: `project cell ${k}` };
+      if (e.material !== slot.materialId || e.rotation !== slot.rotation || e.shape !== DEFAULT_SHAPE || color !== null) return { ok: false, reason: 'invalid_content', detail: `project cell ${k}` };
     } else {
       if (!ctx.placeableMaterials.has(e.material)) return { ok: false, reason: 'invalid_content', detail: `material ${e.material}` };
       if (zoneAt(ctx.region, e.cell).permission !== 'personal_plot') return { ok: false, reason: 'invalid_content', detail: `cell ${k}` };
     }
     if (seen.has(k)) return bad(`duplicate ${k}`);
     seen.add(k);
-    edits.push({ cell: [e.cell[0], e.cell[1], e.cell[2]], material: e.material, rotation: e.rotation as Rotation });
+    edits.push({ cell: [e.cell[0], e.cell[1], e.cell[2]], material: e.material, rotation: e.rotation as Rotation, shape: e.shape, color });
   }
   const cp = r.checkpoint;
   if (!Array.isArray(cp) || cp.length !== 3 || !cp.every(finite)) return bad('checkpoint');
@@ -152,7 +164,7 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
   return {
     ok: true,
     save: {
-      schemaVersion: 6,
+      schemaVersion: 7,
       contentVersion: ctx.region.contentVersion,
       profileId: r.profileId,
       savedAt: r.savedAt,
@@ -171,14 +183,14 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
 
 export function worldFromSave(save: Save): WorldState {
   const edits = new Map<string, BlockEdit>();
-  for (const e of save.edits) edits.set(cellKey(e.cell), { material: e.material, rotation: e.rotation });
+  for (const e of save.edits) edits.set(cellKey(e.cell), { material: e.material, rotation: e.rotation, shape: e.shape, color: e.color });
   return { revision: save.worldRevision, edits, recentCommands: [] };
 }
 
 export function editsForSave(world: WorldState): Save['edits'] {
   return [...world.edits].map(([k, v]) => {
     const [x, y, z] = k.split(',').map(Number) as [number, number, number];
-    return { cell: [x, y, z] as Vec3i, material: v.material, rotation: v.rotation };
+    return { cell: [x, y, z] as Vec3i, material: v.material, rotation: v.rotation, shape: v.shape, color: v.color };
   });
 }
 

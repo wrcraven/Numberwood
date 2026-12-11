@@ -8,7 +8,8 @@ import { cellKey, chunkOf, parseCellKey, rotateOffset, ROTATIONS, type Vec3i } f
 import { terrainFaces } from './mesher.ts';
 import { avatarBox, initialAvatar, stepAvatar, type MoveWorld } from './movement.ts';
 import { columnKey, forEachColumn, groundHeight, inBoundsXZ, zoneAt, type Region } from './region.ts';
-import { applyEdit, emptyWorld, isSolid, REJECT_TEXT, type EditCommand, type WorldState } from './state.ts';
+import { applyEdit, blocksMovement, emptyWorld, isSolid, REJECT_TEXT, solidSpan, type EditCommand, type WorldState } from './state.ts';
+import type { ShapeId } from './shapes.ts';
 
 const farAway = avatarBox([30.5, 2, 28.5]);
 const ctx = { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: farAway };
@@ -99,12 +100,49 @@ describe('edit commands', () => {
     if (r.kind === 'applied') s = r.state;
     expect(applyEdit(s, place(s, [6, 2, 6]), ctx)).toMatchObject({ reason: 'occupied' });
     expect(applyEdit(s, place(s, [7, 2, 7]), { ...ctx, avatarBox: avatarBox([7.5, 2, 7.5]) })).toMatchObject({ reason: 'overlaps_avatar' });
-    expect(applyEdit(s, place(s, [7, 2, 7], 'gold'), ctx)).toMatchObject({ reason: 'unknown_material' });
+    expect(applyEdit(s, place(s, [7, 2, 7], 'moon_cheese'), ctx)).toMatchObject({ reason: 'unknown_material' });
     expect(applyEdit(s, place(s, [7, 2, 7], 'timber_deck'), ctx)).toMatchObject({ reason: 'unknown_material' });
     expect(applyEdit(s, { ...place(s, [7, 2, 7]), rotation: 45 as 0 }, ctx)).toMatchObject({ reason: 'bad_rotation' });
     expect(applyEdit(s, place(s, [7.5, 2, 7] as unknown as Vec3i), ctx)).toMatchObject({ reason: 'invalid_cell' });
     expect(applyEdit(s, remove(s, [5, 1, 5]), ctx)).toMatchObject({ reason: 'not_buildable' });
     expect(applyEdit(s, remove(s, [7, 2, 7]), ctx)).toMatchObject({ reason: 'nothing_to_remove' });
+  });
+  it('places any piece in any palette colour, paints it later, and refuses unknown pieces and colours', () => {
+    const pal = { ...ctx, palette: new Set(['cherry', 'navy']) };
+    let s = emptyWorld();
+    const stairs = applyEdit(s, { ...place(s, [6, 2, 6], 'brick'), shape: 'stairs', color: 'cherry', rotation: 90 }, pal);
+    expect(stairs.kind).toBe('applied');
+    if (stairs.kind !== 'applied') return;
+    s = stairs.state;
+    expect(s.edits.get('6,2,6')).toEqual({ material: 'brick', rotation: 90, shape: 'stairs', color: 'cherry' });
+    const painted = applyEdit(s, { type: 'paint', commandId: `c${++n}`, expectedRevision: s.revision, cell: [6, 2, 6], material: 'marble', color: 'navy' }, pal);
+    expect(painted.kind).toBe('applied');
+    if (painted.kind !== 'applied') return;
+    // painting keeps the piece and its turn
+    expect(painted.state.edits.get('6,2,6')).toEqual({ material: 'marble', rotation: 90, shape: 'stairs', color: 'navy' });
+    s = painted.state;
+    expect(applyEdit(s, { ...place(s, [7, 2, 7]), shape: 'rocket' as 'cube' }, pal)).toMatchObject({ reason: 'unknown_shape' });
+    expect(applyEdit(s, { ...place(s, [7, 2, 7]), color: 'neon' }, pal)).toMatchObject({ reason: 'unknown_color' });
+    expect(applyEdit(s, { ...place(s, [7, 2, 7]), color: '#ABCDEF' }, pal)).toMatchObject({ reason: 'unknown_color' });
+    // any colour the explorer mixes ('#rrggbb') is fine
+    const mixed = applyEdit(s, { ...place(s, [7, 2, 7]), color: '#abcdef' }, pal);
+    expect(mixed.kind === 'applied' && mixed.state.edits.get('7,2,7')?.color).toBe('#abcdef');
+    expect(applyEdit(s, { type: 'paint', commandId: `c${++n}`, expectedRevision: s.revision, cell: [7, 2, 7], material: 'timber', color: null }, pal)).toMatchObject({ reason: 'nothing_to_paint' });
+    // a flower can go right where the explorer stands; a block cannot
+    const here = { ...pal, avatarBox: avatarBox([7.5, 2, 7.5]) };
+    expect(applyEdit(s, { ...place(s, [7, 2, 7]), shape: 'flower' }, here).kind).toBe('applied');
+    expect(applyEdit(s, place(s, [7, 2, 7]), here)).toMatchObject({ reason: 'overlaps_avatar' });
+  });
+  it('the deck repair takes only plain, unpainted planks', () => {
+    const deck = { ...ctx, activeProjects: [BRIDGE_PROJECT], palette: new Set(['cherry']) };
+    const s = emptyWorld();
+    const cell = BRIDGE_PROJECT.ordered[0]!.cell;
+    expect(applyEdit(s, { ...place(s, cell, 'timber_deck'), color: 'cherry' }, deck)).toMatchObject({ reason: 'wrong_material' });
+    expect(applyEdit(s, { ...place(s, cell, 'timber_deck'), shape: 'slab' }, deck)).toMatchObject({ reason: 'wrong_material' });
+    const laid = applyEdit(s, place(s, cell, 'timber_deck'), deck);
+    expect(laid.kind).toBe('applied');
+    if (laid.kind !== 'applied') return;
+    expect(applyEdit(laid.state, { type: 'paint', commandId: `c${++n}`, expectedRevision: laid.state.revision, cell, material: 'timber', color: null }, deck)).toMatchObject({ reason: 'not_paintable' });
   });
   it('is idempotent on replayed command ids and rejects stale revisions', () => {
     const s0 = emptyWorld();
@@ -166,6 +204,42 @@ describe('avatar movement and collision', () => {
     }
     return { a, events, maxZ, maxY };
   };
+  const piecesWorld = (s: WorldState): MoveWorld => ({
+    isSolid: (c) => blocksMovement(WOODLAND, s, c),
+    span: (c) => solidSpan(s, c),
+    isWaterColumn: (x, z) => WOODLAND.waterColumns.has(columnKey(x, z)),
+    waterSurfaceY: WOODLAND.waterSurfaceY,
+  });
+  const build = (pieces: [Vec3i, ShapeId][]): WorldState => {
+    let s = emptyWorld();
+    for (const [cell, shape] of pieces) {
+      const r = applyEdit(s, { ...place(s, cell), shape }, ctx);
+      if (r.kind !== 'applied') throw new Error(`${shape} ${r.kind}`);
+      s = r.state;
+    }
+    return s;
+  };
+  it('half slabs are walked onto half a step up, and stood on at their real height', () => {
+    const s = build([[[8, 2, 5], 'slab'], [[9, 2, 5], 'cube'], [[10, 2, 5], 'slab']]);
+    // up the half step, up again onto the full block: a gentle staircase
+    const w = piecesWorld(s);
+    const { a: up, maxY } = walk(w, [6.5, 2, 5.5], [1, 0], 1.0);
+    expect(maxY).toBeCloseTo(3, 5);
+    expect(up.pos[0]).toBeGreaterThan(10);
+    const { a } = walk(w, up.pos, [0, 0], 0.6); // settle
+    expect(a.pos[1]).toBeCloseTo(2.5, 5); // back down onto the far slab, half a cell up
+    expect(a.onGround).toBe(true);
+  });
+  it('flowers, rugs and open doors can be walked through; a high half block one cell up is walked under', () => {
+    const s = build([[[8, 2, 5], 'flower'], [[9, 2, 5], 'rug'], [[10, 2, 5], 'door']]);
+    const { a } = walk(piecesWorld(s), [6.5, 2, 5.5], [1, 0], 1.2);
+    expect(a.pos[0]).toBeGreaterThan(11.2);
+    expect(a.pos[1]).toBe(2);
+    const roof = build([[[8, 3, 7], 'slab_top'], [[9, 3, 7], 'slab_top']]);
+    const under = walk(piecesWorld(roof), [6.5, 2, 7.5], [1, 0], 1.2);
+    expect(under.a.pos[0]).toBeGreaterThan(10.5);
+    expect(under.maxY).toBe(2);
+  });
   it('walks on flat ground and stays on the surface', () => {
     const { a } = walk(worldFor(emptyWorld()), [6.5, 2, 5.5], [1, 0], 0.5);
     expect(a.pos[0]).toBeCloseTo(6.5 + 4.2 * 0.5, 1);

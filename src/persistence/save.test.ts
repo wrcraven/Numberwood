@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { BASIC_MATERIAL_IDS } from '../content/materials.ts';
 import { WOODLAND } from '../content/woodland.ts';
+import { PALETTE_IDS } from '../content/palette.ts';
 import { STORY } from '../content/story.ts';
 import { CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { BRIDGE_PROJECT, PROJECTS } from '../content/projects.ts';
@@ -9,13 +10,13 @@ import { initialLearning } from '../domain/learning/challenge.ts';
 import { initialStory, interact } from '../domain/narrative/story.ts';
 import { editsForSave, MemoryBackend, parseSave, SaveStore, worldFromSave, type Save } from './save.ts';
 
-const ctx = { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS };
+const ctx = { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS, palette: PALETTE_IDS };
 const base = (): Omit<Save, 'writeCount' | 'schemaVersion'> => ({
   contentVersion: WOODLAND.contentVersion,
   profileId: 'local-1a2b3c4d',
   savedAt: 1_000,
   worldRevision: 1,
-  edits: [{ cell: [5, 2, 5], material: 'timber', rotation: 0 }],
+  edits: [{ cell: [5, 2, 5], material: 'timber', rotation: 0, shape: 'cube', color: null }],
   checkpoint: [13.5, 2, 7.5],
   heading: 0,
   settings: { reducedMotion: false, readAloud: true, music: 0.6 },
@@ -34,7 +35,7 @@ describe('save store', () => {
     expect(reopened.kind).toBe('loaded');
     if (reopened.kind !== 'loaded') return;
     const world = worldFromSave(reopened.save);
-    expect(world.edits.get('5,2,5')).toEqual({ material: 'timber', rotation: 0 });
+    expect(world.edits.get('5,2,5')).toEqual({ material: 'timber', rotation: 0, shape: 'cube', color: null });
     expect(editsForSave(world)).toEqual(base().edits);
   });
 
@@ -51,7 +52,7 @@ describe('save store', () => {
 
   it('refuses a newer schema without touching the stored data', async () => {
     const backend = new MemoryBackend();
-    const newer = JSON.stringify({ ...base(), schemaVersion: 7, writeCount: 1 });
+    const newer = JSON.stringify({ ...base(), schemaVersion: 8, writeCount: 1 });
     backend.slot = { current: newer, previous: null };
     const r = await new SaveStore(backend, ctx).open();
     expect(r).toMatchObject({ kind: 'blocked', reason: 'unsupported_newer_version' });
@@ -117,6 +118,30 @@ describe('save validation', () => {
     expect(parseSave(text({ edits: [{ cell: [-16, 2, -15], material: 'timber', rotation: 0 }] }), ctx)).toMatchObject({ ok: false, reason: 'invalid_content' });
   });
 
+  it('every block from before shapes is a plain cube in its own colour', () => {
+    const r = parseSave(text({ edits: [{ cell: [5, 2, 5], material: 'stone', rotation: 90 }] }), ctx);
+    expect(r.ok && r.save.edits[0]).toEqual({ cell: [5, 2, 5], material: 'stone', rotation: 90, shape: 'cube', color: null });
+  });
+
+  it('keeps painted pieces of every kind; refuses unknown pieces and colours, and anything but plain planks in the deck', () => {
+    const v7 = (edits: unknown[]) => JSON.stringify({ ...base(), schemaVersion: 7, writeCount: 1, edits });
+    const ok = parseSave(v7([
+      { cell: [5, 2, 5], material: 'brick', rotation: 90, shape: 'stairs', color: 'cherry' },
+      { cell: [6, 2, 5], material: 'timber', rotation: 0, shape: 'lantern', color: null },
+    ]), ctx);
+    expect(ok.ok && ok.save.edits.map((e) => [e.shape, e.color])).toEqual([['stairs', 'cherry'], ['lantern', null]]);
+    expect(parseSave(v7([{ cell: [5, 2, 5], material: 'brick', rotation: 0, shape: 'spaceship', color: null }]), ctx)).toMatchObject({ ok: false, reason: 'invalid_content' });
+    // a colour the explorer mixed is kept exactly; anything else that is not a paint-box colour is refused
+    const mixed = parseSave(v7([{ cell: [5, 2, 5], material: 'brick', rotation: 0, shape: 'cube', color: '#ff0000' }]), ctx);
+    expect(mixed.ok && mixed.save.edits[0]!.color).toBe('#ff0000');
+    for (const bad of ['#FF0000', '#ff00', 'red', '#ff00000', 7]) {
+      expect(parseSave(v7([{ cell: [5, 2, 5], material: 'brick', rotation: 0, shape: 'cube', color: bad }]), ctx)).toMatchObject({ ok: false, reason: 'invalid_content' });
+    }
+    const deck = [...BRIDGE_PROJECT.ordered[0]!.cell];
+    expect(parseSave(v7([{ cell: deck, material: 'timber_deck', rotation: 0, shape: 'cube', color: 'cherry' }]), ctx)).toMatchObject({ ok: false, reason: 'invalid_content' });
+    expect(parseSave(v7([{ cell: deck, material: 'timber_deck', rotation: 0, shape: 'slab', color: null }]), ctx)).toMatchObject({ ok: false, reason: 'invalid_content' });
+  });
+
   it('keeps deck planks placed in the outline', () => {
     const edits = BRIDGE_PROJECT.ordered.slice(0, 3).map((p) => ({ cell: [...p.cell], material: 'timber_deck', rotation: 0 }));
     const r = parseSave(text({ edits }), ctx);
@@ -131,11 +156,11 @@ describe('save migration', () => {
     edits: [{ cell: [5, 2, 5], material: 'timber', rotation: 0 }, { cell: [5, 3, 5], material: 'moss', rotation: 0 }],
     checkpoint: [6.5, 2, 6.5], heading: 1, settings: { reducedMotion: true }, schemaVersion: 1,
   });
-  it('upgrades a v1 save to v6: keeps every block and setting, starts the chapter fresh', () => {
+  it('upgrades a v1 save to v7: keeps every block and setting, starts the chapter fresh', () => {
     const r = parseSave(m0, ctx);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.save.schemaVersion).toBe(6);
+    expect(r.save.schemaVersion).toBe(7);
     expect(r.save.appearance).toEqual(DEFAULT_APPEARANCE);
     expect(r.save.settings).toEqual({ reducedMotion: true, readAloud: true, music: 0.6 });
     expect(r.save.learning).toEqual(initialLearning('unsure'));
@@ -175,7 +200,7 @@ describe('save migration', () => {
     const r = parseSave(JSON.stringify({ ...base(), appearance: { ...base().appearance, name: 'Alex Smith' }, schemaVersion: 6, writeCount: 1 }), ctx);
     expect(r).toMatchObject({ ok: false, reason: 'invalid_content' });
   });
-  it('a store holding a v1 save loads it and the next write is v6 without a false conflict', async () => {
+  it('a store holding a v1 save loads it and the next write is v7 without a false conflict', async () => {
     const backend = new MemoryBackend();
     backend.slot = { current: m0, previous: null };
     const store = new SaveStore(backend, ctx);
@@ -184,7 +209,7 @@ describe('save migration', () => {
     if (opened.kind !== 'loaded') return;
     const { writeCount: _w, schemaVersion: _s, ...rest } = opened.save;
     expect((await store.write(rest)).ok).toBe(true);
-    expect(JSON.parse(backend.slot.current!).schemaVersion).toBe(6);
+    expect(JSON.parse(backend.slot.current!).schemaVersion).toBe(7);
     expect(backend.slot.previous).toBe(m0); // the original v1 text is kept as the backup
   });
 });

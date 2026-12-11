@@ -41,16 +41,40 @@
         <button class="action round" id="btn-jump"><span aria-hidden="true">⤒</span> Jump</button>
       </div>
 
-      <section class="build-panel card" id="build-panel" aria-label="Building" hidden>
-        <div class="row materials" role="radiogroup" aria-label="Material" id="materials"></div>
+      <section class="build-panel card" id="build-panel" aria-label="Building" data-enter-confirms hidden>
         <div class="row tools" role="radiogroup" aria-label="Tool">
           <button class="chip" role="radio" id="tool-place" aria-checked="true"><span aria-hidden="true">➕</span> Place</button>
+          <button class="chip" role="radio" id="tool-paint" aria-checked="false"><span aria-hidden="true">🎨</span> Paint</button>
+          <button class="chip" role="radio" id="tool-pick" aria-checked="false"><span aria-hidden="true">💧</span> Copy</button>
           <button class="chip" role="radio" id="tool-remove" aria-checked="false"><span aria-hidden="true">➖</span> Remove</button>
         </div>
-        <p class="target" id="build-target" aria-live="polite">Tap a spot on your plot.</p>
-        <div class="row">
+        <div class="kit-tabs" role="tablist" aria-label="Builder's kit">
+          <button type="button" role="tab" id="tab-pieces" aria-controls="kit-pieces" aria-selected="true"><span aria-hidden="true">🧱</span> Pieces</button>
+          <button type="button" role="tab" id="tab-materials" aria-controls="kit-materials" aria-selected="false" tabindex="-1"><span aria-hidden="true">🪵</span> Materials</button>
+          <button type="button" role="tab" id="tab-colours" aria-controls="kit-colours" aria-selected="false" tabindex="-1"><span aria-hidden="true">🎨</span> Colours</button>
+        </div>
+        <div class="kit" id="kit-pieces" role="tabpanel" aria-labelledby="tab-pieces">
+          <div class="shelves" id="piece-shelves" role="group" aria-label="Shelf"></div>
+          <div class="kit-grid" id="piece-grid" role="radiogroup" aria-label="Piece"></div>
+        </div>
+        <div class="kit" id="kit-materials" role="tabpanel" aria-labelledby="tab-materials" hidden>
+          <div class="shelves" id="material-families" role="group" aria-label="Kind of material"></div>
+          <div class="kit-grid" id="materials" role="radiogroup" aria-label="Material"></div>
+        </div>
+        <div class="kit" id="kit-colours" role="tabpanel" aria-labelledby="tab-colours" hidden>
+          <div class="colour-grid" id="colour-grid" role="radiogroup" aria-label="Paint colour"></div>
+          <label class="mix" data-checked="false"><span class="mix-swatch" id="mix-swatch" aria-hidden="true"></span><span>Mix your own colour</span><input type="color" id="mix-colour" value="#4fa1d8" /></label>
+        </div>
+        <div class="build-footer">
+        <p class="build-summary" id="build-summary"></p>
+        <p class="target" id="build-target" aria-live="polite">Tap a spot on your meadow.</p>
+        <div class="row build-actions">
+          <button class="icon-btn" id="btn-turn" title="Turn (R)"><span aria-hidden="true">↻</span><span class="sr-only">Turn the piece</span></button>
+          <button class="icon-btn" id="btn-undo" title="Undo (Ctrl+Z)"><span aria-hidden="true">↶</span><span class="sr-only">Undo</span></button>
+          <button class="icon-btn" id="btn-redo" title="Redo (Ctrl+Y)"><span aria-hidden="true">↷</span><span class="sr-only">Redo</span></button>
           <button class="action primary" id="btn-confirm">Place here</button>
           <button class="action" id="btn-exit-build">Done</button>
+        </div>
         </div>
         <details class="nudge">
           <summary>Move the target with buttons</summary>
@@ -167,7 +191,7 @@
         <li><kbd>W A S D</kbd> or arrows: walk</li>
         <li><kbd>Space</kbd>: jump · <kbd>E</kbd>: look or talk</li>
         <li><kbd>Z</kbd> <kbd>C</kbd>: turn camera · <kbd>-</kbd> <kbd>=</kbd>: zoom</li>
-        <li><kbd>B</kbd>: build mode · <kbd>1</kbd>–<kbd>4</kbd>: material · <kbd>T</kbd>: place or remove</li>
+        <li><kbd>B</kbd>: build mode · <kbd>T</kbd>: change tool · <kbd>R</kbd>: turn the piece · <kbd>1</kbd>–<kbd>9</kbd>: choose from the open list · <kbd>Ctrl</kbd>+<kbd>Z</kbd> / <kbd>Ctrl</kbd>+<kbd>Y</kbd>: undo / redo</li>
         <li><kbd>I J K L</kbd>: move target · <kbd>U</kbd> <kbd>O</kbd>: down or up · <kbd>Enter</kbd>: do it</li>
         <li><kbd>Esc</kbd>: close or leave build mode</li>
       </ul>

@@ -13,11 +13,13 @@ import { deckMeetsBanks, validateBlueprint } from '../domain/world/blueprint.ts'
 import { cellKey, type Vec3i } from '../domain/world/grid.ts';
 import { fits } from '../domain/world/movement.ts';
 import { groundHeight, isAuthoredSolid, zoneAt, type Region } from '../domain/world/region.ts';
-import { emptyWorld, isSolid } from '../domain/world/state.ts';
-import { MATERIAL_IDS } from './materials.ts';
+import { emptyWorld, isMixedColor, isSolid } from '../domain/world/state.ts';
+import { MATERIAL_IDS, MATERIALS } from './materials.ts';
 import { BRIDGE_ENERGY_CONFIGURATION, BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY } from './challenges.ts';
 import { validateStory } from '../domain/narrative/story.ts';
 import { inBoundsXZ } from '../domain/world/region.ts';
+import { catalogProblems, PIECES } from './catalog.ts';
+import { PALETTE } from './palette.ts';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const num = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? v : Number.NaN);
@@ -196,7 +198,38 @@ export function validateAll(skillsRaw: unknown, sliceRaw: unknown, region: Regio
   const reg = validateRegion(region);
   const story = storyRaw === undefined ? { errors: [], facts: [] } : validateStoryContent(storyRaw, region);
   const ex = validateExplainers();
-  return { errors: [...errors, ...slice.errors, ...reg.errors, ...story.errors, ...ex.errors], facts: [...facts, ...slice.facts, ...reg.facts, ...story.facts, ...ex.facts] };
+  const kit = validateBuilderKit();
+  return {
+    errors: [...errors, ...slice.errors, ...reg.errors, ...story.errors, ...ex.errors, ...kit.errors],
+    facts: [...facts, ...slice.facts, ...reg.facts, ...story.facts, ...ex.facts, ...kit.facts],
+  };
+}
+
+/** Every piece is in the kit once, every material and paint colour is unique and named, colours are real colours. */
+export function validateBuilderKit(): ContentReport {
+  const errors = [...catalogProblems()];
+  const dup = (ids: readonly string[], what: string) => {
+    const seen = new Set<string>();
+    for (const id of ids) {
+      if (seen.has(id)) errors.push(`${what}: ${id} listed twice`);
+      seen.add(id);
+    }
+  };
+  dup(MATERIALS.map((m) => m.id), 'materials');
+  dup(PALETTE.map((c) => c.id), 'palette');
+  dup(PALETTE.map((c) => c.label.toLowerCase()), 'palette names');
+  for (const m of MATERIALS) {
+    if (!m.label.trim()) errors.push(`materials: ${m.id} has no name`);
+    for (const c of [m.color, m.accent]) if (!Number.isInteger(c) || c < 0 || c > 0xffffff) errors.push(`materials: ${m.id} colour ${c}`);
+  }
+  for (const c of PALETTE) {
+    if (!/^[a-z_]+$/.test(c.id)) errors.push(`palette: id ${c.id}`);
+    if (!Number.isInteger(c.hex) || c.hex < 0 || c.hex > 0xffffff) errors.push(`palette: ${c.id} colour ${c.hex}`);
+    // a mixed colour ('#rrggbb') must never be mistaken for a paint-box id
+    if (isMixedColor(c.id)) errors.push(`palette: ${c.id} looks like a mixed colour`);
+  }
+  const basic = MATERIALS.filter((m) => m.basic).length;
+  return { errors, facts: errors.length ? [] : [`builder's kit: ${PIECES.length} pieces, ${basic} materials, ${PALETTE.length} paint colours plus any mixed colour`] };
 }
 
 /** Every question a challenge context can ask has an explainer from its own numbers that ends with a question. */

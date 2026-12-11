@@ -35,6 +35,11 @@ export interface MoveInput {
 
 export interface MoveWorld {
   isSolid(c: Vec3i): boolean;
+  /**
+   * The solid part of a solid cell, bottom to top within the cell (a half
+   * slab is [0, 0.5]). Leave out for worlds where every solid cell is full.
+   */
+  span?(c: Vec3i): readonly [number, number];
   /** true when the column at (x, z) is stream water */
   isWaterColumn(x: number, z: number): boolean;
   readonly waterSurfaceY: number;
@@ -49,14 +54,40 @@ export const avatarBox = (pos: readonly [number, number, number]): Box => ({
 
 const EPS = 1e-4;
 
+const FULL = [0, 1] as const;
+
 function boxHitsSolid(world: MoveWorld, b: Box): boolean {
   const x0 = Math.floor(b.min[0] + EPS), x1 = Math.floor(b.max[0] - EPS);
   const y0 = Math.floor(b.min[1] + EPS), y1 = Math.floor(b.max[1] - EPS);
   const z0 = Math.floor(b.min[2] + EPS), z1 = Math.floor(b.max[2] - EPS);
   for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) for (let z = z0; z <= z1; z++) {
-    if (world.isSolid([x, y, z])) return true;
+    const c: Vec3i = [x, y, z];
+    if (!world.isSolid(c)) continue;
+    const [lo, hi] = world.span?.(c) ?? FULL;
+    if (b.min[1] < y + hi - EPS && b.max[1] > y + lo + EPS) return true;
   }
   return false;
+}
+
+/**
+ * Tops of the solid parts under the avatar's footprint at (x, z), between
+ * heights `from` (exclusive) and `to` (inclusive), lowest first. These are
+ * the heights the avatar could stand at: a full cell's top, or half way up a
+ * cell holding a half slab.
+ */
+function topsBetween(world: MoveWorld, x: number, z: number, from: number, to: number): number[] {
+  const tops = new Set<number>();
+  const x0 = Math.floor(x - AVATAR.halfWidth + EPS), x1 = Math.floor(x + AVATAR.halfWidth - EPS);
+  const z0 = Math.floor(z - AVATAR.halfWidth + EPS), z1 = Math.floor(z + AVATAR.halfWidth - EPS);
+  for (let cx = x0; cx <= x1; cx++) for (let cz = z0; cz <= z1; cz++) {
+    for (let cy = Math.floor(from); cy <= Math.floor(to); cy++) {
+      const c: Vec3i = [cx, cy, cz];
+      if (!world.isSolid(c)) continue;
+      const top = cy + (world.span?.(c) ?? FULL)[1];
+      if (top > from + EPS && top <= to + EPS) tops.add(top);
+    }
+  }
+  return [...tops].sort((a, b) => a - b);
 }
 
 export const fits = (world: MoveWorld, pos: readonly [number, number, number]): boolean => !boxHitsSolid(world, avatarBox(pos));
@@ -95,9 +126,14 @@ export function stepAvatar(world: MoveWorld, s: AvatarState, input: MoveInput, d
         if (axis === 0) x += d; else z += d;
         continue;
       }
-      const stepped: [number, number, number] = [tryPos[0], Math.floor(y + EPS) + MOVE.stepHeight, tryPos[2]];
-      if (onGround && stepped[1] - y <= MOVE.stepHeight + EPS && fits(world, stepped)) {
-        [x, y, z] = stepped;
+      // step up onto whatever is in the way, if it is low enough (a whole cell, or half a cell for a slab)
+      if (!onGround) continue;
+      for (const top of topsBetween(world, tryPos[0], tryPos[2], y, y + MOVE.stepHeight)) {
+        const stepped: [number, number, number] = [tryPos[0], top, tryPos[2]];
+        if (fits(world, stepped)) {
+          [x, y, z] = stepped;
+          break;
+        }
       }
     }
     // vertical
@@ -108,8 +144,10 @@ export function stepAvatar(world: MoveWorld, s: AvatarState, input: MoveInput, d
       onGround = false;
     } else {
       if (velY < 0) {
-        y = Math.floor(y + dy) + 1; // rest on top of the cell below
-        if (!fits(world, [x, y, z])) y = Math.ceil(y - EPS);
+        // rest on the highest solid top between here and where the fall would have ended
+        const tops = topsBetween(world, x, z, y + dy - 1, y);
+        const top = tops.length ? tops[tops.length - 1]! : Math.floor(y + dy) + 1;
+        y = fits(world, [x, top, z]) ? top : y;
         if (!onGround) events.push('landed');
         onGround = true;
       }

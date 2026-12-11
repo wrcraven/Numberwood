@@ -2,7 +2,9 @@
  * Simulation controller: the one place that applies commands to authoritative
  * state, then persists and notifies views. No Three.js or DOM here.
  */
-import { BASIC_MATERIAL_IDS, MATERIALS } from '../content/materials.ts';
+import { BASIC_MATERIAL_IDS, MATERIAL_BY_ID } from '../content/materials.ts';
+import { paintName, PALETTE_IDS } from '../content/palette.ts';
+import { PIECE_BY_ID } from '../content/catalog.ts';
 import { BANK, PLANK_STACK, PLOT } from '../content/woodland.ts';
 import { BRIDGE_QUEST, STORY } from '../content/story.ts';
 import { applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, type Line, type StoryState } from '../domain/narrative/story.ts';
@@ -18,21 +20,37 @@ import {
 import type { VariantInstance } from '../domain/learning/sliceVariants.ts';
 import { DEFAULT_APPEARANCE, type Appearance } from '../domain/avatar/appearance.ts';
 import type { Clock } from '../domain/math/rng.ts';
-import { cellKey, type Vec3i } from '../domain/world/grid.ts';
+import { cellKey, type Rotation, type Vec3i } from '../domain/world/grid.ts';
+import { DEFAULT_SHAPE, type ShapeId } from '../domain/world/shapes.ts';
 import { avatarBox, initialAvatar, stepAvatar, type AvatarState, type MoveEvent, type MoveInput, type MoveWorld } from '../domain/world/movement.ts';
 import { columnKey, groundHeight, type Region } from '../domain/world/region.ts';
-import { applyEdit, emptyWorld, isSolid, REJECT_TEXT, type CommandResult, type RejectReason, type WorldState } from '../domain/world/state.ts';
+import { applyEdit, blocksMovement, emptyWorld, REJECT_TEXT, solidSpan, type BlockEdit, type CommandResult, type EditCommand, type RejectReason, type WorldState } from '../domain/world/state.ts';
 import { editsForSave, worldFromSave, type SaveStore, type Save, type Settings } from '../persistence/save.ts';
 
 export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'conflict' | 'error';
-export type BuildTool = 'place' | 'remove';
+/** place a piece, take one away, paint one (material and colour), or pick one up as the next thing to build */
+export type BuildTool = 'place' | 'remove' | 'paint' | 'pick';
 
 export interface BuildState {
   active: boolean;
   tool: BuildTool;
   material: string;
+  /** the piece being built: cube, slab, stairs, flower... */
+  shape: ShapeId;
+  /** paint colour, or null for the material's own colour */
+  color: string | null;
+  /** which way the piece faces (0, 90, 180, 270) */
+  rotation: Rotation;
   cursor: Vec3i | null;
 }
+
+/** how many build steps can be undone */
+export const UNDO_LIMIT = 50;
+type Undoable = { undo: BuildCommand; redo: BuildCommand };
+type BuildCommand =
+  | { type: 'place'; cell: Vec3i; material: string; rotation: Rotation; shape: ShapeId; color: string | null }
+  | { type: 'remove'; cell: Vec3i }
+  | { type: 'paint'; cell: Vec3i; material: string; color: string | null };
 
 export interface GameEvents {
   worldChanged(world: WorldState): void;
@@ -87,6 +105,20 @@ const RAIL_BOUNDS = (() => {
   return { min, max } as { min: [number, number, number]; max: [number, number, number] };
 })();
 
+/** "cherry red brick stairs", "a lantern", "birch half block" */
+export function describePiece(e: Pick<BlockEdit, 'material' | 'shape' | 'color'>): string {
+  const piece = PIECE_BY_ID.get(e.shape)?.label.toLowerCase() ?? e.shape;
+  const material = MATERIAL_BY_ID.get(e.material)?.label.toLowerCase() ?? e.material;
+  if (e.color && !PALETTE_IDS.has(e.color)) return `${material} ${e.shape === DEFAULT_SHAPE ? 'block' : piece} in ${paintName(e.color)}`;
+  const color = e.color ? `${paintName(e.color)} ` : '';
+  return e.shape === DEFAULT_SHAPE ? `${color}${material} block` : `${color}${material} ${piece}`;
+}
+
+/** "cherry red" or the material's own name */
+export function describePaint(e: Pick<BlockEdit, 'material' | 'color'>): string {
+  return e.color ? paintName(e.color) : `plain ${MATERIAL_BY_ID.get(e.material)?.label.toLowerCase() ?? e.material}`;
+}
+
 export class Game {
   readonly region: Region;
   world: WorldState;
@@ -94,7 +126,9 @@ export class Game {
   prevAvatar: AvatarState;
   settings: Settings;
   readonly profileId: string;
-  readonly build: BuildState = { active: false, tool: 'place', material: 'timber', cursor: null };
+  readonly build: BuildState = { active: false, tool: 'place', material: 'timber', shape: DEFAULT_SHAPE, color: null, rotation: 0, cursor: null };
+  private readonly undoStack: Undoable[] = [];
+  private readonly redoStack: Undoable[] = [];
   /** deck planks in the explorer's arms (not saved: on reload they are back on the stack) */
   carried = 0;
   private carryCooldown = 0;
@@ -141,7 +175,8 @@ export class Game {
     this.lastSavedPos = this.avatar.pos;
     this.moveWorld = {
       isSolid: (c) =>
-        isSolid(this.region, this.world, c) || this.npcCells.has(cellKey(c)) || (this.stackSolid && this.isStackCell(c)) || (this.railSolid && this.isRailCell(c)),
+        blocksMovement(this.region, this.world, c) || this.npcCells.has(cellKey(c)) || (this.stackSolid && this.isStackCell(c)) || (this.railSolid && this.isRailCell(c)),
+      span: (c) => solidSpan(this.world, c),
       isWaterColumn: (x, z) => this.region.waterColumns.has(columnKey(x, z)),
       waterSurfaceY: this.region.waterSurfaceY,
     };
@@ -325,53 +360,135 @@ export class Game {
     this.build.cursor = [c[0] + dx, Math.max(0, c[1] + dy), c[2] + dz];
   }
 
-  private makeCommand(cell: Vec3i, tool: BuildTool) {
-    const commandId = `${this.profileId}:${this.clock.now()}:${++this.commandCounter}`;
-    return tool === 'place'
-      ? { type: 'place' as const, commandId, expectedRevision: this.world.revision, cell, material: this.build.material, rotation: 0 as const }
-      : { type: 'remove' as const, commandId, expectedRevision: this.world.revision, cell };
+  /** The command a build tool would send for a cell (pick sends none). */
+  private commandFor(cell: Vec3i, tool: BuildTool): BuildCommand | null {
+    const b = this.build;
+    if (tool === 'place') return { type: 'place', cell, material: b.material, rotation: b.rotation, shape: b.shape, color: b.color };
+    if (tool === 'remove') return { type: 'remove', cell };
+    if (tool === 'paint') return { type: 'paint', cell, material: b.material, color: b.color };
+    return null;
+  }
+
+  private withId(c: BuildCommand, commandId: string): EditCommand {
+    return { ...c, commandId, expectedRevision: this.world.revision };
   }
 
   private context() {
-    return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: this.projectActive() ? [BRIDGE_PROJECT] : [] };
+    return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: this.projectActive() ? [BRIDGE_PROJECT] : [], palette: PALETTE_IDS };
   }
 
-  /** Build mode edits only the plot: the deck is laid by carrying planks, never with the build tools. */
+  /** Build mode edits only the meadow: the deck is laid by carrying planks, never with the build tools. */
   private buildContext() {
-    return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: [] };
+    return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: [], palette: PALETTE_IDS };
   }
 
   /** Dry run for the preview; never mutates or persists. */
   previewCursor(): { valid: boolean; reason: RejectReason | null } {
     const c = this.build.cursor;
     if (!c) return { valid: false, reason: null };
-    const r = applyEdit(this.world, this.makeCommandDry(c), this.buildContext());
+    if (this.build.tool === 'pick') {
+      const ok = this.world.edits.has(cellKey(c));
+      return { valid: ok, reason: ok ? null : 'nothing_to_paint' };
+    }
+    const cmd = this.commandFor(c, this.build.tool)!;
+    const r = applyEdit(this.world, this.withId(cmd, 'preview'), this.buildContext());
     return r.kind === 'applied' ? { valid: true, reason: null } : { valid: false, reason: r.kind === 'rejected' ? r.reason : null };
   }
 
-  private makeCommandDry(cell: Vec3i) {
-    const commandId = 'preview';
-    return this.build.tool === 'place'
-      ? { type: 'place' as const, commandId, expectedRevision: this.world.revision, cell, material: this.build.material, rotation: 0 as const }
-      : { type: 'remove' as const, commandId, expectedRevision: this.world.revision, cell };
+  /** What is built at a cell (for the eyedropper and the panel's description). */
+  pieceAt(cell: Vec3i): BlockEdit | null {
+    return this.world.edits.get(cellKey(cell)) ?? null;
   }
 
-  confirmBuild(): CommandResult | null {
-    const c = this.build.cursor;
-    if (!c || !this.build.active) return null;
-    const result = applyEdit(this.world, this.makeCommand(c, this.build.tool), this.buildContext());
+  /** Turn the next piece a quarter turn. */
+  turnPiece(): void {
+    this.build.rotation = ((this.build.rotation + 90) % 360) as Rotation;
+  }
+
+  private apply(cmd: BuildCommand): CommandResult {
+    const result = applyEdit(this.world, this.withId(cmd, `${this.profileId}:${this.clock.now()}:${++this.commandCounter}`), this.buildContext());
     if (result.kind === 'applied') {
       this.world = result.state;
       this.events.worldChanged(this.world);
-      const ev = result.events[0]!;
-      const label = MATERIALS.find((m) => m.id === ev.material)?.label ?? ev.material;
-      this.events.message(ev.type === 'block_placed' ? `Placed ${label.toLowerCase()}.` : `Removed ${label.toLowerCase()}.`, 'info');
-      if (this.build.tool === 'place') this.build.cursor = [c[0], c[1] + 1, c[2]]; // stack upward next
       this.persist(); // important operations are saved immediately
     } else if (result.kind === 'rejected') {
       this.events.message(REJECT_TEXT[result.reason], 'warn');
     }
     return result;
+  }
+
+  /** The step that puts things back as they were before `cmd`. */
+  private inverseOf(cmd: BuildCommand): BuildCommand | null {
+    const before = this.world.edits.get(cellKey(cmd.cell));
+    if (cmd.type === 'place') return { type: 'remove', cell: cmd.cell };
+    if (!before) return null;
+    if (cmd.type === 'remove') return { type: 'place', cell: cmd.cell, material: before.material, rotation: before.rotation, shape: before.shape, color: before.color };
+    return { type: 'paint', cell: cmd.cell, material: before.material, color: before.color };
+  }
+
+  confirmBuild(): CommandResult | null {
+    const c = this.build.cursor;
+    if (!c || !this.build.active) return null;
+    if (this.build.tool === 'pick') {
+      const e = this.pieceAt(c);
+      if (!e) {
+        this.events.message('Point at one of your pieces to copy it.', 'warn');
+        return null;
+      }
+      Object.assign(this.build, { material: e.material, shape: e.shape, color: e.color, rotation: e.rotation, tool: 'place' as const });
+      this.events.message(`Copied: ${describePiece(e)}. Now place it anywhere.`, 'info');
+      return null;
+    }
+    const cmd = this.commandFor(c, this.build.tool)!;
+    const undo = this.inverseOf(cmd);
+    const result = this.apply(cmd);
+    if (result.kind === 'applied') {
+      const ev = result.events[0]!;
+      const piece = this.world.edits.get(cellKey(c));
+      this.events.message(
+        ev.type === 'block_placed' ? `Placed ${describePiece(piece!)}.` : ev.type === 'block_painted' ? `Painted it ${describePaint(piece!)}.` : 'Taken away.',
+        'info',
+      );
+      if (undo) {
+        this.undoStack.push({ undo, redo: cmd });
+        if (this.undoStack.length > UNDO_LIMIT) this.undoStack.shift();
+        this.redoStack.length = 0;
+      }
+      if (this.build.tool === 'place') this.build.cursor = [c[0], c[1] + 1, c[2]]; // stack upward next
+    }
+    return result;
+  }
+
+  canUndo(): boolean {
+    return this.undoStack.length > 0;
+  }
+
+  canRedo(): boolean {
+    return this.redoStack.length > 0;
+  }
+
+  /** Take back the last build step (place, remove or paint). */
+  undo(): CommandResult | null {
+    const step = this.undoStack.pop();
+    if (!step) return null;
+    const r = this.apply(step.undo);
+    if (r.kind === 'applied') {
+      this.redoStack.push(step);
+      this.events.message('Undone.', 'info');
+    } else this.undoStack.push(step); // could not (someone is standing there): keep it for later
+    return r;
+  }
+
+  /** Do again what was just undone. */
+  redo(): CommandResult | null {
+    const step = this.redoStack.pop();
+    if (!step) return null;
+    const r = this.apply(step.redo);
+    if (r.kind === 'applied') {
+      this.undoStack.push(step);
+      this.events.message('Done again.', 'info');
+    } else this.redoStack.push(step);
+    return r;
   }
 
   // -------------------------------------------------------------- interaction

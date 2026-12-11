@@ -5,10 +5,22 @@
 import { boxOverlapsCell, cellKey, isCell, ROTATIONS, type Box, type Rotation, type Vec3i } from './grid.ts';
 import { isAuthoredSolid, zoneAt, type Region } from './region.ts';
 import type { ProjectRules } from './project.ts';
+import { DEFAULT_SHAPE, isShape, walkSpan, type ShapeId, type Span } from './shapes.ts';
+
+/** A colour the explorer mixed themselves: lowercase '#rrggbb'. */
+export const MIXED_COLOR = /^#[0-9a-f]{6}$/;
+export const isMixedColor = (c: unknown): c is string => typeof c === 'string' && MIXED_COLOR.test(c);
+/** No paint, a paint-box colour, or a mixed colour. */
+export const paintAllowed = (palette: ReadonlySet<string> | undefined, c: unknown): c is string | null =>
+  c === null || (typeof c === 'string' && (!!palette?.has(c) || isMixedColor(c)));
 
 export interface BlockEdit {
   readonly material: string;
   readonly rotation: Rotation;
+  /** the piece: cube, slab, stairs, flower, lantern... */
+  readonly shape: ShapeId;
+  /** a palette colour id or a mixed colour ('#rrggbb') painted over the material, or null for the material's own colour */
+  readonly color: string | null;
 }
 
 export interface WorldState {
@@ -20,13 +32,16 @@ export interface WorldState {
 }
 
 export const RECENT_COMMAND_LIMIT = 64;
-export const MAX_EDITS = 4096;
+/** enough for a whole village of builds on the meadow (each block is one small record in the save) */
+export const MAX_EDITS = 16384;
 
 export const emptyWorld = (): WorldState => ({ revision: 0, edits: new Map(), recentCommands: [] });
 
 export type EditCommand =
-  | { type: 'place'; commandId: string; expectedRevision: number; cell: Vec3i; material: string; rotation: Rotation }
-  | { type: 'remove'; commandId: string; expectedRevision: number; cell: Vec3i };
+  | { type: 'place'; commandId: string; expectedRevision: number; cell: Vec3i; material: string; rotation: Rotation; shape?: ShapeId; color?: string | null }
+  | { type: 'remove'; commandId: string; expectedRevision: number; cell: Vec3i }
+  /** change a placed block's material and colour, keeping its shape and turn */
+  | { type: 'paint'; commandId: string; expectedRevision: number; cell: Vec3i; material: string; color: string | null };
 
 export type RejectReason =
   | 'stale_revision'
@@ -42,11 +57,16 @@ export type RejectReason =
   | 'nothing_to_remove'
   | 'not_in_blueprint'
   | 'wrong_material'
-  | 'edit_limit';
+  | 'edit_limit'
+  | 'unknown_shape'
+  | 'unknown_color'
+  | 'nothing_to_paint'
+  | 'not_paintable';
 
 export type WorldEvent =
   | { type: 'block_placed'; cell: Vec3i; material: string }
-  | { type: 'block_removed'; cell: Vec3i; material: string };
+  | { type: 'block_removed'; cell: Vec3i; material: string }
+  | { type: 'block_painted'; cell: Vec3i; material: string };
 
 export type CommandResult =
   | { kind: 'applied'; state: WorldState; events: readonly WorldEvent[] }
@@ -60,10 +80,29 @@ export interface EditContext {
   readonly avatarBox: Box;
   /** guided projects whose tools are active right now (e.g. the bridge after its plan is done) */
   readonly activeProjects?: readonly ProjectRules[];
+  /** colour ids a block may be painted (none given: only natural colours) */
+  readonly palette?: ReadonlySet<string>;
 }
 
+/** Is the cell taken (terrain, scenery or any player piece)? Nothing else can go there. */
 export function isSolid(region: Region, state: WorldState, c: Vec3i): boolean {
   return isAuthoredSolid(region, c) || state.edits.has(cellKey(c));
+}
+
+/**
+ * Does the cell stop the explorer? Like isSolid, except that pieces such as
+ * flowers, rugs and open doors can be walked through.
+ */
+export function blocksMovement(region: Region, state: WorldState, c: Vec3i): boolean {
+  if (isAuthoredSolid(region, c)) return true;
+  const e = state.edits.get(cellKey(c));
+  return !!e && walkSpan(e.shape) !== null;
+}
+
+/** The solid part of a cell for movement: a slab fills half of it; everything solid else the whole cell. */
+export function solidSpan(state: WorldState, c: Vec3i): Span {
+  const e = state.edits.get(cellKey(c));
+  return (e && walkSpan(e.shape)) ?? [0, 1];
 }
 
 type Permit = { ok: true; project: ProjectRules | null } | { ok: false; reason: RejectReason };
@@ -101,17 +140,32 @@ export function applyEdit(state: WorldState, cmd: EditCommand, ctx: EditContext)
 
   const edits = new Map(state.edits);
   let event: WorldEvent;
+  const colorOk = (c: string | null) => paintAllowed(ctx.palette, c);
   if (cmd.type === 'place') {
+    const shape = cmd.shape ?? DEFAULT_SHAPE;
+    const color = cmd.color ?? null;
+    if (!isShape(shape)) return reject('unknown_shape');
+    if (!colorOk(color)) return reject('unknown_color');
     if (slot) {
-      if (cmd.material !== slot.materialId) return reject('wrong_material');
+      // the village repair is exact: plain deck planks, laid flat
+      if (cmd.material !== slot.materialId || shape !== DEFAULT_SHAPE || color !== null) return reject('wrong_material');
       if (cmd.rotation !== slot.rotation) return reject('bad_rotation');
     } else if (!ctx.placeableMaterials.has(cmd.material)) return reject('unknown_material');
     if (!ROTATIONS.includes(cmd.rotation)) return reject('bad_rotation');
     if (isSolid(ctx.region, state, cmd.cell)) return reject('occupied');
-    if (boxOverlapsCell(ctx.avatarBox, cmd.cell)) return reject('overlaps_avatar');
+    // a walk-through piece (a flower, a rug) may go where the explorer stands
+    if (walkSpan(shape) !== null && boxOverlapsCell(ctx.avatarBox, cmd.cell)) return reject('overlaps_avatar');
     if (edits.size >= MAX_EDITS) return reject('edit_limit');
-    edits.set(key, { material: cmd.material, rotation: cmd.rotation });
+    edits.set(key, { material: cmd.material, rotation: cmd.rotation, shape, color });
     event = { type: 'block_placed', cell: cmd.cell, material: cmd.material };
+  } else if (cmd.type === 'paint') {
+    const existing = edits.get(key);
+    if (!existing) return reject('nothing_to_paint');
+    if (slot) return reject('not_paintable');
+    if (!ctx.placeableMaterials.has(cmd.material)) return reject('unknown_material');
+    if (!colorOk(cmd.color)) return reject('unknown_color');
+    edits.set(key, { ...existing, material: cmd.material, color: cmd.color });
+    event = { type: 'block_painted', cell: cmd.cell, material: cmd.material };
   } else {
     const existing = edits.get(key);
     if (!existing) return reject('nothing_to_remove'); // authored terrain is never removed
@@ -127,9 +181,9 @@ export const REJECT_TEXT: Readonly<Record<RejectReason, string>> = {
   stale_revision: 'The world changed a moment ago. Try that again.',
   invalid_cell: 'That spot is not on the building grid.',
   out_of_bounds: 'That is beyond the edge of the woods.',
-  protected: 'That place belongs to the village. You can build on your own plot.',
+  protected: 'That place belongs to the village. You can build on your own meadow.',
   project_not_active: 'The crossing is a village repair. It needs a plan before anyone builds there.',
-  not_buildable: 'You can only build on your own plot for now.',
+  not_buildable: 'You can only build on your own meadow for now.',
   occupied: 'Something is already there.',
   overlaps_avatar: 'You are standing there! Step aside first.',
   unknown_material: 'That material cannot be used here.',
@@ -137,5 +191,9 @@ export const REJECT_TEXT: Readonly<Record<RejectReason, string>> = {
   nothing_to_remove: 'There is no block of yours there to remove.',
   not_in_blueprint: 'Deck planks go on the dashed outline over the gap.',
   wrong_material: 'This repair needs deck planks.',
-  edit_limit: 'Your plot is full. Remove some blocks first.',
+  edit_limit: 'Your meadow is full. Remove some blocks first.',
+  unknown_shape: 'That piece is not in the builder\'s kit.',
+  unknown_color: 'That colour is not in the paint box.',
+  nothing_to_paint: 'There is no block of yours there to paint.',
+  not_paintable: 'The village crossing stays as it was built.',
 };
