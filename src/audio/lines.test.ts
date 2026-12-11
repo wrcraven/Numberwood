@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STORY } from '../content/story.ts';
 import { WATER_TEXT } from '../domain/magic/flow.ts';
+import { encounterLines, REGULATOR_TEXT } from '../content/encounters.ts';
 import { lineKey, speakable, spokenLines, UI_LINES, writtenLines } from './lines.ts';
 
 describe('spoken line list (what gets recorded)', () => {
@@ -13,8 +14,9 @@ describe('spoken line list (what gets recorded)', () => {
     expect(keys.has(lineKey('narrator', 'How many deck tiles are in 2 rows of 6?'))).toBe(true);
     expect(keys.has(lineKey('narrator', 'Not quite. Look at the picture again, or try a hint.'))).toBe(true);
   });
-  it('covers the water gate messages', () => {
+  it('covers the water gate messages and the encounter panel', () => {
     for (const text of Object.values(WATER_TEXT)) expect(keys.has(lineKey('narrator', text))).toBe(true);
+    for (const text of encounterLines(REGULATOR_TEXT)) expect(keys.has(lineKey('narrator', text))).toBe(true);
   });
   it('gives the game and the recorder the same key for every line', () => {
     // The recorder keys a line by its spoken text; the game keys it by the written text.

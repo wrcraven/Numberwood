@@ -470,6 +470,180 @@ LINES: dict[tuple[str, str], str | tuple[str, dict]] = {
         'Every part got the *same* number of units. / Count the units in *one* part.',
     ('narrator', 'How many units are in one part? That is one third of 12.'):
         'How many units are in *one* part? // That is one *third* of 12.',
+
+    # ==== the regulator by the stream (M2, quest 3) ==============================
+    # ---- the inventor: knowing, then proud and a little sheepish, then relieved --
+    ('npc_inventor', "A thump by the stream? That must be the old regulator, just past the troughs. It keeps the stream's energy nice and even."):
+        ("A *thump* by the ^stream? / That must be the old *regulator*, / just past the troughs. // It keeps the stream's energy / {< nice and *even*}.",
+         {'rate': 4.5, 'drift': 0.1}),
+    # the admission drops into a mumble, then pride rallies on the excuse
+    ('npc_inventor', 'If it thumps, it is far too full. My backward wheel may have overfilled it. A small side effect of efficiency!'):
+        'If it thumps, / it is *far* too full. // My *backward* wheel / _may _have _overfilled _it. /// A *small* side effect / of ^efficiency!',
+    # no beat before "Splendid" (a cut before an s splits it): a longer stop gives the relieved pause instead
+    ('npc_inventor', 'The regulator is quiet again? Splendid. My wheel will keep turning the ordinary way.'):
+        ('The regulator is *quiet* again? ~Splendid~. / My wheel will keep turning / the _ordinary _way.', {'stop': 1.6, 'drift': 0.1, 'rate': 4.6}),
+    ('npc_inventor', 'For now.'):
+        ('{< _For _now.}', {'range': 1.0, 'drift': 0.0, 'gain': 0.9}),
+
+    # ---- the field mouse: triumph, a coach's tip, and the frog joke closed --------
+    ('npc_field_mouse', "So that is my thrum! It is the old regulator, and it keeps the stream's energy calm and even. Usually."):
+        (f"So *that* is my {THRUM}! // It is the old *regulator*, / and it keeps the stream's energy / calm and *even*. /// {{< _Usually.}}", {'range': 1.55}),
+    ('npc_field_mouse', 'Every mark on its dial is glowing. It is far too full! Can you calm it down?'):
+        '*Every* mark on its dial is ^glowing. / It is *far* too full! // Can you *calm* it ^down?',
+    ('npc_field_mouse', 'Your lantern holds only a little energy, but that regulator has plenty to spare. Draw some, then calm it!'):
+        # no cut before "Draw" or "then" (a longer stop gives the pause); "calm" keeps its l, or "calm it" is heard as "comet"
+        ('Your lantern holds only a *little* energy, / but that regulator has *plenty* to spare. {< *Draw* some, then *[calm](/kˈɑlm/)* it!}', {'stop': 1.8}),
+    ('npc_field_mouse', 'Not one thump! My notebook now says: regulator, not frog. I underlined it twice.'):
+        '*Not* one thump! // My notebook now says: / {< _regulator, / _not _frog.} /// I *underlined* it, /// _twice.',
+    # a held breath (whispered, then silence), then the delight bursts out
+    ('npc_field_mouse', 'Listen... nothing! No thrum at all, so everyone can tend the gardens without wobbling.'):
+        (f'((~Listen~...)) /// ^nothing! // No {THRUM} at *all*, so everyone can tend the gardens / without *wobbling*.', {'range': 1.55}),
+
+    # ---- the guide at the regulator: the same heavy thump, a beat after it -------
+    ('narrator', 'The wheel turns smoothly with the stream. No more shudders.'):
+        'The wheel turns *smoothly* with the stream. / No more [shudders](/ʃˈʌddəɹz/).',
+    ('narrator', 'An old stone box stands in the edge of the stream, green with moss. A brass dial on its front glows brightly.'):
+        'An *old* stone box stands in the edge of the stream, / green with *moss*. // A *brass* dial on its front / glows ^brightly.',
+    ('narrator', 'Rings spread across the water from an old stone box in the edge of the stream. Moss covers it, and a brass dial glows on its front.'):
+        '*Rings* spread across the water from an old stone box, / in the edge of the stream. // Moss covers it, / and a *brass* dial glows on its front.',
+    ('narrator', 'Thump! The box shudders, and for a moment the whole bank feels wobbly.'):
+        ('{< _Thump!} // The box ~[shudders](/ʃˈʌddəɹz/)~, / and for a moment, the whole bank feels ~wobbly~.', HEAVY),
+    ('narrator', 'Thump... The old regulator is still far too full.'):
+        ('{< _Thump...} // The old regulator is *still* far too full.', HEAVY),
+    ('narrator', "The rings on the water fade away. The regulator's dial glows with a soft, even light."):
+        ("The rings on the water fade ~away~. // The regulator's dial glows / with a *soft*, *even* light.", {'rate': 3.5, 'range': 1.1}),
+    ('narrator', 'The old regulator hums softly. Not a single thump.'):
+        ('The old regulator hums ~softly~. // Not a *single* thump.', {'rate': 3.5, 'range': 1.1}),
+
+    # ---- the encounter panel (children who may not read yet: the gate-message pace)
+    ('narrator', 'Bring the thump down to zero, and the regulator will be calm again.'):
+        ('Bring the thump down to *zero*, / and the regulator will be *calm* again.', PRE_READER),
+    ('narrator', 'Choose a move, then press Go.'): ('Choose a *move*, then press *Go*.', PRE_READER),
+    ('narrator', 'The regulator is still thumping, just as you left it.'):
+        ('The regulator is *still* thumping, / just as you left it.', PRE_READER),
+    ('narrator', 'Calm it: uses 2 energy from your lantern. The thump gets 2 weaker.'):
+        # "calm it" with its l, held, so it is not heard as "comet"
+        ('{< [Calm](/kˈɑlm/) it}: / uses 2 energy from your lantern. // The thump gets 2 *weaker*.', PRE_READER),
+    ('narrator', 'Shield: uses 1 energy. The next thump cannot reach you.'):
+        ('*Shield*: / uses 1 energy. // The next thump *cannot* reach you.', PRE_READER),
+    ('narrator', 'Warm glow: uses 2 energy. Your steadiness goes back up by 12.'):
+        ('*Warm glow*: / uses 2 energy. // Your steadiness goes *back up* by 12.', PRE_READER),
+    ('narrator', "Draw energy: work out the regulator's dial, and up to 3 energy flows from its store into your lantern."):
+        ("*Draw energy*: / work out the regulator's *dial*, / and up to 3 energy flows from its store, into your lantern.", PRE_READER),
+    ('narrator', 'You hold up your lantern, and the regulator calms a little. Its thump is weaker.'):
+        ('You hold up your *lantern*, / and the regulator calms a little. // Its thump is *weaker*.', PRE_READER),
+    ('narrator', 'A shimmering shield wraps around you.'): ('A ~shimmering~ shield / wraps around you.', PRE_READER),
+    ('narrator', "Your lantern's warm glow steadies you."): ("Your lantern's *warm* glow steadies you.", PRE_READER),
+    ('narrator', 'The dial turns one section, and 3 energy flows into your lantern.'):
+        ('The dial turns *one* section, / and *3* energy flows into your lantern.', PRE_READER),
+    ('narrator', 'The dial turns one section, but your lantern only had room for part of it. The rest stays in the store.'):
+        ('The dial turns one section, / but your lantern only had room for *part* of it. // The *rest* stays in the store.', PRE_READER),
+    ('narrator', 'The dial turns, and the last of the energy in the store flows into your lantern.'):
+        ('The dial turns, / and the *last* of the energy in the store flows into your lantern.', PRE_READER),
+    ('narrator', 'Thump! The pulse makes you a little dizzy.'):
+        ('{< _Thump!} // The pulse makes you a little ~dizzy~.', {**PRE_READER, **HEAVY}),
+    ('narrator', 'Thump! Your shield takes the pulse.'):
+        ('{< _Thump!} // Your *shield* takes the pulse.', {**PRE_READER, **HEAVY}),
+    ('narrator', 'The thumping stops. The regulator hums softly, calm at last.'):
+        ('The thumping ^stops. // The regulator hums softly, / {< calm at *last*}.', PRE_READER),
+    ('narrator', "There is not enough energy left to calm it this time. Let's try again from the start."):
+        ("There is not enough energy left to calm it / this time. // Let's try *again* from the start.",
+         {**PRE_READER, 'gain': 0.95, 'range': 1.08, 'pause': 1.2}),
+    # playful, never scary: a bright "Whoa", a wobbly "dizzy", then a calm way forward
+    ('narrator', "Whoa, too dizzy to go on! Let's take a breath and try again from the start."):
+        ("^Whoa, too ~dizzy~ to go on! // Let's take a *breath*, / and try again from the start.", {**PRE_READER, 'range': 1.3, 'comma': 1.8}),
+    ('narrator', 'Back to the start: the regulator is thumping just as before.'):
+        ('Back to the *start*: / the regulator is thumping, just as before.', PRE_READER),
+    ('narrator', 'You step back. The regulator keeps thumping until you come back.'):
+        ('You step *back*. / The regulator keeps thumping / until you come back.', PRE_READER),
+    ('narrator', 'Your lantern does not have enough energy for that.'):
+        ('Your lantern does not have *enough* energy for that.', PRE_READER),
+    ('narrator', 'Your lantern is already full.'): ('Your lantern is *already* full.', PRE_READER),
+    # a longer z, so "regulator's store" keeps its 's
+    ('narrator', "The regulator's store is empty."): ("The [regulator's](/ɹˈɛɡjəlˌATəɹzz/) store is *empty*.", PRE_READER),
+    ('narrator', "You can draw more energy from the regulator's store."):
+        ("You can draw *more* energy from the regulator's store.", PRE_READER),
+
+    # ---- the guide: the regulator's dial (the dial question), kindergarten: counting marks
+    ('narrator', 'The dial has 4 sections, with 3 marks in each. Count all the marks.'):
+        'The dial has *4* sections, / with *3* marks in each. // Count *all* the marks.',
+    ('narrator', 'Count one section first. Then keep counting into the next section.'):
+        'Count *one* section first. / Then keep counting into the *next* section.',
+    ('narrator', 'The first section has 3. Keep going: 4, 5, ...'): ('The first section has *3*. Keep going: {< *4*, *5*,} ...', {'comma': 2.2}),
+    # no beat right before "3" (th): the colon gives the pause
+    ('narrator', '4 sections of 3 marks make 12 marks. One turn of the dial lets out one section: 3 units of energy.'):
+        '4 sections of 3 marks / make *12* marks. // One turn of the dial / lets out *one* section: 3 units of energy.',
+    ('narrator', 'Yes! 4 sections of 3 marks make 12 marks. One turn of the dial lets out one section: 3 units of energy.'):
+        ('^Yes! // 4 sections of 3 marks / make *12* marks. // One turn of the dial / lets out *one* section: 3 units of energy.', {'range': 1.26}),
+    ('narrator', 'That is one section. Keep counting the other sections too.'):
+        'That is *one* section. Keep counting the *other* sections too.',
+    ('narrator', "Let's count the marks on the dial together. We touch each mark once and say the next number."):
+        "Let's count the marks on the dial *together*. / We touch each mark *once*, and say the *next* number.",
+    ('narrator', 'Start at the first section: 1, 2, 3.'): 'Start at the first section: / {< 1, 2, *3*.}',
+    ('narrator', "Keep going on the next sections. Don't start again at 1!"):
+        "Keep going on the *next* sections. / Don't start again at ^1!",
+    ('narrator', 'One mark is left. What number does it get? That number is how many marks there are.'):
+        'One mark is *left*. / What number does ^it get? // That number is *how many* marks there are.',
+
+    # ---- grade 1: adding the sections
+    ('narrator', '4 sections of 3 marks: 3 plus 3 plus 3 plus 3 equals what?'):
+        '4 sections of 3 marks: 3 plus 3 plus 3 plus 3, / equals *what*?',
+    ('narrator', 'Add two sections first: 3 plus 3 equals 6.'): 'Add *two* sections first: 3 plus 3 equals *6*.',
+    ('narrator', 'Keep adding 3 for each section that is left.'): 'Keep adding 3 for *each* section that is left.',
+    ('narrator', '3 plus 3 plus 3 plus 3 equals 12. One turn of the dial lets out one section: 3 units of energy.'):
+        '3 plus 3 plus 3 plus 3 equals / *12*. // One turn of the dial / lets out *one* section: 3 units of energy.',
+    ('narrator', 'Yes! 3 plus 3 plus 3 plus 3 equals 12. One turn of the dial lets out one section: 3 units of energy.'):
+        ('^Yes! // 3 plus 3 plus 3 plus 3 equals / *12*. // One turn of the dial / lets out *one* section: 3 units of energy.', {'range': 1.26}),
+    ('narrator', 'Count how many 3s there are. Did every one get added?'):
+        'Count how many *3s* there are. // Did *every* one get added?',
+    ('narrator', 'That is two sections. There are 4 sections to add.'): 'That is *two* sections. / There are *4* sections to add.',
+    ('narrator', 'This section has 3 marks.'): '*This* section has 3 marks.',
+    ('narrator', 'The other sections have 3 marks too.'): 'The *other* sections have 3 marks *too*.',
+    ('narrator', '3 plus 3 plus 3 plus 3 means: start at 3, then count on 3 more for each of the other 3 sections.'):
+        '3 plus 3 plus 3 plus 3 means: start at *3*, / then count on 3 more for *each* of the other 3 sections.',
+    ('narrator', '3... then 4, 5, 6, 7, 8, 9, 10, 11...'): '*3*... then {< 4, 5, 6, 7, 8, 9, 10, 11...}',
+    ('narrator', 'What number comes on the last mark? That is 3 plus 3 plus 3 plus 3.'):
+        'What number comes on the *last* mark? // That is 3 plus 3 plus 3 plus 3.',
+
+    # ---- grade 3: equal sections
+    ('narrator', "The dial's 12 marks are in 4 equal sections. How many marks are in one section?"):
+        "The dial's 12 marks are in 4 *equal* sections. // How many marks are in *one* section?",
+    ('narrator', 'Put the marks into the 4 sections one at a time until all 12 are used.'):
+        'Put the marks into the 4 sections *one* at a time, / until *all* 12 are used.',
+    ('narrator', '4 times what equals 12.'): '4 times *what* / equals 12.',
+    ('narrator', '12 divided by 4 equals 3. One turn of the dial lets out one section: 3 units of energy.'):
+        '12 divided by 4, / equals *3*. // One turn of the dial / lets out *one* section: 3 units of energy.',
+    ('narrator', 'Yes! 12 divided by 4 equals 3. One turn of the dial lets out one section: 3 units of energy.'):
+        ('^Yes! // 12 divided by 4, / equals *3*. // One turn of the dial / lets out *one* section: 3 units of energy.', {'range': 1.26}),
+    ('narrator', 'Equal sections means splitting into equal groups, not taking some away.'):
+        'Equal sections means *splitting* into equal groups, / not *taking* some away.',
+    ('narrator', 'One section is smaller than the whole dial of 12.'): 'One section is *smaller* than the whole dial of 12.',
+    ('narrator', 'Sharing equally means every section gets the same amount.'):
+        'Sharing equally means / every section gets the *same* amount.',
+    ('narrator', 'Share the 12 marks out one at a time: one to each section, round and round.'):
+        'Share the 12 marks out *one* at a time: / one to *each* section, {< round and round}.',
+    ('narrator', 'Every section got the same amount. Count the marks in one section.'):
+        'Every section got the *same* amount. / Count the marks in *one* section.',
+    ('narrator', 'How many marks does one section get?'): 'How many marks does *one* section get?',
+
+    # ---- grade 4: one quarter of the dial
+    ('narrator', "One section is one quarter of the dial's 12 marks. How many marks is that?"):
+        "One section is one *quarter* of the dial's 12 marks. // How many marks is *that*?",
+    ('narrator', 'One quarter means 4 equal parts.'): 'One quarter means 4 *equal* parts.',
+    ('narrator', '12 split into 4 equal parts: how many in each?'): '12, split into 4 equal parts: / how many in *each*?',
+    ('narrator', '12 divided by 4 equals 3, so one quarter of 12 is 3. One turn of the dial lets out one section: 3 units of energy.'):
+        '12 divided by 4, / equals *3*, so one quarter of 12 is *3*. // One turn of the dial / lets out *one* section: 3 units of energy.',
+    ('narrator', 'Yes! 12 divided by 4 equals 3, so one quarter of 12 is 3. One turn of the dial lets out one section: 3 units of energy.'):
+        ('^Yes! // 12 divided by 4, / equals *3*, so one quarter of 12 is *3*. // One turn of the dial / lets out *one* section: 3 units of energy.', {'range': 1.26}),
+    # gentle correction; the pause after "Not quite" comes from a longer stop, not a cut before "Split"
+    ('narrator', 'Not quite. Split all 12 marks into 4 equal parts instead.'):
+        ('Not _quite. Split *all* 12 marks into 4 *equal* parts instead.', {'gain': 0.95, 'range': 1.08, 'pause': 1.1, 'stop': 2.2}),
+    ('narrator', 'One quarter means we share all 12 marks into 4 equal parts.'):
+        'One quarter means we share *all* 12 marks into 4 *equal* parts.',
+    ('narrator', 'Every part got the same number of marks. Count the marks in one part.'):
+        'Every part got the *same* number of marks. / Count the marks in *one* part.',
+    ('narrator', 'How many marks are in one part? That is one quarter of 12.'):
+        'How many marks are in *one* part? // That is one *quarter* of 12.',
 }
 
 

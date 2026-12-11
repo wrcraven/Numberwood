@@ -27,7 +27,9 @@ def norm(t: str) -> str:
     # spelling, not hearing: a recogniser writes some word pairs as one word, and
     # leaves out a thinking "Hmm" more often than not
     t = re.sub(r'\beveryone\b', 'every one', re.sub(r'\bwaterwheel(s?)\b', r'water wheel\1', t))
-    return ' '.join(w for w in re.sub(r"[^a-z' ]", ' ', t).split() if w not in ('hmm', 'hm', 'mm', 'mmm'))
+    # words that sound exactly like a number are compared as that number ("keep going: four" / "for")
+    same = {'for': 'four', 'to': 'two', 'too': 'two', 'won': 'one', 'ate': 'eight'}
+    return ' '.join(same.get(w, w) for w in re.sub(r"[^a-z' ]", ' ', t).split() if w not in ('hmm', 'hm', 'mm', 'mmm'))
 
 
 def main() -> None:

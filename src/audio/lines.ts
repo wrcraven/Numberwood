@@ -9,6 +9,7 @@ import { CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { correctText, FORMAT_TEXT, TRY_AGAIN_TEXT } from '../domain/learning/challenge.ts';
 import { explainerFor } from '../domain/learning/explainer.ts';
 import { WATER_TEXT } from '../domain/magic/flow.ts';
+import { encounterLines, REGULATOR_TEXT } from '../content/encounters.ts';
 
 export interface SpokenLine {
   readonly speaker: string;
@@ -60,6 +61,7 @@ export function writtenLines(): SpokenLine[] {
   for (const text of Object.values(FORMAT_TEXT)) add('narrator', text);
   for (const text of Object.values(TRY_AGAIN_TEXT)) add('narrator', text);
   for (const text of Object.values(WATER_TEXT)) add('narrator', text);
+  for (const text of encounterLines(REGULATOR_TEXT)) add('narrator', text);
   for (const ctx of CHALLENGE_CONTEXTS) {
     for (const v of [...ctx.tiers, ...ctx.alternates]) {
       add('narrator', v.prompt);
