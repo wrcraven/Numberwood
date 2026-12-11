@@ -3,7 +3,7 @@ Listen-back check for the recorded voices: a speech recogniser (Whisper small.en
 free, offline once downloaded) transcribes every clip from the pack and the
 words are compared with the script. Also reports pace and pauses per character.
 Setup: pip install faster-whisper jiwer ; ffmpeg.  Run from the repo root:
-  python scripts/voices/check_clarity.py
+  python scripts/voices/check_clarity.py ["some words" ...]   (optional: only lines containing them)
 Exits non-zero if any line has more than 10% of its words wrong.
 """
 import json, re, subprocess, sys, tempfile
@@ -18,7 +18,8 @@ NUM = dict(zip('0 1 2 3 4 5 6 7 8 9 10 11 12'.split(), 'zero one two three four 
 
 
 def norm(t: str) -> str:
-    t = t.lower().replace('=', ' equals ').replace('-', ' ').replace('colour', 'color')
+    t = t.lower().replace('=', ' equals ').replace('-', ' ').replace('colour', 'color').replace('neighbour', 'neighbor')
+    t = re.sub(r'\bs h h\b', 'shh', re.sub(r'\bs-h-h\b', 'shh', t))
     t = re.sub(r'\d+', lambda m: NUM.get(m.group(), m.group()), t)
     return ' '.join(re.sub(r"[^a-z' ]", ' ', t).split())
 
@@ -33,8 +34,11 @@ def main() -> None:
         subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', str(PACK / 'voices.m4a'), '-ar', '16000', '-ac', '1', str(wav)], check=True)
         audio, sr = sf.read(wav)
     rows, bad = [], []
+    only = sys.argv[1:]  # optional: check only lines containing any of these words
     for key, (st, du) in man['clips'].items():
         speaker, text = key.split('|', 1)
+        if only and not any(o in key for o in only):
+            continue
         clip = audio[int(st * sr): int((st + du) * sr)].astype(np.float32)
         quiet = np.zeros(sr // 2, np.float32)  # heard with silence around it, as in the game
         heard = ' '.join(s.text for s in model.transcribe(np.concatenate([quiet, clip, quiet]), language='en', beam_size=5)[0])

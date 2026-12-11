@@ -13,6 +13,11 @@
 - **Kit layout:** a column on the right on wide screens (the middle stays clear to build in), a column on the right with the Place button pinned at its foot on phones held sideways, a bar along the bottom with sliding lists on phones held upright.
 - **Known gaps:** M1 task 4 (completing the quest after the 12th plank) is still next. Not tried on a real phone or tablet; frame rate on low-end phones with the larger world not measured (the cloud test browser draws in software at about 5 frames a second at 1280 × 800). Undo history is not saved. No "view from above" for big builds yet.
 
+## Voice direction, second pass (2026-12-11, D46)
+- **Delivered:** guide paced by the question's grade (kindergarten slowest, grade 6 near everyday speech), loudness on stressed words, a real whisper for the field mouse, melodies that widen upward without creak, per-character tone, steady speaking loudness. Fixed a trim that clipped soft first consonants.
+- **Evidence:** `python scripts/voices/check_clarity.py` all 81 lines understood (guide 99.5%, inventor 97.5%, mouse 96.2% of words); `python scripts/voices/report.py` pace by grade: kindergarten 2.9 syllables/s overall (3.4 while speaking), grade 6 3.7 (4.3).
+- **Not verified:** a person listening, real phone speakers.
+
 ## Voice direction (2026-12-10, D45)
 - **Delivered:** all 81 lines re-recorded with a directed read per line and a speaking style per character (guide: slower, warm, room to think; inventor: fast, bright, runaway sentences, dry jokes; field mouse: light, quick, stops to listen). Two inventor/guide lines rewritten for the carry-the-planks build and the larger meadow (text from the gameplay thread).
 - **Evidence:** `npm run check` pass (179 unit tests, content validation: 81 lines all recorded); `tests/e2e/voices.spec.ts` pass on 3 sizes; `python scripts/voices/check_clarity.py`: every line understood by an offline recogniser (99.4% / 97.8% / 96.2% words right).
