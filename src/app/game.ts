@@ -162,6 +162,7 @@ const NOT_READY_TEXT: Readonly<Record<Missing, string>> = {
   walkable_connection: 'Something is in the way on the crossing.',
   allocation_matched: 'Set the three gates first, so every unit goes to a trough.',
   encounter_won: 'The regulator is still thumping.',
+  habitat_placed: 'Make a moss nook on your meadow first.',
   wrong_stage: 'That is not ready yet.',
 };
 

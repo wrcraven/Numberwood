@@ -57,6 +57,7 @@ export const PIECES: readonly PieceDef[] = [
   p('mushroom', 'Mushroom', 'garden', false, '🍄'),
   p('pumpkin', 'Pumpkin', 'garden', false, '🎃'),
   p('lantern', 'Lantern', 'home', false, '🏮'),
+  p('moss_nook', 'Moss nook', 'home', true, '🪵'),
   p('crate', 'Crate', 'home', false, '📦'),
   p('barrel', 'Barrel', 'home', false, '🛢️'),
   p('bench', 'Bench', 'home', true, '🪑'),

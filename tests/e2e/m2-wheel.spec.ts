@@ -133,9 +133,10 @@ test.describe('M2 the backwards wheel', () => {
     const lines = await readConversation(page);
     expect(lines.at(-1)).toMatch(/thump/);
     await expect.poll(async () => (await snap(page)).look).toBeNull(); // then the camera comes back to the explorer
-    await expect(page.locator('#objective-title')).toHaveText('The wheel turns the right way');
+    // the thump is still there, so the next quest opens straight away and the arrow leads to it (M2 task 2)
+    await expect(page.locator('#objective-title')).toHaveText('The thump by the stream');
     s = await snap(page);
-    expect(s.goal).toBeNull();
+    expect(s.goal?.id).toBe('poi_regulator');
     expect(s.story.journal.slice(-2)).toEqual(['j_wheel_fixed', 'j_pulse_still']);
 
     // the tank again: no second reward
