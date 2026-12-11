@@ -8,6 +8,7 @@ import { STORY } from '../content/story.ts';
 import { CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { correctText, FORMAT_TEXT, TRY_AGAIN_TEXT } from '../domain/learning/challenge.ts';
 import { explainerFor } from '../domain/learning/explainer.ts';
+import { WATER_TEXT } from '../domain/magic/flow.ts';
 
 export interface SpokenLine {
   readonly speaker: string;
@@ -20,17 +21,26 @@ export const UI_LINES = {
   readAloudOn: 'I will read things out loud for you.',
 } as const;
 
-/** Symbols read as words, so recordings and captions agree. */
+/**
+ * Symbols read as words, so recordings and captions agree. Reading a line
+ * twice changes nothing more (the recorder and the game must find the same
+ * key), and it never changes a line that is already recorded.
+ */
 export function speakable(text: string): string {
   return text
+    // A ratio in brackets, as in "three equal shares (1:1:1).", is read as an aside: "shares, 1 to 1 to 1."
+    .replace(/(\w?)(\s*)\((\d+(?:\s*:\s*\d+)+)\)/g, (_m, word: string, space: string, chain: string) => (word ? `${word}, ${chain}` : `${space}${chain}`))
     .replace(/(\d)\s*×\s*(\d)/g, '$1 times $2')
     .replace(/×/g, ' times ')
     .replace(/÷/g, ' divided by ')
     .replace(/(\d)\s*\+\s*(\d)/g, '$1 plus $2')
     .replace(/\+/g, ' plus ')
     .replace(/\s*=\s*\?/g, ' equals what?')
-    .replace(/(\d)\s*=\s*/g, '$1 equals ')
-    .replace(/(\d)\s*:\s*(\d)/g, '$1 to $2')
+    // A "?" standing in for a number, as in "3 × ? = 12.", is read as "what".
+    .replace(/(^|\s)\?(?=\s|[.,]|$)/g, '$1what')
+    .replace(/(\d|\bwhat)\s*=\s*/g, '$1 equals ')
+    // Every link of a ratio chain: "1:1:1" is "1 to 1 to 1".
+    .replace(/(\d)\s*:\s*(?=\d)/g, '$1 to ')
     .replace(/…/g, '...')
     .replace(/[’‘]/g, "'")
     .replace(/\s+/g, ' ')
@@ -39,15 +49,17 @@ export function speakable(text: string): string {
 
 export const lineKey = (speaker: string, text: string): string => `${speaker}|${speakable(text)}`;
 
-export function spokenLines(): SpokenLine[] {
-  const out = new Map<string, SpokenLine>();
+/** Every line as the game data writes it, before symbols are read as words. */
+export function writtenLines(): SpokenLine[] {
+  const out: SpokenLine[] = [];
   const add = (speaker: string, text: string) => {
-    if (text.trim()) out.set(lineKey(speaker, text), { speaker, text: speakable(text) });
+    if (text.trim()) out.push({ speaker, text });
   };
   for (const t of STORY.triggers) for (const l of t.lines) add(l.speaker ?? 'narrator', l.text);
   for (const text of Object.values(UI_LINES)) add('narrator', text);
   for (const text of Object.values(FORMAT_TEXT)) add('narrator', text);
   for (const text of Object.values(TRY_AGAIN_TEXT)) add('narrator', text);
+  for (const text of Object.values(WATER_TEXT)) add('narrator', text);
   for (const ctx of CHALLENGE_CONTEXTS) {
     for (const v of [...ctx.tiers, ...ctx.alternates]) {
       add('narrator', v.prompt);
@@ -58,5 +70,12 @@ export function spokenLines(): SpokenLine[] {
       for (const step of explainerFor(v)?.steps ?? []) add('narrator', step.text);
     }
   }
+  return out;
+}
+
+/** Each distinct line once, as it is spoken (the list the recorder works from). */
+export function spokenLines(): SpokenLine[] {
+  const out = new Map<string, SpokenLine>();
+  for (const l of writtenLines()) out.set(lineKey(l.speaker, l.text), { speaker: l.speaker, text: speakable(l.text) });
   return [...out.values()];
 }

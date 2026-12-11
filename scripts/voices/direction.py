@@ -76,6 +76,13 @@ GUIDE_PACE: dict[int | None, tuple[float, float]] = {
 # Instructions from a fast talker are slowed so a young child can follow them.
 INSTRUCTION = {'rate': 4.4, 'drift': 0.0}
 
+# Messages under the water gates are for children who may not read yet: the
+# kindergarten pace, with a little more room after each idea.
+PRE_READER = {'rate': 3.5, 'pause': 1.1}
+
+# An imitated thump: _thump is said lower AND louder (a heavy, slow pulse), not as an aside.
+HEAVY = {'aside_loud': 2.0}
+
 # A word can be given exact sounds, [thrum](/θɹˈʌm/), when the default stress makes it unclear.
 # Per-line reads. Key: (speaker, text exactly as the game says it). Value: the
 # marked read, or (marked read, {voice overrides}). Lines not listed get an
@@ -264,6 +271,205 @@ LINES: dict[tuple[str, str], str | tuple[str, dict]] = {
         'Every part got the *same* amount. / Count the units in *one* part.',
     ('narrator', 'How many units are in one part? Then A gets 1 part, and B gets 2 parts.'):
         'How many units are in *one* part? // Then A gets *1* part, and B gets *2* parts.',
+
+    # ==== the water wheel (M2, quest 2) =========================================
+    # ---- the inventor: proud insistence that loses its nerve, then grudging ----
+    # "It *is* an efficiency improvement!" carries the emphatic "is" of someone
+    # defending a claim nobody has challenged yet; "on purpose" is the tell.
+    # Doubt sounds the way uncertain speakers sound: a hesitation first, then
+    # slower and quieter, with a fall-rise ("Fairly sure", said with
+    # reservation). After the fix he is grudging (slower, lower, flatter): the
+    # concession rides on an emphatic "do", then a joke changes the subject.
+    ('npc_inventor', 'My water wheel? It turns backward now, on purpose. It is an efficiency improvement!'):
+        'My water ^wheel? / {< It turns} *backward* now, / on *purpose*. // It *is* an efficiency improvement!',
+    ('npc_inventor', 'Not one drop leaves that tank. I am sure the gardens are fine. Fairly sure.'):
+        ('*Not* one drop leaves that tank. / I am *sure* the gardens are fine. /// {< _Fairly ^sure.}', {'drift': 0.1}),
+    ('npc_inventor', 'You opened all my gates? Hmm. The gardens do look happier.'):
+        # his voice swallows the -ed of "opened" before a vowel: a doubled d keeps it
+        ('You [opened](/ˈOpᵊndd/) *all* my ^gates? // ~Hmm~. /// The gardens *do* look _happier.', {'drift': 0.0, 'rate': 4.5}),
+    ('npc_inventor', 'I may need to rethink my improvement. Later. After a snack.'):
+        # a mumbled "improvemen'": his crisp final t before a pause was heard as "improvements"
+        ('I *may* need to rethink / my _[improvement](/ɪmpɹˈuvmən/). // _Later. /// After a ^snack.',
+         {'drift': 0.0, 'rate': 4.4, 'range': 1.15, 'pitch': -0.5}),
+
+    # ---- the field mouse: on the trail of her thrum ----------------------------
+    # Quicker bursts and a wider melody, her pitch jumping on each clue.
+    # "Thump... thump..." is a heavy, slow pulse she imitates (lower and
+    # louder, held, about a heartbeat apart), never an aside. Notebook lines
+    # keep her careful dictation rhythm from "I am writing it down"; the frog
+    # joke lands flat and serious.
+    ('npc_field_mouse', 'Listen! The thrum is louder now, and it comes from downstream.'):
+        f'^Listen! // The {THRUM} is *louder* now, / and it comes from *downstream*.',
+    ('npc_field_mouse', 'You go across first. I will be right behind you, with my notebook!'):
+        'You go across *first*. / I will be right *behind* you, / with my ^notebook!',
+    ('npc_field_mouse', 'Over here! I crossed right behind you. Look at the water wheel!'):
+        'Over ^here! // I crossed right *behind* you. / Look at the *water* wheel!',
+    ('npc_field_mouse', 'It is turning the wrong way. And that thump every few seconds? That is my thrum!'):
+        (f'It is turning the *wrong* way. // And that *thump*, / every few ^seconds? /// That is *my* {THRUM}!', {'range': 1.55}),
+    ('npc_field_mouse', 'Have a look at the garden troughs. Something is wrong with the water.'):
+        'Have a look at the *garden* troughs. {< Something is *wrong*} with the water.',
+    ('npc_field_mouse', 'The tank is the key, I am sure of it. Twelve units, and three troughs to share them with.'):
+        'The *tank* is the key, / I am sure of it. // {< *Twelve* units, / and *three* troughs} / to share them with.',
+    ('npc_field_mouse', 'Thump... thump... Always the same beat, like a slow heart.'):
+        # beats go right after a thump, never before one (a cut there splits the th)
+        ('{< _Thump///... _thump...} Always the *same* beat, / like a slow heart.', {**HEAVY, 'rate': 3.6}),
+    ('npc_field_mouse', 'It comes from somewhere close by. I have crossed out frog in my notebook. Twice.'):
+        'It comes from somewhere *close* by. // I have *crossed* out ^frog, in my notebook. /// _Twice.',
+    ('npc_field_mouse', 'That thump is my thrum! I knew it was not a frog. Well, I hoped.'):
+        (f'That *thump* is *my* {THRUM}! // I *knew* it was not a frog. /// _Well, / _I _hoped.', {'range': 1.55}),
+    ('npc_field_mouse', 'And look at the gardens. Every trough is bone dry!'):
+        'And look at the *gardens*. / *Every* trough is bone ^dry!',
+    ('npc_field_mouse', 'Same size, all three. I am writing that down. I have a feeling it matters.'):
+        '*Same* size, / all *three*. // {< I am / writing that / _down.} // I have a *feeling* / it _matters.',
+    ('npc_field_mouse', 'That spill is pushing the wheel backward! If we share the 12 units out between the three troughs, it should stop.'):
+        'That *spill* is pushing the wheel *backward*! // If we *share* the 12 units out, / between the *three* troughs, / it should *stop*.',
+    ('npc_field_mouse', 'It worked! And the gardens are drinking it all up!'):
+        ('It ^worked! // And the gardens are *drinking* it all ^up!', {'range': 1.55}),
+    ('npc_field_mouse', 'But listen: thump... thump. The thrum is still there, so it is not coming from the wheel at all.'):
+        (f'((But *listen*:)) {{< _thump//... _thump.}} // The {THRUM} is *still* there, so it is *not* coming from the wheel / at *all*.',
+         {**HEAVY, 'comma': 1.6}),
+
+    # ---- the guide: the wheel, the troughs and the tank --------------------------
+    # Timing that sounds like what it says: the water rushes, the wheel slows on
+    # a drawn-out word, and "Thump... thump..." is the same heavy, slow pulse.
+    # The tank note is read mock-official: she puts on a lower, flatter,
+    # measured notice voice for the note itself, then signs it off as herself.
+    ('narrator', 'The wheel is turning backward, against the stream. Water slops off its paddles the wrong way.'):
+        'The wheel is turning *backward*, / against the stream. // Water *slops* off its paddles, / the *wrong* way.',
+    ('narrator', 'Thump... thump... Every few seconds, the whole wheel shudders.'):
+        # a firm d: "shudders" and "shutters" sound alike when the d is soft
+        ('{< _Thump//... _thump...} Every few seconds, / the *whole* wheel ~[shudders](/ʃˈʌddəɹz/)~.', HEAVY),
+    ('narrator', 'Still turning backward, with that thump every few seconds.'):
+        ('*Still* turning backward, / with that _thump / every few seconds.', HEAVY),
+    ('narrator', 'The wheel turns with the stream now, but every few seconds... thump. Still there.'):
+        ('The wheel turns *with* the stream now, / but every few seconds... {< _thump.} *Still* there.', HEAVY),
+    ('narrator', 'Three garden troughs, for carrots, cabbages and sunflowers. All three are dry, and the plants are drooping.'):
+        'Three garden troughs, for carrots, / cabbages, / and *sunflowers*. // All three are *dry*, / and the plants are ~drooping~.',
+    ('narrator', 'The troughs are exactly the same size. Each one gets its water through its own gate on the channel.'):
+        'The troughs are *exactly* the *same* size. // Each one gets its water through its *own* gate, / on the channel.',
+    ('narrator', 'Three thirsty troughs, all exactly the same size.'):
+        '{< Three *thirsty* troughs}, / all *exactly* the same size.',
+    ('narrator', 'Four units in every trough, and the gardens are perking up.'):
+        '*Four* units in *every* trough, / and the gardens are ^perking up.',
+    ('narrator', 'A big water tank, so full that it spills over onto the wheel. There is a note pinned to it.'):
+        'A *big* water tank, so *full* that it spills over, onto the wheel. // There is a ^note pinned to it.',
+    ('narrator', 'A note on the tank says: Efficiency improvement! All gates shut, so not one drop is wasted. Signed, the inventor.'):
+        ('A note on the tank says: // {< _Efficiency _improvement!} / {< _All _gates _shut, _so _not *one* _drop _is _wasted.} Signed, / the *inventor*.',
+         {'aside_loud': 1.0, 'range': 1.0, 'stop': 1.8}),
+    ('narrator', 'The tank holds 12 units of water. It is so full that it spills over, straight onto the wheel.'):
+        'The tank holds *12* units of water. // It is *so* full that it spills over, *straight* onto the wheel.',
+    ('narrator', 'Twelve units in the tank, and three troughs to share them with.'):
+        '*Twelve* units in the tank, / and *three* troughs / to share them with.',
+    ('narrator', 'The gates open. Water rushes along the channel, and four units drop into every trough.'):
+        'The gates ^open. // Water {> rushes along the channel}, / and *four* units drop into *every* trough.',
+    ('narrator', 'The spill stops. The wheel slows... and turns the right way, with the stream!'):
+        'The spill _stops. // The wheel {< ~slows~...} and turns the *right* way, / with the ^stream!',
+    ('narrator', 'The tank shares its water fairly now. Not a drop spills onto the wheel.'):
+        'The tank shares its water *fairly* now. / Not a *drop* spills onto the wheel.',
+
+    # ---- the guide: messages under the water gates (children who may not read yet)
+    ('narrator', 'Choose how many units each gate lets through with the plus and minus buttons. Then open the gates.'):
+        ('Choose how many units *each* gate lets through, / with the *plus* and *minus* buttons. // Then *open* the gates.', PRE_READER),
+    ('narrator', 'All three gates are still shut. Give each trough some water first.'):
+        ('All three gates are *still* shut. / Give each trough some water *first*.', PRE_READER),
+    ('narrator', 'Some water would stay in the tank and keep spilling onto the wheel. Send every unit to a trough.'):
+        ('Some water would *stay* in the tank, / and keep spilling onto the wheel. Send *every* unit to a trough.', PRE_READER),
+    ('narrator', 'One trough would overflow. The troughs are all the same size, so give each one the same amount.'):
+        ('One trough would *overflow*. // The troughs are all the *same* size, so give each one the *same* amount.', PRE_READER),
+    ('narrator', 'Every unit already has a trough. Take one back with minus if you want to move it.'):
+        ('Every unit *already* has a trough. / Take one *back* with minus, if you want to move it.', PRE_READER),
+    ('narrator', 'Try sharing them out like cards: one to each trough, round and round, until the tank is empty.'):
+        ('Try sharing them out like *cards*: / one to *each* trough, / {< round and round}, / until the tank is *empty*.', PRE_READER),
+    ('narrator', 'Watch: one unit to each trough, round and round.'):
+        ('*Watch*: / one unit to *each* trough, / {< round and round}.', PRE_READER),
+    ('narrator', 'That does not share the water out yet. Try again.'):
+        ('That does not share the water out _yet. // Try *again*.', {**PRE_READER, 'gain': 0.95, 'range': 1.08, 'pause': 1.2}),
+
+    # ---- the guide: sharing the water (wheel_plan), kindergarten: counting containers
+    ('narrator', 'Count 4 marked containers in each of 3 groups. How many containers in all?'):
+        'Count *4* marked containers, in each of *3* groups. // How many containers in *all*?',
+    ('narrator', 'Count one group, then keep counting into the next group.'):
+        'Count *one* group, / then keep counting into the *next* group.',
+    ('narrator', 'The first group has 4. Keep going: 5, 6, ...'):
+        'The first group has *4*. / Keep going: {< 5, 6,} ...',
+    ('narrator', '3 groups of 4 containers make 12 containers.'):
+        '3 groups of 4 containers / make *12* containers.',
+    ('narrator', 'Yes! 3 groups of 4 containers make 12 containers.'):
+        ('^Yes! // 3 groups of 4 containers / make *12* containers.', {'range': 1.26}),
+    ('narrator', 'That is one group. Keep counting the other groups too.'):
+        'That is *one* group. / Keep counting the *other* groups too.',
+    ('narrator', "Let's count the containers together. We touch each container once and say the next number."):
+        "Let's count the containers *together*. / We touch each container *once*, and say the *next* number.",
+    ('narrator', 'Start at the first group: 1, 2, 3, 4.'):
+        'Start at the first group: / {< 1, 2, 3, *4*.}',
+    ('narrator', "Keep going on the next groups. Don't start again at 1!"):
+        "Keep going on the *next* groups. / Don't start again at ^1!",
+    ('narrator', 'One container is left. What number does it get? That number is how many containers there are.'):
+        'One container is *left*. / What number does ^it get? // That number is *how many* containers there are.',
+
+    # ---- grade 1: adding the groups
+    ('narrator', '4 plus 4 plus 4 equals what?'): '4 plus 4 plus 4, / equals *what*?',
+    ('narrator', 'Add two of them first: 4 plus 4 equals 8.'): 'Add *two* of them first: / 4 plus 4 equals *8*.',
+    ('narrator', 'Then add the last 4.'): 'Then add the *last* 4.',
+    ('narrator', '4 plus 4 plus 4 equals 12.'): '4 plus 4 plus 4 equals / *12*.',
+    ('narrator', 'Yes! 4 plus 4 plus 4 equals 12.'): ('^Yes! // 4 plus 4 plus 4 equals / *12*.', {'range': 1.26}),
+    ('narrator', 'Count how many 4s there are. Did every one get added?'):
+        'Count how many *4s* there are. // Did *every* one get added?',
+    ('narrator', 'This group has 4 containers.'): '*This* group has 4 containers.',
+    ('narrator', 'The other groups have 4 containers too.'): 'The *other* groups have 4 containers *too*.',
+    ('narrator', '4 plus 4 plus 4 means: start at 4, then count on 4 more, and 4 more again.'):
+        '4 plus 4 plus 4 means: start at *4*, / then count on 4 *more*, / and 4 more *again*.',
+    ('narrator', '4... then 5, 6, 7, 8, 9, 10, 11...'): '*4*... then / {< 5, 6, 7, 8, 9, 10, 11...}',
+    ('narrator', 'What number comes on the last container? That is 4 plus 4 plus 4.'):
+        'What number comes on the *last* container? // That is 4 plus 4 plus 4.',
+
+    # ---- grade 3: sharing equally
+    ('narrator', 'Share 12 units equally among 3 gardens. How many per garden?'):
+        'Share 12 units *equally* among 3 gardens. // How many *per* garden?',
+    ('narrator', 'Give each garden one unit at a time until all 12 are given out.'):
+        'Give each garden *one* unit at a time, / until *all* 12 are given out.',
+    ('narrator', '3 times what equals 12.'): '3 times *what* / equals 12.',
+    ('narrator', '12 divided by 3 equals 4. Each garden gets 4 units.'):
+        '12 divided by 3 equals / *4*. Each garden gets 4 units.',
+    ('narrator', 'Yes! 12 divided by 3 equals 4. Each garden gets 4 units.'):
+        ('^Yes! // 12 divided by 3 equals / *4*. Each garden gets 4 units.', {'range': 1.26}),
+    ('narrator', 'Sharing equally means splitting into equal groups, not taking some away.'):
+        'Sharing equally means *splitting* into equal groups, / not *taking* some away.',
+    ('narrator', 'Sharing equally means every garden gets the same amount.'):
+        'Sharing equally means / every garden gets the *same* amount.',
+    ('narrator', 'Share the 12 units out one at a time: one to each garden, round and round.'):
+        'Share the 12 units out *one* at a time: / one to *each* garden, {< round and round}.',
+    ('narrator', 'Every garden got the same amount. Count the units in one garden.'):
+        'Every garden got the *same* amount. / Count the units in *one* garden.',
+    ('narrator', 'How many units does one garden get?'): 'How many units does *one* garden get?',
+
+    # ---- grade 6: three equal shares
+    ('narrator', 'Split 12 units into three equal shares, 1 to 1 to 1. Give all three shares.'):
+        'Split *12* units into three *equal* shares, / 1 to 1 to 1. // Give *all* three shares.',
+    ('narrator', '1 to 1 to 1 means every share is the same size.'): '1 to 1 to 1 means / every share is the *same* size.',
+    ('narrator', '12 divided by 3 equals what?'): '12 divided by 3, / equals *what*?',
+    ('narrator', 'Each share is 4. 4 plus 4 plus 4 equals 12.'): 'Each share is *4*. // 4 plus 4 plus 4 equals 12.',
+    ('narrator', 'Yes! Each share is 4. 4 plus 4 plus 4 equals 12.'):
+        ('^Yes! // Each share is *4*. // 4 plus 4 plus 4 equals 12.', {'range': 1.24}),
+    ('narrator', '1 to 1 to 1 means each garden gets 1 part. That is 3 parts, all the same size.'):
+        '1 to 1 to 1 means each garden gets *1* part. / That is 3 parts, all the *same* size.',
+    ('narrator', 'How many units are in one part? Each garden gets one part.'):
+        'How many units are in *one* part? // Each garden gets one part.',
+
+    # ---- grade 4: one third of the tank
+    ('narrator', 'Each garden receives one third of 12 units. How many units is that?'):
+        'Each garden receives one *third* of 12 units. // How many units is *that*?',
+    ('narrator', 'One third means 3 equal parts.'): 'One third means / 3 *equal* parts.',
+    ('narrator', '12 split into 3 equal parts: how many in each?'): '12, split into 3 equal parts: / how many in *each*?',
+    ('narrator', 'One part is smaller than the whole 12.'): 'One part is *smaller* than the whole 12.',
+    ('narrator', 'One third means we share all 12 units into 3 equal parts.'):
+        'One third means we share *all* 12 units into 3 *equal* parts.',
+    ('narrator', 'Deal them out like cards: one to each part, again and again, until none are left.'):
+        'Deal them out like *cards*: / one to *each* part, again and again, until *none* are left.',
+    ('narrator', 'Every part got the same number of units. Count the units in one part.'):
+        'Every part got the *same* number of units. / Count the units in *one* part.',
+    ('narrator', 'How many units are in one part? That is one third of 12.'):
+        'How many units are in *one* part? // That is one *third* of 12.',
 }
 
 

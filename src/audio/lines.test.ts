@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { STORY } from '../content/story.ts';
-import { lineKey, speakable, spokenLines, UI_LINES } from './lines.ts';
+import { WATER_TEXT } from '../domain/magic/flow.ts';
+import { lineKey, speakable, spokenLines, UI_LINES, writtenLines } from './lines.ts';
 
 describe('spoken line list (what gets recorded)', () => {
   const keys = new Set(spokenLines().map((l) => lineKey(l.speaker, l.text)));
@@ -12,10 +13,24 @@ describe('spoken line list (what gets recorded)', () => {
     expect(keys.has(lineKey('narrator', 'How many deck tiles are in 2 rows of 6?'))).toBe(true);
     expect(keys.has(lineKey('narrator', 'Not quite. Look at the picture again, or try a hint.'))).toBe(true);
   });
+  it('covers the water gate messages', () => {
+    for (const text of Object.values(WATER_TEXT)) expect(keys.has(lineKey('narrator', text))).toBe(true);
+  });
+  it('gives the game and the recorder the same key for every line', () => {
+    // The recorder keys a line by its spoken text; the game keys it by the written text.
+    for (const l of writtenLines()) expect(lineKey(l.speaker, speakable(l.text))).toBe(lineKey(l.speaker, l.text));
+  });
   it('reads maths symbols as words', () => {
     expect(speakable('2 × 6 = 12')).toBe('2 times 6 equals 12');
     expect(speakable('6 + 6 = ?')).toBe('6 plus 6 equals what?');
     expect(speakable('a 1:2 ratio')).toBe('a 1 to 2 ratio');
+    expect(speakable('1:1:1 means every share is the same size.')).toBe('1 to 1 to 1 means every share is the same size.');
+    expect(speakable('Split 12 units into three equal shares (1:1:1). Give all three shares.')).toBe(
+      'Split 12 units into three equal shares, 1 to 1 to 1. Give all three shares.',
+    );
+    expect(speakable('3 × ? = 12.')).toBe('3 times what equals 12.');
+    expect(speakable('12 ÷ 3 = ?')).toBe('12 divided by 3 equals what?');
+    expect(speakable('How many per garden?')).toBe('How many per garden?');
     expect(speakable('Don’t start… again')).toBe("Don't start... again");
   });
 });

@@ -66,289 +66,637 @@
    77.041,
    6.116
   ],
-  "npc_inventor|The otter tested it at full speed, twice. I am calling that a pass.": [
+  "npc_inventor|My water wheel? It turns backward now, on purpose. It is an efficiency improvement!": [
    83.408,
+   4.897
+  ],
+  "npc_inventor|Not one drop leaves that tank. I am sure the gardens are fine. Fairly sure.": [
+   88.555,
+   4.203
+  ],
+  "npc_inventor|You opened all my gates? Hmm. The gardens do look happier.": [
+   93.007,
+   4.084
+  ],
+  "npc_inventor|I may need to rethink my improvement. Later. After a snack.": [
+   97.341,
+   4.567
+  ],
+  "npc_inventor|The otter tested it at full speed, twice. I am calling that a pass.": [
+   102.158,
    3.465
   ],
   "npc_inventor|Thank you, neighbor. Slow really was a kind of fast.": [
-   87.123,
+   105.873,
    3.502
   ],
   "narrator|The old crossing is broken. Two rows of six deck planks are missing, and the water is too deep to wade.": [
-   90.875,
+   109.625,
    7.266
   ],
   "narrator|Two rows. Six planks in each row. The posts on both banks still look strong.": [
-   98.391,
+   117.141,
    5.043
   ],
   "npc_field_mouse|Shh! Did you hear that? A sort of thrum, thrum, thrum from downstream.": [
-   103.685,
+   122.435,
    5.026
   ],
   "npc_field_mouse|I am writing it down. I think it is a very large frog. A very large, very regular frog.": [
-   108.961,
+   127.711,
    6.369
   ],
+  "npc_field_mouse|Listen! The thrum is louder now, and it comes from downstream.": [
+   134.33,
+   3.507
+  ],
+  "npc_field_mouse|You go across first. I will be right behind you, with my notebook!": [
+   138.087,
+   3.885
+  ],
+  "npc_field_mouse|Over here! I crossed right behind you. Look at the water wheel!": [
+   142.222,
+   3.849
+  ],
+  "npc_field_mouse|It is turning the wrong way. And that thump every few seconds? That is my thrum!": [
+   146.321,
+   5.512
+  ],
+  "npc_field_mouse|Have a look at the garden troughs. Something is wrong with the water.": [
+   152.083,
+   3.486
+  ],
+  "npc_field_mouse|The tank is the key, I am sure of it. Twelve units, and three troughs to share them with.": [
+   155.819,
+   5.087
+  ],
+  "npc_field_mouse|Thump... thump... Always the same beat, like a slow heart.": [
+   161.156,
+   3.88
+  ],
+  "npc_field_mouse|It comes from somewhere close by. I have crossed out frog in my notebook. Twice.": [
+   165.286,
+   4.77
+  ],
+  "narrator|The wheel is turning backward, against the stream. Water slops off its paddles the wrong way.": [
+   170.305,
+   6.82
+  ],
+  "narrator|Thump... thump... Every few seconds, the whole wheel shudders.": [
+   177.375,
+   5.456
+  ],
+  "npc_field_mouse|That thump is my thrum! I knew it was not a frog. Well, I hoped.": [
+   183.081,
+   4.212
+  ],
+  "npc_field_mouse|And look at the gardens. Every trough is bone dry!": [
+   187.543,
+   3.033
+  ],
+  "narrator|Still turning backward, with that thump every few seconds.": [
+   190.826,
+   4.863
+  ],
+  "narrator|The wheel turns with the stream now, but every few seconds... thump. Still there.": [
+   195.938,
+   5.325
+  ],
+  "narrator|Three garden troughs, for carrots, cabbages and sunflowers. All three are dry, and the plants are drooping.": [
+   201.514,
+   7.832
+  ],
+  "narrator|The troughs are exactly the same size. Each one gets its water through its own gate on the channel.": [
+   209.595,
+   7.13
+  ],
+  "npc_field_mouse|Same size, all three. I am writing that down. I have a feeling it matters.": [
+   216.976,
+   5.172
+  ],
+  "narrator|Three thirsty troughs, all exactly the same size.": [
+   222.398,
+   3.696
+  ],
+  "narrator|Four units in every trough, and the gardens are perking up.": [
+   226.344,
+   4.738
+  ],
+  "narrator|A big water tank, so full that it spills over onto the wheel. There is a note pinned to it.": [
+   231.332,
+   6.445
+  ],
+  "narrator|A note on the tank says: Efficiency improvement! All gates shut, so not one drop is wasted. Signed, the inventor.": [
+   238.028,
+   9.727
+  ],
+  "narrator|The tank holds 12 units of water. It is so full that it spills over, straight onto the wheel.": [
+   248.004,
+   6.893
+  ],
+  "npc_field_mouse|That spill is pushing the wheel backward! If we share the 12 units out between the three troughs, it should stop.": [
+   255.147,
+   6.212
+  ],
+  "narrator|Twelve units in the tank, and three troughs to share them with.": [
+   261.609,
+   4.063
+  ],
+  "narrator|The gates open. Water rushes along the channel, and four units drop into every trough.": [
+   265.922,
+   6.948
+  ],
+  "narrator|The spill stops. The wheel slows... and turns the right way, with the stream!": [
+   273.121,
+   5.054
+  ],
+  "npc_field_mouse|It worked! And the gardens are drinking it all up!": [
+   278.425,
+   2.964
+  ],
+  "npc_field_mouse|But listen: thump... thump. The thrum is still there, so it is not coming from the wheel at all.": [
+   281.639,
+   6.132
+  ],
+  "narrator|The tank shares its water fairly now. Not a drop spills onto the wheel.": [
+   288.021,
+   4.772
+  ],
   "narrator|This whole meadow is yours to build on. Open Build to pick shapes, materials and colours. Basic materials never run out.": [
-   115.579,
+   293.043,
    9.305
   ],
   "narrator|Follow the golden arrow by your feet. It always points to your next goal. Just walk right up to it.": [
-   125.135,
+   302.598,
    6.868
   ],
   "narrator|I will read things out loud for you.": [
-   132.253,
+   309.716,
    2.387
   ],
   "narrator|Type a number in each box first.": [
-   134.889,
+   312.353,
    1.938
   ],
   "narrator|Use digits, like 12.": [
-   137.078,
+   314.542,
    1.683
   ],
   "narrator|That number is too long. Try a shorter one.": [
-   139.011,
+   316.475,
    3.163
   ],
   "narrator|A fraction cannot have 0 on the bottom.": [
-   142.424,
+   319.888,
    3.113
   ],
   "narrator|Fill in every box.": [
-   145.787,
+   323.251,
    1.883
   ],
   "narrator|Not quite yet. You can look at a hint, or I can show you how it works.": [
-   147.92,
+   325.384,
    5.178
   ],
   "narrator|Not quite. Look at the picture again, or try a hint.": [
-   153.348,
+   330.812,
    4.22
   ],
+  "narrator|Choose how many units each gate lets through with the plus and minus buttons. Then open the gates.": [
+   335.282,
+   7.021
+  ],
+  "narrator|All three gates are still shut. Give each trough some water first.": [
+   342.553,
+   4.205
+  ],
+  "narrator|Some water would stay in the tank and keep spilling onto the wheel. Send every unit to a trough.": [
+   347.008,
+   7.24
+  ],
+  "narrator|One trough would overflow. The troughs are all the same size, so give each one the same amount.": [
+   354.498,
+   7.16
+  ],
+  "narrator|Every unit already has a trough. Take one back with minus if you want to move it.": [
+   361.908,
+   6.862
+  ],
+  "narrator|Try sharing them out like cards: one to each trough, round and round, until the tank is empty.": [
+   369.019,
+   7.28
+  ],
+  "narrator|Watch: one unit to each trough, round and round.": [
+   376.549,
+   3.604
+  ],
+  "narrator|That does not share the water out yet. Try again.": [
+   380.403,
+   4.489
+  ],
   "narrator|Count the highlighted deck tiles.": [
-   157.819,
+   385.143,
    1.811
   ],
   "narrator|Count one row first. Then keep counting along the next row.": [
-   159.88,
+   387.204,
    4.21
   ],
   "narrator|The first row has 6 tiles. Keep going: 7, 8, ...": [
-   164.34,
+   391.664,
    4.699
   ],
   "narrator|One row has 6 tiles. Counting every row gives 12 tiles.": [
-   169.289,
+   396.613,
    4.476
   ],
   "narrator|Yes! One row has 6 tiles. Counting every row gives 12 tiles.": [
-   174.015,
+   401.34,
    5.189
   ],
   "narrator|That is one row. There is another row to count too.": [
-   179.455,
+   406.779,
    4.451
   ],
   "narrator|Let's count the deck tiles together. We touch each tile once and say the next number.": [
-   184.156,
+   411.48,
    6.849
   ],
   "narrator|Start at the first row: 1, 2, 3, 4, 5, 6.": [
-   191.255,
+   418.579,
    4.258
   ],
   "narrator|Keep going on the next row. Don't start again at 1!": [
-   195.763,
+   423.087,
    4.385
   ],
   "narrator|One tile is left. What number does it get? That number is how many tiles there are.": [
-   200.398,
+   427.722,
    7.242
   ],
   "narrator|There are 6 tiles in each of 2 rows. How many in all?": [
-   207.89,
+   435.214,
    4.793
   ],
   "narrator|Add the rows together: 6 plus 6.": [
-   212.932,
+   440.256,
    2.942
   ],
   "narrator|Start at 6 and count on 6 more.": [
-   216.125,
+   443.449,
    2.425
   ],
   "narrator|6 plus 6 equals 12. The deck needs 12 tiles.": [
-   218.799,
+   446.124,
    3.882
   ],
   "narrator|Yes! 6 plus 6 equals 12. The deck needs 12 tiles.": [
-   222.931,
+   450.255,
    4.56
   ],
   "narrator|That is how many are in one row. How many in both rows together?": [
-   227.742,
+   455.066,
    5.774
   ],
   "narrator|This row has 6 tiles.": [
-   233.765,
+   461.09,
    1.522
   ],
   "narrator|The next row has 6 tiles too.": [
-   235.538,
+   462.862,
    2.157
   ],
   "narrator|6 plus 6 means: start at 6, then count on 6 more.": [
-   237.945,
+   465.269,
    3.855
   ],
   "narrator|6... then 7, 8, 9, 10, 11...": [
-   242.051,
+   469.375,
    4.067
   ],
   "narrator|What number comes on the last tile? That is 6 plus 6.": [
-   246.367,
+   473.691,
    4.287
   ],
   "narrator|How many deck tiles are in 2 rows of 6?": [
-   250.904,
+   478.228,
    3.202
   ],
   "narrator|2 rows of 6 means 2 groups of 6.": [
-   254.356,
+   481.68,
    2.327
   ],
   "narrator|2 times 6 is the same as 6 plus 6.": [
-   256.933,
+   484.257,
    2.618
   ],
   "narrator|2 times 6 equals 12. The deck needs 12 tiles.": [
-   259.801,
+   487.125,
    3.867
   ],
   "narrator|Yes! 2 times 6 equals 12. The deck needs 12 tiles.": [
-   263.918,
+   491.242,
    4.449
   ],
   "narrator|It looks like the 2 and the 6 were added. Each row has 6 tiles, and there are 2 rows.": [
-   268.617,
+   495.941,
    5.787
   ],
   "narrator|2 rows of 6 means 2 equal groups, with 6 in each group.": [
-   274.654,
+   501.978,
    3.748
   ],
   "narrator|Here is one group of 6.": [
-   278.652,
+   505.976,
    1.615
   ],
   "narrator|And another group of 6.": [
-   280.517,
+   507.841,
    1.746
   ],
   "narrator|So 2 times 6 is the same as 6 plus 6.": [
-   282.513,
+   509.837,
    3.055
   ],
   "narrator|What is 2 times 6? You can add the rows if that helps.": [
-   285.818,
+   513.142,
    3.898
   ],
   "narrator|Split 12 units of stabilizer energy between channels A and B in a 1 to 2 ratio.": [
-   289.965,
+   517.29,
    6.322
   ],
   "narrator|1 to 2 means B gets 2 parts for every 1 part A gets. That is 3 parts in all.": [
-   296.538,
+   523.862,
    5.347
   ],
   "narrator|12 units divided by 3 parts = 4 units in each part.": [
-   302.135,
+   529.459,
    3.908
   ],
   "narrator|A gets 1 part = 4 units. B gets 2 parts = 8 units. 4 plus 8 equals 12, so no energy is lost or made up.": [
-   306.292,
+   533.617,
    9.244
   ],
   "narrator|Yes! A gets 1 part = 4 units. B gets 2 parts = 8 units. 4 plus 8 equals 12, so no energy is lost or made up.": [
-   315.787,
+   543.111,
    9.982
   ],
   "narrator|Close! Check which channel should get more. B gets the bigger share.": [
-   326.018,
+   553.343,
    3.948
   ],
   "narrator|Those shares are equal. In 1 to 2, B gets 2 times as much as A.": [
-   330.217,
+   557.541,
    4.778
   ],
   "narrator|1 and 2 only make 3 units. All 12 units need to be shared out.": [
-   335.245,
+   562.569,
    4.462
   ],
   "narrator|1 to 2 means A gets 1 part and B gets 2 parts. That is 3 parts, all the same size.": [
-   339.957,
+   567.281,
    5.504
   ],
   "narrator|Share the 12 units out one at a time: one into each part, round and round.": [
-   345.711,
+   573.035,
    4.733
   ],
   "narrator|Every part got the same amount. Count the units in one part.": [
-   350.694,
+   578.018,
    4.139
   ],
   "narrator|How many units are in one part? Then A gets 1 part, and B gets 2 parts.": [
-   355.082,
+   582.407,
    4.767
   ],
   "narrator|What is one third of the 12 deck tiles?": [
-   360.099,
+   587.423,
    2.273
   ],
   "narrator|One third means split the tiles into 3 equal groups.": [
-   362.622,
+   589.946,
    3.575
   ],
   "narrator|12 tiles in 3 equal groups. How many in each group?": [
-   366.446,
+   593.771,
    3.772
   ],
   "narrator|12 divided by 3 equals 4, so one third of 12 is 4.": [
-   370.469,
+   597.793,
    4.039
   ],
   "narrator|Yes! 12 divided by 3 equals 4, so one third of 12 is 4.": [
-   374.758,
+   602.082,
    4.853
   ],
   "narrator|One third is a smaller part of the deck, so the answer is less than 12.": [
-   379.861,
+   607.185,
    4.304
   ],
   "narrator|Not quite. Split all 12 tiles into 3 equal groups instead.": [
-   384.415,
+   611.739,
    4.189
   ],
   "narrator|To find one third, we share all 12 tiles into 3 equal groups.": [
-   388.854,
+   616.178,
    3.949
   ],
   "narrator|Deal them out like cards: one to each group, again and again, until none are left.": [
-   393.053,
+   620.377,
    5.189
   ],
   "narrator|Every group got the same number of tiles. Count the tiles of one colour.": [
-   398.492,
+   625.816,
    4.757
   ],
   "narrator|How many tiles are in one group? That is one third of 12.": [
-   403.499,
+   630.823,
    4.058
+  ],
+  "narrator|Count 4 marked containers in each of 3 groups. How many containers in all?": [
+   635.13,
+   6.835
+  ],
+  "narrator|Count one group, then keep counting into the next group.": [
+   642.216,
+   4.327
+  ],
+  "narrator|The first group has 4. Keep going: 5, 6, ...": [
+   646.793,
+   3.505
+  ],
+  "narrator|3 groups of 4 containers make 12 containers.": [
+   650.548,
+   3.686
+  ],
+  "narrator|Yes! 3 groups of 4 containers make 12 containers.": [
+   654.484,
+   4.478
+  ],
+  "narrator|That is one group. Keep counting the other groups too.": [
+   659.211,
+   4.427
+  ],
+  "narrator|Let's count the containers together. We touch each container once and say the next number.": [
+   663.889,
+   6.305
+  ],
+  "narrator|Start at the first group: 1, 2, 3, 4.": [
+   670.443,
+   3.362
+  ],
+  "narrator|Keep going on the next groups. Don't start again at 1!": [
+   674.056,
+   4.71
+  ],
+  "narrator|One container is left. What number does it get? That number is how many containers there are.": [
+   679.016,
+   8.053
+  ],
+  "narrator|4 plus 4 plus 4 equals what?": [
+   687.319,
+   2.593
+  ],
+  "narrator|Add two of them first: 4 plus 4 equals 8.": [
+   690.162,
+   3.532
+  ],
+  "narrator|Then add the last 4.": [
+   693.944,
+   1.516
+  ],
+  "narrator|4 plus 4 plus 4 equals 12.": [
+   695.71,
+   2.508
+  ],
+  "narrator|Yes! 4 plus 4 plus 4 equals 12.": [
+   698.469,
+   3.255
+  ],
+  "narrator|Count how many 4s there are. Did every one get added?": [
+   701.974,
+   4.53
+  ],
+  "narrator|This group has 4 containers.": [
+   706.754,
+   1.979
+  ],
+  "narrator|The other groups have 4 containers too.": [
+   708.983,
+   2.628
+  ],
+  "narrator|4 plus 4 plus 4 means: start at 4, then count on 4 more, and 4 more again.": [
+   711.861,
+   5.979
+  ],
+  "narrator|4... then 5, 6, 7, 8, 9, 10, 11...": [
+   718.09,
+   4.805
+  ],
+  "narrator|What number comes on the last container? That is 4 plus 4 plus 4.": [
+   723.145,
+   5.916
+  ],
+  "narrator|Share 12 units equally among 3 gardens. How many per garden?": [
+   729.311,
+   5.794
+  ],
+  "narrator|Give each garden one unit at a time until all 12 are given out.": [
+   735.355,
+   4.66
+  ],
+  "narrator|3 times what equals 12.": [
+   740.265,
+   1.883
+  ],
+  "narrator|12 divided by 3 equals 4. Each garden gets 4 units.": [
+   742.398,
+   4.247
+  ],
+  "narrator|Yes! 12 divided by 3 equals 4. Each garden gets 4 units.": [
+   746.895,
+   4.985
+  ],
+  "narrator|Sharing equally means splitting into equal groups, not taking some away.": [
+   752.13,
+   5.865
+  ],
+  "narrator|Sharing equally means every garden gets the same amount.": [
+   758.244,
+   4.75
+  ],
+  "narrator|Share the 12 units out one at a time: one to each garden, round and round.": [
+   763.245,
+   5.018
+  ],
+  "narrator|Every garden got the same amount. Count the units in one garden.": [
+   768.513,
+   4.499
+  ],
+  "narrator|How many units does one garden get?": [
+   773.262,
+   2.298
+  ],
+  "narrator|Split 12 units into three equal shares, 1 to 1 to 1. Give all three shares.": [
+   775.81,
+   5.598
+  ],
+  "narrator|1 to 1 to 1 means every share is the same size.": [
+   781.659,
+   3.475
+  ],
+  "narrator|12 divided by 3 equals what?": [
+   785.383,
+   2.446
+  ],
+  "narrator|Each share is 4. 4 plus 4 plus 4 equals 12.": [
+   788.079,
+   3.343
+  ],
+  "narrator|Yes! Each share is 4. 4 plus 4 plus 4 equals 12.": [
+   791.672,
+   4.066
+  ],
+  "narrator|1 to 1 to 1 means each garden gets 1 part. That is 3 parts, all the same size.": [
+   795.989,
+   5.23
+  ],
+  "narrator|How many units are in one part? Each garden gets one part.": [
+   801.469,
+   4.062
+  ],
+  "narrator|Each garden receives one third of 12 units. How many units is that?": [
+   805.781,
+   4.929
+  ],
+  "narrator|One third means 3 equal parts.": [
+   810.96,
+   2.108
+  ],
+  "narrator|12 split into 3 equal parts: how many in each?": [
+   813.317,
+   3.575
+  ],
+  "narrator|One part is smaller than the whole 12.": [
+   817.142,
+   2.273
+  ],
+  "narrator|One third means we share all 12 units into 3 equal parts.": [
+   819.665,
+   3.773
+  ],
+  "narrator|Deal them out like cards: one to each part, again and again, until none are left.": [
+   823.688,
+   5.186
+  ],
+  "narrator|Every part got the same number of units. Count the units in one part.": [
+   829.124,
+   5.586
+  ],
+  "narrator|How many units are in one part? That is one third of 12.": [
+   834.959,
+   4.247
   ]
  }
 }

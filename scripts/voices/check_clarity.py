@@ -24,7 +24,10 @@ def norm(t: str) -> str:
     for short, full in (("i'm", 'i am'), ("who's", 'who is'), ("that's", 'that is'), ("it's", 'it is'), ("what's", 'what is'), ("there's", 'there is'), ("you're", 'you are'), ("we're", 'we are'), ("i'll", 'i will')):
         t = re.sub(rf"\b{short}\b", full, t)
     t = re.sub(r'\d+', lambda m: NUM.get(m.group(), m.group()), t)
-    return ' '.join(re.sub(r"[^a-z' ]", ' ', t).split())
+    # spelling, not hearing: a recogniser writes some word pairs as one word, and
+    # leaves out a thinking "Hmm" more often than not
+    t = re.sub(r'\beveryone\b', 'every one', re.sub(r'\bwaterwheel(s?)\b', r'water wheel\1', t))
+    return ' '.join(w for w in re.sub(r"[^a-z' ]", ' ', t).split() if w not in ('hmm', 'hm', 'mm', 'mmm'))
 
 
 def main() -> None:

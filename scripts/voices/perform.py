@@ -14,7 +14,7 @@ Direction markup (stripped before the words are spoken):
   {> ... }   rush these words (an idea running away with the speaker)
   {< ... }   hold these words back (careful, deliberate, important)
   (( ... ))  whisper these words (no voice in the sound, only breath)
-  [word](/fəˈnɛtɪks/)  say a word with exactly these sounds
+  [word](/fəˈnɛtɪks/)  say a word with exactly these sounds (^ and _ can mark one: _[word](/.../))
 """
 from __future__ import annotations
 
@@ -73,7 +73,8 @@ class Script:
     spans: list[Span] = field(default_factory=list)
 
 
-_TOKEN = re.compile(r"\(\(|\)\)|\{[<>]|\}|\*[^*]+\*|~[^~]+~|\^[\w'-]+|_[\w'-]+|/{1,3}")
+# ^ and _ also take a word with given sounds: _[word](/.../)
+_TOKEN = re.compile(r"\(\(|\)\)|\{[<>]|\}|\*[^*]+\*|~[^~]+~|[\^_]\[[^\]]+\]\(/[^)]*/\)|\^[\w'-]+|_[\w'-]+|/{1,3}")
 _PHONEMES = re.compile(r'\[[^\]]+\]\(/[^)]*/\)')
 
 
