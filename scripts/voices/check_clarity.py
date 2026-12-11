@@ -20,6 +20,9 @@ NUM = dict(zip('0 1 2 3 4 5 6 7 8 9 10 11 12'.split(), 'zero one two three four 
 def norm(t: str) -> str:
     t = t.lower().replace('=', ' equals ').replace('-', ' ').replace('colour', 'color').replace('neighbour', 'neighbor')
     t = re.sub(r'\bs h h\b', 'shh', re.sub(r'\bs-h-h\b', 'shh', t))
+    # a recogniser writes "I'm" for "I am"; count both spellings as the same words
+    for short, full in (("i'm", 'i am'), ("who's", 'who is'), ("that's", 'that is'), ("it's", 'it is'), ("what's", 'what is'), ("there's", 'there is'), ("you're", 'you are'), ("we're", 'we are'), ("i'll", 'i will')):
+        t = re.sub(rf"\b{short}\b", full, t)
     t = re.sub(r'\d+', lambda m: NUM.get(m.group(), m.group()), t)
     return ' '.join(re.sub(r"[^a-z' ]", ' ', t).split())
 

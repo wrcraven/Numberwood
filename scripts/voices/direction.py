@@ -109,6 +109,21 @@ LINES: dict[tuple[str, str], str | tuple[str, dict]] = {
     ('npc_inventor', 'The planks are stacked right by the crossing. Bump into the stack to pick some up, then walk out over the gap and lay them down, one row at a time.'):
         ('The planks are stacked right by the *crossing*. / *Bump* into the stack to pick some up, / then walk out over the *gap*, and *lay* them down, / {< one row at a time}.', INSTRUCTION),
 
+    # the bridge is finished (t_inventor_finish): proud of the child, then the hook into the otter
+    ('npc_inventor', 'You did it! Twelve planks, two rows of six, and not one of them in the stream. I checked twice.'):
+        'You *did* it! / *Twelve* planks, two rows of six, {> and not one of them in the} *stream*. // _I _checked _twice.',
+    # "channel B ." keeps the full stop its own sound, so the sentence ends (a bare "B." reads as an abbreviation)
+    ('npc_inventor', 'The stabilizer is set as well: four units in channel A, eight in channel B. Perfectly balanced, unlike my plank-launcher.'):
+        ('The stabilizer is set as well: / *four* units in channel A, / *eight* in channel B . // *Perfectly* balanced, / _unlike _my _plank-launcher.', {'drift': 0.1}),
+    ('npc_inventor', 'Now a new crossing must be tested properly, slowly, carefully, with a clipboard... Wait, who is that?'):
+        ('Now a new crossing must be tested *properly*, / {< *slowly*, / *carefully*, / with a clipboard...} /// ^Wait, / who is ^that?', {'drift': 0.0}),
+    # after it is done (t_inventor_done, repeatable): deadpan, then warm
+    ('npc_inventor', 'The otter tested it at full speed, twice. I am calling that a pass.'):
+        ('The otter tested it at *full* speed, / *twice*. // I am calling that a _pass.', {'range': 1.0, 'drift': 0.0, 'rate': 4.5}),
+    # a callback to "Slow is a kind of fast if you only do it once": same rhythm, now sincere
+    ('npc_inventor', 'Thank you, neighbor. Slow really was a kind of fast.'):
+        ('Thank you, / *neighbor*. / *Slow* / *really* was / a kind of *fast*.', {'rate': 4.1, 'drift': 0.0, 'range': 1.15, 'breath': 0.08, 'gain': 0.95}),
+
     # ---- the field mouse ---------------------------------------------------
     ('npc_field_mouse', 'Shh! Did you hear that? A sort of thrum, thrum, thrum from downstream.'):
         (f'((~Shh~! // Did you *hear* ^that?)) /// A sort of {{< {THRUM}, / {THRUM}, / {THRUM}}} / from *downstream*.', {'breath': 0.2, 'gain': 0.85}),
