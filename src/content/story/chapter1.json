@@ -44,7 +44,7 @@
     { "id": "j_wheel_plan", "kind": "observation", "text": "Our plan: share the tank's 12 units equally, 4 into each of the 3 troughs." },
     { "id": "j_wheel_fixed", "kind": "observation", "text": "The gates are open: all 12 units went to the gardens, 4 in each trough. The spill stopped and the wheel turns with the stream again." },
     { "id": "j_pulse_still", "kind": "observation", "text": "Even with the wheel fixed, the thump comes back every few seconds, always at the same steady beat." },
-    { "id": "j_thrum_nearby", "kind": "theory", "text": "The field mouse thinks the thrum comes from something close by, not from the wheel. She has crossed out 'frog'." }
+    { "id": "j_thrum_nearby", "kind": "theory", "text": "The field mouse thinks the thrum comes from something close by, not from the wheel. 'Frog' is crossed out in the notebook, twice." }
   ],
   "flags": ["met_inventor", "gap_inspected", "heard_thrum", "plan_requested", "plan_resolved", "deck_laid", "crossing_open", "crossed", "wheel_seen", "troughs_seen", "wheel_plan_requested", "wheel_plan_resolved", "wheel_fixed"],
   "quests": [
@@ -217,7 +217,7 @@
     {
       "id": "t_mouse_first",
       "target": "npc_field_mouse",
-      "when": { "flags_none": ["heard_thrum"] },
+      "when": { "flags_none": ["heard_thrum", "crossed"] },
       "lines": [
         { "speaker": "npc_field_mouse", "text": "Shh! Did you hear that? A sort of thrum, thrum, thrum from downstream." },
         { "speaker": "npc_field_mouse", "text": "I am writing it down. I think it is a very large frog. A very large, very regular frog." }
@@ -242,7 +242,7 @@
         { "speaker": "npc_field_mouse", "text": "Over here! I crossed right behind you. Look at the water wheel!" },
         { "speaker": "npc_field_mouse", "text": "It is turning the wrong way. And that thump every few seconds? That is my thrum!" }
       ],
-      "effects": {}
+      "effects": { "add_flags": ["heard_thrum"], "add_journal": ["j_thrum_heard"] }
     },
     {
       "id": "t_mouse_troughs",
@@ -383,7 +383,10 @@
       "effects": {}
     }
   ],
-  "challenges": [{ "id": "bridge_plan", "quest": "q_bridge_01" }, { "id": "wheel_plan", "quest": "q_wheel_01" }],
+  "challenges": [
+    { "id": "bridge_plan", "quest": "q_bridge_01", "stage": "plan", "resolved_event": "ev_bridge_plan_resolved" },
+    { "id": "wheel_plan", "quest": "q_wheel_01", "stage": "plan", "resolved_event": "ev_wheel_plan_resolved" }
+  ],
   "events": [
     { "id": "ev_bridge_plan_resolved", "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "build" }, "add_flags": ["plan_resolved"], "add_journal": ["j_plan"] } },
     { "id": "ev_bridge_deck_laid", "effects": { "advance_if": { "quest": "q_bridge_01", "from": ["build"], "to": "finish" }, "add_flags": ["deck_laid"] } },

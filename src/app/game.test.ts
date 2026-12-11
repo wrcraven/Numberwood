@@ -181,7 +181,8 @@ describe('finishing the crossing in the game', () => {
     expect(rewards).toHaveLength(1);
     expect(game.progress.xp).toBe(40);
     expect(game.bridgeStage()).toBe('done');
-    expect(game.goal()).toBeNull(); // the story rests here: no arrow until the next chapter beat
+    expect(game.goal()?.id).toBe('poi_wheel'); // the wheel quest opens with the crossing: the arrow leads across to it
+    expect(game.activeQuestId()).toBe('q_wheel_01');
     expect(game.learning.tokens[0]!.consumed).toBe(true);
     expect(game.story.journal.at(-1)).toBe('j_crossing_open');
 
@@ -253,5 +254,194 @@ describe('finishing the crossing in the game', () => {
     const backend = new MemoryBackend();
     backend.slot = { current: JSON.stringify({ ...snap, progress: initialProgress() }), previous: null };
     return new SaveStore(backend, ctx).open().then((r) => expect(r).toMatchObject({ kind: 'blocked', reason: 'invalid_content', detail: 'completion' }));
+  });
+});
+
+/** A save just after the crossing was accepted: the real completion, run through the game. */
+async function bridgeDoneSave(readiness?: 'counting' | 'fractions_ratios'): Promise<Save> {
+  const { game } = finishingGame(deckLaidSave());
+  game.placeAvatarForTest(18.5, 7.5);
+  if (!game.interact()?.completed) throw new Error('the bridge was not finished');
+  game.releaseWalkers();
+  if (readiness) game.setReadiness(readiness);
+  await game.flush();
+  return { ...game.snapshot(), schemaVersion: 8, writeCount: 2 };
+}
+
+/** Answer the open question with its own answer (the question panel does the same with what the child types). */
+function answerWheelPlan(game: Game): void {
+  const view = game.openChallenge('wheel_plan');
+  if (!view) throw new Error('no sharing question');
+  expect(view.title).toBe('Sharing the water');
+  const fb = game.submitChallenge('wheel_plan', view.variant.answer.map(toString));
+  expect(fb?.tone).toBe('correct');
+  expect(game.applyChallenge('wheel_plan')).not.toBeNull();
+}
+
+const mouseAt = (g: Game) => g.npcPlaces().find((n) => n.id === 'npc_field_mouse')!.position;
+
+describe('the water wheel in the game', () => {
+  it('after the crossing the goal moves on to the wheel; the field mouse follows the explorer across', async () => {
+    const { game } = finishingGame(await bridgeDoneSave());
+    expect(game.activeQuestId()).toBe('q_wheel_01');
+    expect(game.objective()).toMatch(/water wheel/);
+    expect(game.goal()?.id).toBe('poi_wheel');
+    expect(mouseAt(game)).toEqual([14.6, 2, 11.3]);
+    expect(game.moveWorld.isSolid([14, 2, 11])).toBe(true);
+    // still on the deck: not across yet
+    game.placeAvatarForTest(18.5, 18.5);
+    game.tick(still, 0.05);
+    expect(game.story.flags).not.toContain('crossed');
+    // on the far bank: the mouse has followed, and stands by the gardens now (and blocks that cell instead)
+    game.placeAvatarForTest(18.5, 20.5);
+    game.tick(still, 0.05);
+    expect(game.story.flags).toContain('crossed');
+    expect(mouseAt(game)).toEqual([35.4, 2, 23.6]);
+    expect(game.moveWorld.isSolid([14, 2, 11])).toBe(false);
+    expect(game.moveWorld.isSolid([35, 2, 23])).toBe(true);
+    // the guide's route to the wheel exists (and later to the tank, round the mill hut)
+    expect(game.guideRoute()!.path.length).toBeGreaterThan(3);
+    game.placeAvatarForTest(25.5, 19.5);
+    expect(game.interact()!.target).toBe('poi_wheel');
+    expect(game.goal()?.id).toBe('poi_troughs');
+    expect(game.guideRoute()!.path.length).toBeGreaterThan(3);
+  });
+
+  it('wheel, troughs, tank: the sharing question; then the gates refuse a wrong share and pay 40 XP once for 4 + 4 + 4', async () => {
+    const { game, backend, rewards } = finishingGame(await bridgeDoneSave());
+    game.placeAvatarForTest(18.5, 20.5);
+    game.tick(still, 0.05);
+    game.placeAvatarForTest(25.5, 19.5);
+    game.interact();
+    game.placeAvatarForTest(37.5, 22.5);
+    expect(game.interact()!.target).toBe('poi_troughs');
+    expect(game.wheelStage()).toBe('plan');
+    expect(game.goal()?.id).toBe('poi_tank');
+    game.placeAvatarForTest(32.5, 21.5);
+    const ask = game.interact()!;
+    expect(ask).toMatchObject({ target: 'poi_tank', challenge: 'wheel_plan', water: false });
+    expect(game.story.journal).toEqual(expect.arrayContaining(['j_tank_note', 'j_spill_theory']));
+    // talking to the tank before the plan is done never opens the gates
+    expect(game.turnGate(0, 1)).toBeNull();
+    expect(game.openGates()).toBeNull();
+    answerWheelPlan(game);
+    expect(game.wheelStage()).toBe('share');
+    expect(game.waterReady()).toBe(true);
+    expect(game.nearbyTarget()).toMatchObject({ id: 'poi_tank', label: 'Share the water' });
+    expect(game.interact()).toMatchObject({ target: 'poi_tank', water: true, lines: [], completed: null });
+    expect(game.wheelView()).toEqual({ fixed: false, tank: 12, troughs: [0, 0, 0], shares: [4, 4, 4], planned: [0, 0, 0] });
+
+    // all shut: refused, and nothing moves
+    let r = game.openGates()!;
+    expect(r).toMatchObject({ kind: 'refused', text: expect.stringMatching(/still shut/), offerDeal: false });
+    // 6 + 6 + 0: one trough would overflow (the second wrong try offers to deal them out)
+    for (let i = 0; i < 6; i++) { game.turnGate(0, 1); game.turnGate(1, 1); }
+    expect(game.turnGate(2, 1)!.refused).toBe('source_empty'); // the tank holds 12, no more
+    expect(game.turnGate(2, -1)!.refused).toBe('shut');
+    r = game.openGates()!;
+    expect(r).toMatchObject({ kind: 'refused', text: expect.stringMatching(/overflow/), offerDeal: true });
+    // 4 + 4 + 3: one unit would stay in the tank and keep spilling
+    game.turnGate(0, -1); game.turnGate(0, -1); game.turnGate(1, -1); game.turnGate(1, -1);
+    for (let i = 0; i < 3; i++) game.turnGate(2, 1);
+    expect(game.gates).toEqual([4, 4, 3]);
+    r = game.openGates()!;
+    expect(r).toMatchObject({ kind: 'refused', text: expect.stringMatching(/stay in the tank/) });
+    expect(game.wheelFixed()).toBe(false);
+    expect(game.progress.xp).toBe(40);
+    // dealing them out like cards, one to each trough in turn
+    const steps = game.dealGates();
+    expect(steps).toHaveLength(12);
+    expect(steps.slice(0, 3)).toEqual([[1, 0, 0], [1, 1, 0], [1, 1, 1]]);
+    expect(game.gates).toEqual([4, 4, 4]);
+    r = game.openGates()!;
+    expect(r.kind).toBe('shared');
+    if (r.kind !== 'shared') return;
+    expect(r.receipt).toMatchObject({ id: 'rcpt_q_wheel_01_v1', source: 'q_wheel_01', xp: 40 });
+    expect(r.lines.map((l) => l.text).join(' ')).toMatch(/four units drop into every trough/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_wheel_01_v1']);
+    expect(game.progress.xp).toBe(80);
+    expect(game.wheelFixed()).toBe(true);
+    expect(game.wheelStage()).toBe('done');
+    expect(game.tokenFor('wheel_plan')!.consumed).toBe(true);
+    expect(game.wheelView()).toEqual({ fixed: true, tank: 0, troughs: [4, 4, 4], shares: [4, 4, 4], planned: null });
+    expect(game.story.journal.slice(-2)).toEqual(['j_wheel_fixed', 'j_pulse_still']);
+    expect(game.goal()).toBeNull(); // the story rests: explore, or build on the meadow
+    // the gates are shut for good: nothing more to set, and the tank says so
+    expect(game.openGates()).toBeNull();
+    const again = game.interact()!;
+    expect(again).toMatchObject({ water: false, completed: null });
+    expect(again.lines[0]!.text).toMatch(/shares its water fairly/);
+    expect(game.finishQuest('q_wheel_01').kind).toBe('already_completed');
+    expect(game.progress.xp).toBe(80);
+
+    // reload: the wheel stays fixed (worked out from the saved reward), nothing is paid twice
+    await game.flush();
+    const reopened = await new SaveStore(backend, ctx).open();
+    if (reopened.kind !== 'loaded') throw new Error(reopened.kind);
+    const later = finishingGame(reopened.save, backend);
+    expect(later.game.wheelView()).toMatchObject({ fixed: true, tank: 0, troughs: [4, 4, 4] });
+    expect(later.game.finishQuest('q_wheel_01').kind).toBe('already_completed');
+    expect(mouseAt(later.game)).toEqual([35.4, 2, 23.6]);
+    expect(later.rewards).toEqual([]);
+    expect(later.game.progress.xp).toBe(80);
+  });
+
+  it('counting at kindergarten or sharing in a ratio at grade 6: the same gates, the same wheel, the same 40 XP', async () => {
+    for (const readiness of ['counting', 'fractions_ratios'] as const) {
+      const { game } = finishingGame(await bridgeDoneSave(readiness));
+      game.placeAvatarForTest(18.5, 20.5);
+      game.tick(still, 0.05);
+      for (const [x, z] of [[25.5, 19.5], [37.5, 22.5], [32.5, 21.5]] as const) {
+        game.placeAvatarForTest(x, z);
+        game.interact();
+      }
+      const view = game.openChallenge('wheel_plan')!;
+      expect(view.variant.skillId).toBe(readiness === 'counting' ? 'count_objects' : 'ratio_share');
+      answerWheelPlan(game);
+      // a counted total is not a share: the gates still have to be set to 4, 4 and 4
+      for (let i = 0; i < 12; i++) game.turnGate(i % 3, 1);
+      const r = game.openGates()!;
+      expect(r.kind === 'shared' && r.receipt?.xp).toBe(40);
+      expect(game.wheelView().fixed).toBe(true);
+      expect(game.progress.xp).toBe(80);
+    }
+  });
+
+  it('the gates are not saved: a reload in the middle of setting them starts with them shut', async () => {
+    const { game, backend } = finishingGame(await bridgeDoneSave());
+    game.placeAvatarForTest(18.5, 20.5);
+    game.tick(still, 0.05);
+    for (const [x, z] of [[25.5, 19.5], [37.5, 22.5], [32.5, 21.5]] as const) {
+      game.placeAvatarForTest(x, z);
+      game.interact();
+    }
+    answerWheelPlan(game);
+    game.turnGate(0, 1);
+    game.turnGate(1, 1);
+    await game.flush();
+    const reopened = await new SaveStore(backend, ctx).open();
+    if (reopened.kind !== 'loaded') throw new Error(reopened.kind);
+    const later = finishingGame(reopened.save, backend).game;
+    expect(later.waterReady()).toBe(true);
+    expect(later.gates).toEqual([0, 0, 0]);
+    // and finishing straight away is refused: the share has to be made
+    expect(later.finishQuest('q_wheel_01')).toMatchObject({ kind: 'not_ready', missing: ['allocation_matched'] });
+  });
+});
+
+describe('test setup', () => {
+  it('finishBridgeForTest plays the bridge through with the real rules: the same saved state as finishing it by hand', async () => {
+    const { game, backend } = setup();
+    expect(game.finishBridgeForTest()).toBe(true);
+    expect(game.crossingOpen()).toBe(true);
+    expect(game.progress.xp).toBe(40);
+    expect(game.projectProgress().complete).toBe(true);
+    expect(game.activeQuestId()).toBe('q_wheel_01');
+    await game.flush();
+    const reopened = await new SaveStore(backend, ctx).open();
+    expect(reopened.kind).toBe('loaded');
+    // a second call changes nothing and pays nothing
+    expect(game.finishBridgeForTest()).toBe(true);
+    expect(game.progress.xp).toBe(40);
   });
 });

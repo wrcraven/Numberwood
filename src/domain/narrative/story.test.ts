@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BRIDGE_QUEST, STORY, STORY_RAW } from '../../content/story.ts';
-import { applyEvent, currentObjective, hasNews, initialStory, interact, validateStory, validateStoryState, type StoryState } from './story.ts';
+import { applyEvent, currentObjective, hasNews, initialStory, interact, npcPlace, questOpen, validateStory, validateStoryState, type StoryState } from './story.ts';
 
 const talk = (s: StoryState, ...targets: string[]) => targets.reduce((acc, t) => interact(STORY, acc, t).state, s);
 const stage = (s: StoryState) => s.quests[BRIDGE_QUEST]!.stage;
@@ -87,6 +87,91 @@ describe('chapter 1 bridge quest', () => {
   });
 });
 
+describe('chapter 1 wheel quest', () => {
+  const WHEEL = 'q_wheel_01';
+  const wheelStage = (s: StoryState) => s.quests[WHEEL]!.stage;
+  /** the bridge is finished: the crossing is open (the completion transaction applies this event) */
+  const opened = () => applyEvent(STORY, initialStory(STORY), 'ev_bridge_complete');
+  const mouse = STORY.npcs.find((n) => n.id === 'npc_field_mouse')!;
+
+  it('appears only once the crossing is open, and then leads to the wheel', () => {
+    const before = initialStory(STORY);
+    expect(questOpen(STORY, before, WHEEL)).toBe(false);
+    expect(interact(STORY, before, 'poi_wheel').lines).toEqual([]);
+    const s = opened();
+    expect(questOpen(STORY, s, WHEEL)).toBe(true);
+    expect(wheelStage(s)).toBe('look');
+    expect(hasNews(STORY, s, 'poi_wheel')).toBe(true);
+  });
+
+  it('wheel, then troughs, then the tank asks the sharing question (and keeps asking until it is answered)', () => {
+    let s = talk(opened(), 'poi_wheel');
+    expect(wheelStage(s)).toBe('troughs');
+    expect(s.journal).toContain('j_wheel_backward');
+    s = talk(s, 'poi_troughs');
+    expect(wheelStage(s)).toBe('plan');
+    expect(s.journal).toContain('j_troughs_dry');
+    const first = interact(STORY, s, 'poi_tank');
+    expect(first.triggerId).toBe('t_tank_plan');
+    expect(first.state.journal).toEqual(expect.arrayContaining(['j_tank_note', 'j_spill_theory']));
+    expect(STORY.triggers.find((t) => t.id === first.triggerId)!.effects.requestChallenge).toBe('wheel_plan');
+    const again = interact(STORY, first.state, 'poi_tank');
+    expect(again.triggerId).toBe('t_tank_plan_again');
+    expect(STORY.triggers.find((t) => t.id === again.triggerId)!.effects.requestChallenge).toBe('wheel_plan');
+  });
+
+  it('troughs first, then the wheel, goes straight to the tank', () => {
+    let s = talk(opened(), 'poi_troughs');
+    expect(wheelStage(s)).toBe('look');
+    expect(s.flags).toContain('troughs_seen');
+    const c = interact(STORY, s, 'poi_wheel');
+    expect(c.triggerId).toBe('t_wheel_first_after_troughs');
+    s = c.state;
+    expect(wheelStage(s)).toBe('plan');
+  });
+
+  it('the field mouse follows the explorer across and waits by the gardens', () => {
+    let s = talk(initialStory(STORY), 'npc_field_mouse');
+    s = applyEvent(STORY, s, 'ev_bridge_complete');
+    expect(npcPlace(mouse, s).position).toEqual(mouse.position);
+    expect(interact(STORY, s, 'npc_field_mouse').triggerId).toBe('t_mouse_after_bridge');
+    s = applyEvent(STORY, s, 'ev_reached_north_bank');
+    expect(npcPlace(mouse, s).position).toEqual(mouse.stations[0]!.position);
+    expect(interact(STORY, s, 'npc_field_mouse').triggerId).toBe('t_mouse_gardens_first');
+  });
+
+  it('someone who never met the mouse before crossing hears about the thrum by the gardens, not "from downstream"', () => {
+    const s = applyEvent(STORY, opened(), 'ev_reached_north_bank');
+    const c = interact(STORY, s, 'npc_field_mouse');
+    expect(c.triggerId).toBe('t_mouse_gardens_first');
+    expect(c.state.journal).toContain('j_thrum_heard');
+    expect(c.state.flags).toContain('heard_thrum');
+  });
+
+  it('while the wheel is broken the inventor talks about it; afterwards about the gardens', () => {
+    const s = talk(opened(), 'poi_wheel');
+    expect(interact(STORY, s, 'npc_inventor').triggerId).toBe('t_inventor_wheel');
+    const done = applyEvent(STORY, applyEvent(STORY, talk(s, 'poi_troughs'), 'ev_wheel_plan_resolved'), 'ev_wheel_fixed');
+    expect(interact(STORY, done, 'npc_inventor').triggerId).toBe('t_inventor_wheel_done');
+  });
+
+  it('using the sharing plan moves the quest to share; then the tank runs the completion', () => {
+    let s = talk(opened(), 'poi_wheel', 'poi_troughs', 'poi_tank');
+    s = applyEvent(STORY, s, 'ev_wheel_plan_resolved');
+    expect(wheelStage(s)).toBe('share');
+    const c = interact(STORY, s, 'poi_tank');
+    expect(c.triggerId).toBe('t_tank_share');
+    expect(STORY.triggers.find((t) => t.id === c.triggerId)!.effects.completeQuest).toBe(WHEEL);
+    // talking alone changes nothing: the completion transaction does (see completion.test.ts)
+    expect(c.state).toBe(s);
+  });
+
+  it('each question names the stage it is asked in and the event that uses its plan', () => {
+    expect(STORY.challenges.get('bridge_plan')).toEqual({ id: 'bridge_plan', quest: BRIDGE_QUEST, stage: 'plan', resolvedEvent: 'ev_bridge_plan_resolved' });
+    expect(STORY.challenges.get('wheel_plan')).toEqual({ id: 'wheel_plan', quest: WHEEL, stage: 'plan', resolvedEvent: 'ev_wheel_plan_resolved' });
+  });
+});
+
 describe('story validation', () => {
   const clone = () => JSON.parse(JSON.stringify(STORY_RAW));
   it.each<[string, (d: any) => void, RegExp]>([ // eslint-disable-line @typescript-eslint/no-explicit-any
@@ -108,6 +193,12 @@ describe('story validation', () => {
     ['walker with an unknown flag', (d) => (d.walkers[0].appears_with_flag = 'parade'), /unknown flag parade/],
     ['walker with a one-point route', (d) => (d.walkers[0].route = [[18, 12]]), /at least two/],
     ['walker who runs too fast', (d) => (d.walkers[0].speed = 40), /speed/],
+    ['station with an unknown flag', (d) => (d.npcs[1].stations[0].flag = 'teleported'), /station flag teleported is not a flag/],
+    ['quest that opens with an unknown flag', (d) => (d.quests[1].opens_with = 'someday'), /opens_with someday is not a flag/],
+    ['two quests paying the same receipt', (d) => (d.quests[1].reward_receipt_id = d.quests[0].reward_receipt_id), /own reward_receipt_id/],
+    ['question asked in a stage its quest does not have', (d) => (d.challenges[1].stage = 'pondering'), /has no stage pondering/],
+    ['question whose plan does not move its quest on', (d) => (d.challenges[1].resolved_event = 'ev_reached_north_bank'), /must move q_wheel_01 past plan/],
+    ['question asked outside its stage', (d) => (d.triggers.find((t: { id: string }) => t.id === 't_tank_early').effects.request_challenge = 'wheel_plan'), /t_tank_early: asks wheel_plan outside/],
   ])('rejects %s', (_l, mutate, pattern) => {
     const d = clone();
     mutate(d);

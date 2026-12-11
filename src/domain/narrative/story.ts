@@ -117,6 +117,14 @@ export interface Effects {
   readonly completeQuest?: string;
 }
 
+/** A maths question asked by a quest: while the quest is in `stage`, until its plan is used (then `resolvedEvent` moves the story on). */
+export interface ChallengeDef {
+  readonly id: string;
+  readonly quest: string;
+  readonly stage: string;
+  readonly resolvedEvent: string;
+}
+
 export interface TriggerDef {
   readonly id: string;
   readonly target: string;
@@ -135,7 +143,7 @@ export interface StoryDefs {
   readonly triggers: readonly TriggerDef[];
   /** effects applied by game systems (e.g. a resolved challenge), not by talking */
   readonly events: ReadonlyMap<string, Effects>;
-  readonly challenges: ReadonlyMap<string, { readonly id: string; readonly quest: string }>;
+  readonly challenges: ReadonlyMap<string, ChallengeDef>;
   readonly walkers: readonly WalkerDef[];
 }
 
@@ -263,11 +271,12 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
     for (const f of list) if (!flags.has(f)) errors.push(`${where}: unknown flag ${f}`);
     return list;
   };
-  const challenges = new Map<string, { id: string; quest: string }>();
+  const challenges = new Map<string, ChallengeDef>();
   for (const [i, c] of (Array.isArray(raw.challenges) ? raw.challenges : []).entries()) {
     if (!isObj(c) || !claim(c.id, `challenges[${i}]`)) continue;
     if (!quests.has(String(c.quest))) errors.push(`${c.id}: unknown quest`);
-    challenges.set(c.id, { id: c.id, quest: String(c.quest) });
+    else stageOk(String(c.quest), String(c.stage), `${c.id}.stage`);
+    challenges.set(c.id, { id: c.id, quest: String(c.quest), stage: String(c.stage), resolvedEvent: String(c.resolved_event) });
   }
   const parseEffects = (rawEffects: unknown, where: string): Effects => {
     const e = isObj(rawEffects) ? rawEffects : {};
@@ -325,6 +334,22 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
   for (const [i, ev] of (Array.isArray(raw.events) ? raw.events : []).entries()) {
     if (!isObj(ev) || !claim(ev.id, `events[${i}]`)) continue;
     events.set(ev.id, parseEffects(ev.effects, ev.id));
+  }
+  // a question is asked in its quest's stage (the conversation that asks it is in that stage, or moves the quest into it),
+  // and using its plan applies a real event that moves the quest past that stage
+  for (const c of challenges.values()) {
+    const q = quests.get(c.quest);
+    if (!q) continue;
+    const ev = events.get(c.resolvedEvent);
+    const to = ev?.setStage?.quest === q.id ? ev.setStage.stage : ev?.advanceIf?.quest === q.id ? ev.advanceIf.to : null;
+    if (!ev) errors.push(`${c.id}: unknown resolved_event ${c.resolvedEvent}`);
+    else if (to === null || stageIndexIn(q, to) <= stageIndexIn(q, c.stage)) errors.push(`${c.id}: resolved_event ${c.resolvedEvent} must move ${q.id} past ${c.stage}`);
+    for (const t of triggers) {
+      if (t.effects.requestChallenge !== c.id) continue;
+      const inStage = t.when.quest === q.id && t.when.stageIn?.length === 1 && t.when.stageIn[0] === c.stage;
+      const movesThere = t.effects.setStage?.quest === q.id && t.effects.setStage.stage === c.stage;
+      if (!inStage && !movesThere) errors.push(`${t.id}: asks ${c.id} outside ${q.id}'s ${c.stage} stage`);
+    }
   }
   // a completion must name a real event that moves its quest past the completion stage, and a challenge of that quest
   for (const q of quests.values()) {

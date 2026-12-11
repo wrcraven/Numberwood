@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BASIC_MATERIAL_IDS } from '../../content/materials.ts';
-import { BANK, CORE, ORIGIN_X, PLANK_STACK, PLOT, RIM, STREAM_MAX_Z, TREES, WOODLAND, isMeadowColumn } from '../../content/woodland.ts';
+import { BANK, CORE, MILL_HUT, ORIGIN_X, PLANK_STACK, PLOT, RIM, STREAM_MAX_Z, TREES, WATERWORKS, WOODLAND, isBedColumn, isMeadowColumn, surfaceAt } from '../../content/woodland.ts';
 import { STORY } from '../../content/story.ts';
 import { BRIDGE_PROJECT } from '../../content/projects.ts';
 import { blueprintCells, deckMeetsBanks } from './blueprint.ts';
@@ -390,6 +390,29 @@ describe('the bigger woodland: open to look at, linear to play', () => {
     expect(near(before, PLANK_STACK.x + 0.5, PLANK_STACK.z + 0.5, 1.3)).toBe(true);
   });
 
+  it('by the wheel: the mill hut, the tank, the raised channel and the troughs are solid; the garden beds are open ground', () => {
+    const solid = (x: number, y: number, z: number) => isSolid(WOODLAND, emptyWorld(), [x, y, z]);
+    for (let x = MILL_HUT.min[0]; x <= MILL_HUT.max[0]; x++) for (let z = MILL_HUT.min[1]; z <= MILL_HUT.max[1]; z++) expect(solid(x, BANK, z) && solid(x, BANK + 1, z), `hut ${x},${z}`).toBe(true);
+    const { tank, flume, troughs, troughZ } = WATERWORKS;
+    for (let x = tank.min[0]; x <= tank.max[0]; x++) for (let z = tank.min[1]; z <= tank.max[1]; z++) expect(solid(x, BANK + 2, z), `tank ${x},${z}`).toBe(true);
+    // the channel runs overhead: there is room to walk under it, not to jump into it
+    for (let x = flume.x0; x <= flume.x1; x++) expect([solid(x, BANK, flume.z), solid(x, BANK + 1, flume.z)]).toEqual([false, true]);
+    // troughs are two cells high: the explorer walks round them, never steps up into one
+    for (const t of troughs) for (const x of [t.x, t.x + 1]) expect([solid(x, BANK, troughZ), solid(x, BANK + 1, troughZ)]).toEqual([true, true]);
+    let beds = 0;
+    for (let x = 30; x <= 42; x++) {
+      for (let z = 20; z <= 24; z++) {
+        if (!isBedColumn(x, z)) continue;
+        beds += 1;
+        expect(surfaceAt(x, z)).toBe('soil');
+        expect(solid(x, BANK, z) || solid(x, BANK + 1, z), `bed ${x},${z}`).toBe(false);
+      }
+    }
+    expect(beds).toBe(12); // three beds of 2 × 2
+    // nothing wild grows in the compound
+    for (const [x, z] of TREES) expect(x >= WATERWORKS.clear.min[0] && x <= WATERWORKS.clear.max[0] && z >= WATERWORKS.clear.min[1] && z <= WATERWORKS.clear.max[1] && !(x === 27 && z === 21) && !(x === 31 && z === 25) && !(x === 38 && z === 25), `tree ${x},${z}`).toBe(false);
+  });
+
   it('the rim of cliffs closes the world: it can be seen but never climbed', () => {
     const r = reachable(withDeck());
     const edge = (x: number, z: number) => Math.min(x - WOODLAND.origin[0], WOODLAND.origin[0] + WOODLAND.size[0] - 1 - x, z - WOODLAND.origin[1], WOODLAND.origin[1] + WOODLAND.size[2] - 1 - z);
@@ -432,6 +455,7 @@ describe('the bigger woodland: open to look at, linear to play', () => {
       expect(isMeadowColumn(x, z)).toBe(false);
     }
     expect(TREES.length).toBeGreaterThan(250);
-    expect(TREES.filter(([x, z]) => x >= CORE.min[0] && x <= CORE.max[0] && z >= CORE.min[1] && z <= CORE.max[1])).toHaveLength(21);
+    // 22 first authored; one moved out of the core to make room for the gardens by the wheel
+    expect(TREES.filter(([x, z]) => x >= CORE.min[0] && x <= CORE.max[0] && z >= CORE.min[1] && z <= CORE.max[1])).toHaveLength(20);
   });
 });

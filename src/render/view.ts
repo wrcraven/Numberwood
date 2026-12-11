@@ -19,6 +19,8 @@ import { bodyMaterial, glassMaterial, glowMaterial, LAYERS, NATURAL_COLOR, piece
 import { populateAvatar } from './avatar.ts';
 import type { Appearance } from '../domain/avatar/appearance.ts';
 import { buildAvatar, buildNpcs, buildPlanPreview, buildScenery, buildTerrain, buildWalker, buildWater, type AvatarModel, type NpcModel, type Scenery, type WalkerModel, type Water } from './models.ts';
+import { WHEEL_DEVICE } from '../content/devices.ts';
+import type { WheelFrame } from './waterworks.ts';
 
 export interface CameraRig {
   yaw: number;
@@ -68,7 +70,16 @@ export interface FrameInput {
   readonly walkers?: readonly WalkerFrame[];
   /** a short look at something happening (the first crossing): the camera turns to it, then back */
   readonly focus?: readonly [number, number, number] | null;
+  /** where the camera looks from during that look (default: east of the crossing, a little above) */
+  readonly focusRig?: { readonly yaw: number; readonly pitch: number; readonly distance: number } | null;
+  /** where each resident stands now (the story moves some of them on) */
+  readonly npcs?: readonly { readonly id: string; readonly position: readonly [number, number, number]; readonly facing: number }[];
+  /** the water wheel: backward until the tank's water is shared, then with the stream (and the levels it shows) */
+  readonly wheel?: WheelFrame;
 }
+
+/** before the game says otherwise: all the water in the tank, the wheel turning backward */
+const WHEEL_AT_START: WheelFrame = { fixed: false, tank: WHEEL_DEVICE.source, troughs: WHEEL_DEVICE.shares.map(() => 0), shares: WHEEL_DEVICE.shares };
 
 export interface WalkerFrame {
   readonly id: string;
@@ -283,6 +294,8 @@ export class WorldView {
   private readonly walkerModels = new Map<string, WalkerModel & { phase: number }>();
   /** 0 = following the explorer, 1 = looking at the focus point */
   private focusBlend = 0;
+  /** where the camera looks from during the current (or last) look */
+  private focusRig: { readonly yaw: number; readonly pitch: number; readonly distance: number } = FOCUS_RIG;
   private readonly focusPoint = new THREE.Vector3();
   private carryBounce = 0;
   private viewChecks = 0;
@@ -527,8 +540,10 @@ export class WorldView {
     if (k > 0) target.lerp(this.focusPoint, k);
     this.camTarget.lerp(target, f.reducedMotion ? 1 : Math.min(1, dt * 8));
     if (this.camTarget.distanceTo(target) > 12) this.camTarget.copy(target);
+    if (f.focus) this.focusRig = f.focusRig ?? FOCUS_RIG;
+    const fr = this.focusRig;
     const r = k > 0
-      ? { yaw: lerpAngle(this.rig.yaw, FOCUS_RIG.yaw, k), pitch: this.rig.pitch + (FOCUS_RIG.pitch - this.rig.pitch) * k, distance: this.rig.distance + (FOCUS_RIG.distance - this.rig.distance) * k }
+      ? { yaw: lerpAngle(this.rig.yaw, fr.yaw, k), pitch: this.rig.pitch + (fr.pitch - this.rig.pitch) * k, distance: this.rig.distance + (fr.distance - this.rig.distance) * k }
       : this.rig;
     const cp = Math.cos(r.pitch);
     const camPos = new THREE.Vector3(
@@ -574,9 +589,25 @@ export class WorldView {
     this.carryBounce = Math.max(0, this.carryBounce - dt * 4);
     this.carriedPlanks.position.y = 0.86 + (f.reducedMotion ? 0 : Math.sin(this.carryBounce * Math.PI) * 0.12 + (f.moving ? Math.abs(Math.sin(this.stepPhase)) * 0.03 : 0));
     this.water.update(t, !f.reducedMotion);
-    // the wheel turns slowly the wrong way: a mystery for the next chapter
-    this.scenery.wheel.rotor.rotation.z = f.reducedMotion ? 0.3 : t * 0.35;
+    // the wheel turns backward until the tank's water is shared out (then with the stream); the thrum pulses either way
+    this.scenery.waterworks.update(f.wheel ?? WHEEL_AT_START, t, dt, f.reducedMotion);
     if (this.scenery.gear && !f.reducedMotion) this.scenery.gear.rotation.z = t * 0.8;
+    // residents stand where the story has them now (their news marker goes with them)
+    for (const n of this.npcs) {
+      const at = f.npcs?.find((p) => p.id === n.def.id);
+      if (!at) continue;
+      if (n.root.position.x !== at.position[0] || n.root.position.z !== at.position[2]) {
+        n.root.position.set(at.position[0], at.position[1], at.position[2]);
+        n.root.rotation.y = at.facing;
+      }
+      n.place = at;
+      const marker = this.scenery.poiMarkers.get(n.def.id);
+      if (marker) {
+        marker.position.x = at.position[0];
+        marker.position.z = at.position[2];
+        marker.userData.baseY = at.position[1] + 1.55;
+      }
+    }
     for (const [id, m] of this.scenery.poiMarkers) {
       m.visible = f.news.has(id) && !f.build.active;
       m.position.y = (m.userData.baseY as number) + (f.reducedMotion ? 0 : Math.sin(t * 2 + m.position.x) * 0.12);
@@ -584,14 +615,15 @@ export class WorldView {
     }
     // residents: idle breathing, and turn to face the player when close
     for (const n of this.npcs) {
-      const dx = x - n.def.position[0], dz = z - n.def.position[2];
+      const home = n.place ?? n.def;
+      const dx = x - home.position[0], dz = z - home.position[2];
       const near = Math.hypot(dx, dz) < n.def.talkRadius + 1;
-      const want = near ? Math.atan2(dx, dz) : n.def.facing;
+      const want = near ? Math.atan2(dx, dz) : home.facing;
       let d = want - n.root.rotation.y;
       d = Math.atan2(Math.sin(d), Math.cos(d));
       n.root.rotation.y += d * Math.min(1, dt * 5);
       if (!f.reducedMotion) {
-        const phase = t * 2.1 + n.def.position[0];
+        const phase = t * 2.1 + home.position[0];
         n.body.scale.y = 1 + Math.sin(phase) * 0.02;
         const arm = n.body.getObjectByName('arm-r');
         if (arm) arm.rotation.x = Math.sin(t * 3) * 0.35; // the inventor tinkers
@@ -754,6 +786,11 @@ export class WorldView {
       hitCell: [Math.floor(inn.x), Math.floor(inn.y), Math.floor(inn.z)],
       hitIsBlock: hit.object !== this.terrain,
     };
+  }
+
+  /** Test hook: what the waterworks show right now (wheel speed, levels, lit unit markers, spill, pulses). */
+  wheelState(): ReturnType<Scenery['waterworks']['state']> {
+    return this.scenery.waterworks.state();
   }
 
   /** For tests and accessibility helpers: where a cell centre appears on screen. */

@@ -10,7 +10,7 @@ import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECES, PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
 import { PLOT, WOODLAND } from './content/woodland.ts';
-import { BRIDGE_QUEST, STORY } from './content/story.ts';
+import { BRIDGE_QUEST, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { PROJECTS } from './content/projects.ts';
 import { groundHeight } from './domain/world/region.ts';
@@ -27,6 +27,7 @@ import { makeMovable, watchViewport } from './ui/movable.ts';
 import { BuildPanel, TOOLS } from './ui/buildPanel.ts';
 import { renderPieceIcons } from './render/icons.ts';
 import { ExplainerView } from './ui/explainerView.ts';
+import { WaterPanel } from './ui/waterPanel.ts';
 import { ReadAloud } from './audio/voice.ts';
 import { UI_LINES } from './audio/lines.ts';
 import { Music } from './audio/music.ts';
@@ -108,10 +109,12 @@ async function boot(): Promise<void> {
     toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2600);
   };
 
-  // quest finished: a banner with the XP (it never takes taps), and the first crossing once the lines close
+  // quest finished: a banner with the XP (it never takes taps); then the bridge's first crossing once the lines close,
+  // or a look at the wheel turning around while the tank's lines are read (looking at the wheel or the tank does that too)
   const rewardEl = $('reward');
   let rewardTimer = 0;
   let firstCrossingPending = false;
+  let wheelLookPending = false;
   const showReward = (r: Receipt) => {
     $('reward-quest').textContent = STORY.quests.get(r.source)?.title ?? '';
     $('reward-xp').textContent = `+${r.xp} XP`;
@@ -147,7 +150,8 @@ async function boot(): Promise<void> {
       carry: (kind, cell) => view?.carryEvent(kind, cell),
       rewarded: (r) => {
         showReward(r);
-        firstCrossingPending = true; // when the inventor's lines close, the otter sets off and the camera looks
+        if (r.source === BRIDGE_QUEST) firstCrossingPending = true; // when the inventor's lines close, the otter sets off and the camera looks
+        if (r.source === WHEEL_QUEST) wheelLookPending = true; // the camera looks at the wheel while the lines are read
       },
     },
   });
@@ -170,7 +174,7 @@ async function boot(): Promise<void> {
   // every box can be dragged out of the way (grip bar or title; arrow keys on the grip)
   const MOVABLE: readonly (readonly [string, string])[] = [
     ['objective', 'goal'], ['speech', 'talking'], ['build-panel', 'building'], ['journal', 'journal'], ['challenge', 'question'],
-    ['creator', 'explorer'], ['intro', 'tips'], ['welcome', 'welcome'], ['settings', 'settings'],
+    ['creator', 'explorer'], ['intro', 'tips'], ['welcome', 'welcome'], ['settings', 'settings'], ['water', 'gates'],
   ];
   for (const [id, name] of MOVABLE) makeMovable($(id), name);
   watchViewport();
@@ -281,16 +285,31 @@ async function boot(): Promise<void> {
   let queue: Line[] = [];
   let challengeAfterSpeech: string | null = null;
   const speakerName = (id: string | null) => (id ? (STORY.npcs.find((n) => n.id === id)?.roleLabel ?? '') : '');
-  /** the camera's short look at a resident (the first crossing); any move, tap or key ends it */
-  let look: { walker: string; until: number } | null = null;
+  /**
+   * The camera's short look at something happening: the otter's first
+   * crossing, or the waterworks while their lines are read (the wheel's
+   * look lasts the conversation and a moment after). Any move, tap or key
+   * ends it (reading on through the conversation does not).
+   */
+  let look: { kind: 'walker'; walker: string; until: number } | { kind: 'wheel'; until: number } | null = null;
   const startFirstCrossing = () => {
     firstCrossingPending = false;
     game.releaseWalkers();
     const w = game.walkers()[0];
     if (!w) return;
     say('Look! The otter is the first across your crossing.');
-    if (!game.settings.reducedMotion) look = { walker: w.id, until: time + 7 };
+    if (!game.settings.reducedMotion) look = { kind: 'walker', walker: w.id, until: time + 7 };
   };
+  /**
+   * The waterworks seen from across the stream, framed where the speech card leaves the screen clear: on wide
+   * screens the wheel's face, the tank, the channel and the gardens above the card; on tall screens the wheel and
+   * the tank above it; on short landscape screens (the card near the top) everything in the strip below it.
+   */
+  const shortLandscape = window.matchMedia('(orientation: landscape) and (max-height: 560px)');
+  const wheelFocus = (): { at: [number, number, number]; rig: { yaw: number; pitch: number; distance: number } } =>
+    shortLandscape.matches ? { at: [30.8, 3.7, 19.6], rig: { yaw: 2.75, pitch: 0.5, distance: 12 } }
+    : window.innerWidth < window.innerHeight ? { at: [30.2, -0.6, 19.4], rig: { yaw: 3.05, pitch: 0.58, distance: 17 } }
+    : { at: [34.0, 0.4, 20.4], rig: { yaw: 2.7, pitch: 0.72, distance: 13 } };
   const showLine = () => {
     const l = queue.shift();
     if (!l) {
@@ -299,6 +318,7 @@ async function boot(): Promise<void> {
       const ask = challengeAfterSpeech;
       challengeAfterSpeech = null;
       if (firstCrossingPending) startFirstCrossing();
+      if (look?.kind === 'wheel') look.until = Math.min(look.until, time + 1.2); // a moment more, then back to the explorer
       if (ask && panel.show(ask)) return;
       canvas.focus({ preventScroll: true });
       return;
@@ -314,17 +334,26 @@ async function boot(): Promise<void> {
   const openConversation = (lines: readonly Line[], challenge: string | null = null) => {
     queue = [...lines];
     challengeAfterSpeech = challenge;
+    if (wheelLookPending) {
+      wheelLookPending = false;
+      if (!game.settings.reducedMotion) look = { kind: 'wheel', until: Infinity };
+    }
     showLine();
     refreshObjective();
   };
   const objectiveEl = $('objective-text');
   const objectiveTitleEl = $('objective-title');
+  /** the bridge's finish is being watched (the thanks, then the otter's first crossing): the card stays on the bridge until it is over */
+  const celebratingCrossing = () => firstCrossingPending || look?.kind === 'walker';
   const refreshObjective = () => {
-    const quest = STORY.quests.get(BRIDGE_QUEST);
-    const title = quest ? (game.crossingOpen() ? quest.doneTitle : quest.title) : '';
+    const questId = celebratingCrossing() ? BRIDGE_QUEST : game.activeQuestId();
+    const quest = STORY.quests.get(questId);
+    const title = quest ? (game.questFinished(questId) ? quest.doneTitle : quest.title) : '';
     if (title && objectiveTitleEl.textContent !== title) objectiveTitleEl.textContent = title;
     const prog = game.projectActive() ? game.projectProgress() : null;
-    const text = prog && !prog.complete ? `${game.objective()} ${prog.placed} of ${prog.total} laid.` : prog?.complete ? `All ${prog.total} planks are in! Go and tell the inventor.` : game.objective();
+    const text = prog && !prog.complete ? `${game.objective()} ${prog.placed} of ${prog.total} laid.`
+      : prog?.complete ? `All ${prog.total} planks are in! Go and tell the inventor.`
+        : celebratingCrossing() ? STORY.quests.get(BRIDGE_QUEST)!.stages.at(-1)!.objective : game.objective();
     if (objectiveEl.textContent !== text) objectiveEl.textContent = text;
   };
   const journal = $('journal');
@@ -389,7 +418,24 @@ async function boot(): Promise<void> {
     },
     onApplied: () => {
       refreshObjective();
+      // the sharing plan is ready and the explorer is by the tank: set the gates straight away
+      if (game.waterReady() && game.nearbyTarget()?.id === WHEEL_TANK && water.show()) return;
       canvas.focus({ preventScroll: true });
+    },
+  });
+  const water = new WaterPanel({
+    game,
+    speak: (t) => voice.say(t, 'narrator'),
+    speakAll: (ts) => voice.sayAll(ts.map((text) => ({ text }))),
+    reducedMotion: () => game.settings.reducedMotion,
+    onClosed: () => {
+      voice.stop();
+      refreshObjective();
+      canvas.focus({ preventScroll: true });
+    },
+    onShared: (r) => {
+      voice.stop();
+      openConversation(r.lines);
     },
   });
   const welcome = $('welcome');
@@ -503,15 +549,19 @@ async function boot(): Promise<void> {
   };
 
   const handleAction = (a: Action) => {
-    look = null;
-    const modal = !settings.hidden || !journal.hidden || panel.open || !welcome.hidden || !intro.hidden || creator.open;
+    if (!(a === 'interact' && !speech.hidden)) look = null; // reading on through the lines keeps the look
+    const modal = !settings.hidden || !journal.hidden || panel.open || water.open || !welcome.hidden || !intro.hidden || creator.open;
     if (modal && a !== 'escape') return;
     switch (a) {
       case 'toggleBuild': return setBuild(!game.build.active);
       case 'interact': {
         if (!speech.hidden) return showLine(); // E also advances the conversation
         const c = game.interact();
-        if (c && c.lines.length) openConversation(c.lines, c.challenge);
+        if (c?.water) water.show();
+        else if (c && c.lines.length) {
+          if (c.target === WHEEL_POI || c.target === WHEEL_TANK) wheelLookPending = true; // see what the lines are about
+          openConversation(c.lines, c.challenge);
+        }
         else if (c?.challenge) panel.show(c.challenge);
         return;
       }
@@ -632,7 +682,7 @@ async function boot(): Promise<void> {
     const simpler = budget?.push(elapsed) ?? null;
     if (simpler !== null) v.setQualityLevel(simpler);
     const { ticks } = step.advance(elapsed);
-    const blocked = !settings.hidden || !journal.hidden || panel.open || !welcome.hidden || !intro.hidden || creator.open; // reasoning pauses the world
+    const blocked = !settings.hidden || !journal.hidden || panel.open || water.open || !welcome.hidden || !intro.hidden || creator.open; // reasoning pauses the world
     for (let i = 0; i < ticks; i++) {
       const intent = blocked ? { forward: 0, right: 0 } : input.moveIntent();
       const { forward, right } = v.cameraBasis();
@@ -644,8 +694,9 @@ async function boot(): Promise<void> {
     const sec = Math.min(0.25, elapsed / 1000);
     time += sec;
     const near = game.nearbyTarget();
-    if ((near?.id ?? null) !== lastPoi) {
-      lastPoi = near?.id ?? null;
+    const nearKey = near ? `${near.id}|${near.label}` : null; // the label can change in place (the tank: "Share the water")
+    if (nearKey !== lastPoi) {
+      lastPoi = nearKey;
       interactBtn.hidden = !near;
       if (near) $('interact-label').textContent = near.label;
     }
@@ -656,8 +707,8 @@ async function boot(): Promise<void> {
       bumped = near.id;
       if (game.hasNews(near.id)) handleAction('interact');
     }
-    if (panel.open !== musicQuiet) {
-      musicQuiet = panel.open;
+    if ((panel.open || water.open) !== musicQuiet) {
+      musicQuiet = panel.open || water.open;
       music.setQuiet(musicQuiet);
     }
     const buildLabel = game.build.active ? 'Building' : 'Build';
@@ -670,12 +721,21 @@ async function boot(): Promise<void> {
     }
     refreshObjective();
     let focus: [number, number, number] | null = null;
+    let focusRig: { yaw: number; pitch: number; distance: number } | null = null;
     if (look) {
-      const w = game.walkers().find((x) => x.id === look!.walker);
       const moving = Math.hypot(input.moveIntent().forward, input.moveIntent().right) > 0.1;
-      // follow it until it has crossed (past the far bank), a few seconds, or the player moves
-      if (!w || time > look.until || moving || blocked || game.build.active || w.z > 20.5) look = null;
-      else focus = [w.x, w.y, w.z];
+      if (time > look.until || moving || blocked || game.build.active) look = null;
+      else if (look.kind === 'walker') {
+        // follow it until it has crossed (past the far bank)
+        const walker = look.walker;
+        const w = game.walkers().find((x) => x.id === walker);
+        if (!w || w.z > 20.5) look = null;
+        else focus = [w.x, w.y, w.z];
+      } else {
+        const wf = wheelFocus();
+        focus = wf.at;
+        focusRig = wf.rig;
+      }
     }
     const route = game.guideRoute();
     const news = new Set<string>();
@@ -698,7 +758,7 @@ async function boot(): Promise<void> {
       },
       news,
       showPlan: game.bridgeStage() === 'plan' || game.bridgeStage() === 'build',
-      guide: goal ? [goal.x, goal.z] : null,
+      guide: goal && !celebratingCrossing() ? [goal.x, goal.z] : null,
       guideAim: route?.aim ?? null,
       guidePath: route?.path ?? null,
       carried: game.carried,
@@ -708,6 +768,9 @@ async function boot(): Promise<void> {
       crossingOpen: game.crossingOpen(),
       walkers: game.walkers(),
       focus,
+      focusRig,
+      npcs: game.npcPlaces(),
+      wheel: game.wheelView(),
     }, sec);
   };
 
@@ -740,7 +803,17 @@ async function boot(): Promise<void> {
         progress: game.progress,
         crossingOpen: game.crossingOpen(),
         walkers: game.walkers(),
-        look: look !== null,
+        look: look?.kind ?? null,
+        activeQuest: game.activeQuestId(),
+        npcs: game.npcPlaces(),
+        wheel: { ...game.wheelView(), drawn: v.wheelState(), stage: game.wheelStage(), ready: game.waterReady() },
+        gates: [...game.gates],
+        waterPanel: water.open ? {
+          left: $('water-left').textContent, feedback: $('water-feedback').textContent, dealOffered: !$('btn-water-deal').hidden,
+          counts: [...document.querySelectorAll('#water-gates output')].map((o) => Number(o.textContent)),
+        } : null,
+        interactLabel: interactBtn.hidden ? null : $('interact-label').textContent,
+        challengeTitle: panel.open ? $('challenge-title').textContent : null,
         reward: rewardEl.hidden ? null : $('reward').textContent?.replace(/\s+/g, ' ').trim(),
         objectiveTitle: objectiveTitleEl.textContent,
         route: (() => { const r = game.guideRoute(); return r ? { length: r.path.length, aim: r.aim, end: r.path.at(-1) ?? null } : null; })(),
@@ -760,6 +833,8 @@ async function boot(): Promise<void> {
         const r = game.tryEditForTest(cmd);
         return r.kind === 'rejected' ? r.reason : r.kind;
       },
+      /** test setup only: the bridge quest played through with the game's own rules (its own tests play it by hand) */
+      finishBridge: () => game.finishBridgeForTest(),
       /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
       placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),
       /** test setup only: turn the camera so "forward" is a known compass direction (and optionally tilt and pull back) */

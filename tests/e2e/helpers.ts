@@ -25,9 +25,21 @@ export type Snapshot = {
   progress: { xp: number; receipts: { id: string; source: string; xp: number }[] };
   crossingOpen: boolean;
   walkers: { id: string; species: string; x: number; y: number; z: number; heading: number; moving: boolean; waiting: boolean }[];
-  look: boolean;
+  /** the camera's short look at something: the otter's first crossing, or the waterworks */
+  look: 'walker' | 'wheel' | null;
   reward: string | null;
   objectiveTitle: string;
+  activeQuest: string;
+  npcs: { id: string; position: [number, number, number]; facing: number }[];
+  wheel: {
+    fixed: boolean; tank: number; troughs: number[]; shares: number[]; planned: number[] | null; stage: string; ready: boolean;
+    /** what the renderer is drawing: the wheel's speed (negative = backward), units shown, the spill, plants' droop */
+    drawn: { wheelSpeed: number; tankUnits: number; troughUnits: number[]; litMarkers: number; spill: boolean; pulses: number; droop: number };
+  };
+  gates: number[];
+  waterPanel: { left: string; feedback: string; dealOffered: boolean; counts: number[] } | null;
+  interactLabel: string | null;
+  challengeTitle: string | null;
   learning: {
     readiness: string;
     grade: string | null;

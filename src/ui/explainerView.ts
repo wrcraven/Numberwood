@@ -66,6 +66,7 @@ export class ExplainerView {
   private drawBase(rep: Representation): void {
     this.stage.replaceChildren();
     this.stage.dataset.kind = rep.kind;
+    this.stage.dataset.look = rep.things.look;
     if (rep.kind === 'array') {
       const grid = document.createElement('div');
       grid.className = 'tiles big';

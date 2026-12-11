@@ -53,6 +53,8 @@ const gcd = (a: number, b: number): number => (b === 0 ? a : gcd(b, a % b));
 export function renderPicture(host: HTMLElement, rep: Representation, opts: { showGroups: boolean; solved: boolean }): void {
   host.replaceChildren();
   host.dataset.kind = rep.kind;
+  host.dataset.look = rep.things.look;
+  const t = rep.things;
   if (rep.kind === 'array') {
     const grid = document.createElement('div');
     grid.className = 'tiles';
@@ -66,7 +68,7 @@ export function renderPicture(host: HTMLElement, rep: Representation, opts: { sh
         grid.append(t);
       }
     host.append(grid);
-    host.setAttribute('aria-label', `Deck tiles drawn in ${rep.rows} rows${opts.showGroups && rep.groupsOf ? `, coloured in equal groups` : ''}.`);
+    host.setAttribute('aria-label', `${t.all[0]!.toUpperCase()}${t.all.slice(1)} drawn in ${rep.rows} ${rep.rows === 1 ? t.group : t.groups}${opts.showGroups && rep.groupsOf ? `, coloured in equal groups` : ''}.`);
     return;
   }
   const unit = rep.parts.reduce((a, b) => gcd(a, b));
@@ -95,10 +97,11 @@ export function renderPicture(host: HTMLElement, rep: Representation, opts: { sh
       row.append(box);
     }
     tape.append(row);
-    words.push(`${rep.labels[i]} gets ${count} part${count === 1 ? '' : 's'}`);
+    const label = rep.labels[i] ?? '';
+    words.push(`${/^\d+$/.test(label) ? `${t.group} ${label}` : label} gets ${count} part${count === 1 ? '' : 's'}`);
   });
   host.append(pool, tape);
-  host.setAttribute('aria-label', `${rep.total} energy units to share. ${words.join(', ')}. Every part is the same size.`);
+  host.setAttribute('aria-label', `${rep.total} ${t.all} to share. ${words.join(', ')}. Every part is the same size.`);
 }
 
 export interface ChallengePanelDeps {
@@ -185,6 +188,7 @@ export class ChallengePanel {
   }
 
   private renderAll(v: ChallengeView, rebuildInputs: boolean): void {
+    $('challenge-title').textContent = v.title;
     $('challenge-prompt').textContent = v.variant.prompt;
     renderPicture($('challenge-picture'), v.variant.representation, { showGroups: v.hints.length > 0 || v.ready, solved: v.ready });
     if (rebuildInputs) {

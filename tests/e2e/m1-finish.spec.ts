@@ -55,17 +55,18 @@ test.describe('M1 finishing the repair', () => {
     await expect(page.locator('#toast')).toContainText('first across your crossing');
     await expect.poll(async () => (await snap(page)).walkers[0]!.z, { timeout: 15_000 }).toBeGreaterThan(14);
     s = await snap(page);
-    expect(s.look).toBe(true);
+    expect(s.look).toBe('walker');
     expect(s.walkers[0]!.y).toBe(2); // on the planks
     expect(Math.abs(s.walkers[0]!.x - 18)).toBeLessThan(0.01);
     await page.screenshot({ path: `artifacts/screens/${info.project.name}-first-crossing.png` });
     await expect.poll(async () => (await snap(page)).walkers[0]!.z, { timeout: 15_000 }).toBeGreaterThan(20);
-    await expect.poll(async () => (await snap(page)).look).toBe(false); // the camera comes back by itself
-    await expect(page.locator('#objective-title')).toHaveText('The crossing is open');
-    await expect(page.locator('#objective-text')).toContainText('The crossing is open!');
+    await expect.poll(async () => (await snap(page)).look).toBeNull(); // the camera comes back by itself
+    // then the story moves on: the wheel downstream is turning backward, and the arrow leads over the new crossing to it
+    await expect(page.locator('#objective-title')).toHaveText('The backwards wheel');
+    await expect(page.locator('#objective-text')).toContainText('turning the wrong way');
     s = await snap(page);
-    expect(s.goal).toBeNull(); // the story rests: free to roam and build
-    expect(s.guide.visible).toBe(false);
+    expect(s.goal?.id).toBe('poi_wheel');
+    expect(s.activeQuest).toBe('q_wheel_01');
 
     // the journal records it, with the XP
     await page.locator('#btn-journal').click();

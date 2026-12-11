@@ -155,6 +155,27 @@
       </section>
     </section>
 
+    <section class="card water" id="water" role="dialog" aria-modal="true" aria-labelledby="water-title" hidden>
+      <div class="challenge-head">
+        <h2 id="water-title">The tank's gates</h2>
+        <button type="button" class="icon-btn" id="btn-water-read" title="Read it to me"><span aria-hidden="true">🔊</span><span class="sr-only">Read it to me</span></button>
+      </div>
+      <p class="water-plan" id="water-plan"></p>
+      <div class="water-tank-box">
+        <div class="water-tank" id="water-tank" role="img"></div>
+        <p class="water-left" id="water-left" aria-live="polite"></p>
+      </div>
+      <div class="water-gates" id="water-gates" role="group" aria-label="One gate for each trough"></div>
+      <p class="feedback" id="water-feedback" role="status" aria-live="polite"></p>
+      <div class="row">
+        <button type="button" class="action primary" id="btn-water-open">Open the gates</button>
+        <button type="button" class="action" id="btn-water-deal" hidden>Show me</button>
+      </div>
+      <div class="row secondary">
+        <button type="button" class="action subtle" id="btn-water-close">Close for now</button>
+      </div>
+    </section>
+
     <section class="card creator" id="creator" role="dialog" aria-modal="true" aria-labelledby="creator-title" hidden>
       <h2 id="creator-title">Make your explorer</h2>
       <div class="creator-tabs" id="creator-tabs" role="tablist" aria-label="What to change"></div>

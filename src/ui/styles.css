@@ -165,6 +165,10 @@ kbd { background: var(--paper-2); border: 1px solid var(--edge); border-radius: 
   box-shadow: 0 6px 18px rgba(80, 55, 10, 0.25); pointer-events: none; max-width: calc(100vw - 24px); z-index: 4;
 }
 .reward[hidden] { display: none; }
+/* short landscape screens: the speech card sits near the top, so the banner goes below it, between the joystick and the buttons */
+@media (orientation: landscape) and (max-height: 560px) {
+  .reward { top: auto; bottom: calc(var(--safe-b) + 14px); max-width: calc(100vw - 360px); }
+}
 .reward-star { font-size: 1.6rem; }
 .reward-text { line-height: 1.25; }
 .reward-xp { font-weight: 900; font-size: 1.25rem; color: #8a5a00; white-space: nowrap; }
@@ -238,7 +242,7 @@ kbd { background: var(--paper-2); border: 1px solid var(--edge); border-radius: 
 /* Short landscape phones: picture beside the question to save height. */
 @media (orientation: landscape) and (max-height: 560px) {
   .challenge { width: min(760px, calc(100vw - 24px)); display: grid; grid-template-columns: 1fr 1.2fr; column-gap: 14px; align-items: start; }
-  .challenge h2, .challenge-prompt { grid-column: 1 / -1; }
+  .challenge .challenge-head, .challenge-prompt { grid-column: 1 / -1; }
   .challenge-prompt { font-size: 1.05rem; }
   .picture { grid-column: 1; }
   .challenge form { grid-column: 2; }
@@ -444,3 +448,70 @@ body.creating #hud > *:not(.top-right) { visibility: hidden; }
   .kit-grid { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 68px; grid-template-rows: 64px; overflow-x: auto; overflow-y: hidden; max-height: none; }
   .colour-grid { grid-auto-flow: column; grid-template-columns: none; grid-auto-columns: 42px; grid-template-rows: 44px 44px; overflow-x: auto; overflow-y: hidden; max-height: none; }
 }
+
+/* ---------------------------------------------------------------- the tank's gates (water wheel) */
+.water {
+  position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 10;
+  width: min(520px, calc(100vw - 24px)); max-height: calc(100dvh - 24px); overflow-y: auto;
+  padding: 16px 18px; display: flex; flex-direction: column; gap: 10px;
+}
+.water h2 { margin: 0; font-size: 1.1rem; }
+.water-plan { margin: 0; font-size: 1.1rem; font-weight: 700; line-height: 1.35; }
+.water-tank-box { background: var(--paper-2); border-radius: 14px; padding: 8px 10px; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.water-tank { display: grid; grid-template-columns: repeat(6, 22px); gap: 5px; justify-content: center; }
+.drop { width: 22px; height: 22px; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; background: #4aa3c9; border: 2px solid #1f6f93; transition: opacity 0.2s, transform 0.2s; }
+.drop.given { opacity: 0.18; transform: scale(0.8); }
+.water-left { margin: 0; font-weight: 700; }
+/* one grid for all three gates, so the troughs line up (each row borrows its columns; older browsers lay each row out alone) */
+.water-gates { display: grid; grid-template-columns: auto 48px minmax(0, 1fr) 2.2ch 48px; gap: 6px; }
+.gate-row { display: grid; grid-column: 1 / -1; grid-template-columns: auto 48px minmax(0, 1fr) 2.2ch 48px; grid-template-columns: subgrid; align-items: center; gap: 6px; }
+.gate-name { font-weight: 800; white-space: nowrap; }
+.gate-step { width: 48px; min-height: 48px; font-size: 1.5rem; font-weight: 800; }
+.trough { display: flex; flex-wrap: wrap; gap: 3px; padding: 4px; border: 2px solid #8a5a2b; border-radius: 6px; background: #e9dcc2; min-height: 30px; align-items: center; }
+.trough[data-over='true'] { border-color: #b4472f; background: #f6d9cf; }
+.slot { width: 16px; height: 18px; border-radius: 4px; border: 2px dashed #a58a62; }
+.slot.full { background: #4aa3c9; border: 2px solid #1f6f93; }
+.slot.over { background: #e0574f; border: 2px solid #8f2a22; }
+.gate-count { font-size: 1.3rem; font-weight: 800; text-align: center; }
+.water .row { display: flex; flex-wrap: wrap; gap: 8px; }
+.water .row > .action { flex: 1 1 auto; }
+.water .row.secondary .action { min-height: 48px; font-size: 0.95rem; }
+.water .feedback[data-tone='try_again'] { color: #6a3f12; }
+@media (prefers-reduced-motion: reduce) { .drop { transition: none; } }
+@media (max-width: 430px) {
+  .water-gates { grid-template-columns: 48px minmax(0, 1fr) 2.2ch 48px; }
+  .gate-row { grid-template-columns: 48px minmax(0, 1fr) 2.2ch 48px; grid-template-columns: subgrid; row-gap: 2px; }
+  .gate-name { grid-column: 1 / -1; }
+}
+/* short landscape phones: the tank with any message under it on the left, the gates and every button on the right, so nothing needs scrolling */
+@media (orientation: landscape) and (max-height: 560px) {
+  .water {
+    width: min(780px, calc(100vw - 24px)); display: grid; grid-template-columns: 0.8fr 0.75fr 0.45fr; column-gap: 14px; row-gap: 8px; align-items: start;
+    grid-template-areas: 'head head head' 'plan plan plan' 'tank gates gates' 'fb gates gates' 'fb open close';
+  }
+  .water .challenge-head { grid-area: head; }
+  .water-plan { grid-area: plan; }
+  .water-tank-box { grid-area: tank; }
+  .water-gates { grid-area: gates; }
+  .water .feedback { grid-area: fb; margin: 0; }
+  .water .row { grid-area: open; }
+  .water .row.secondary { grid-area: close; }
+  .water .row > .action { padding-inline: 10px; }
+  .water { padding-block: 10px; row-gap: 6px; }
+  .water .feedback { font-size: 0.9rem; line-height: 1.3; }
+  .water-tank-box { padding: 6px 8px; }
+  .water-tank { gap: 4px; }
+  .drop { width: 18px; height: 18px; }
+}
+
+/* the sharing question's pictures (and its explainer): water containers (jars) and units of water (drops), not deck tiles */
+[data-look='jars'] .tile { aspect-ratio: 3 / 4; border-radius: 6px 6px 10px 10px; background: #9fd3ea; border-color: #2f7ea3; }
+[data-look='jars'] .tile[data-group='1'] { background: #b9e3c4; border-color: #3f8a55; }
+[data-look='jars'] .tile[data-group='2'] { background: #f3dfa1; border-color: #a8832c; }
+.picture[data-look='jars'] .tiles { width: min(100%, 220px); }
+[data-look='jars'] .tiles.big { width: min(100%, 300px); }
+[data-look='jars'] .tiles.big .tile { aspect-ratio: 3 / 4; }
+/* short landscape screens: three rows of tall jars would push the buttons off the bottom */
+@media (orientation: landscape) and (max-height: 560px) { .picture[data-look='jars'] .tiles { width: min(100%, 176px); } }
+[data-look='jars'] .tile.lit { background: #4aa3c9; border-color: #1f6f93; }
+[data-look='water'] .dot, [data-look='water'] .mini-dot { background: #4aa3c9; border-color: #1f6f93; border-radius: 50% 50% 50% 50% / 60% 60% 40% 40%; }

@@ -32,6 +32,8 @@ export const MAX_Z = ORIGIN_Z + SIZE_Z - 1;
 export const BANK = 2;
 export const STREAM_MIN_Z = 13;
 export const STREAM_MAX_Z = 18;
+/** standing at or beyond this line (on the ground) is standing on the far bank */
+export const NORTH_BANK_Z = STREAM_MAX_Z + 1.5;
 
 /** The first prototype map: kept exactly (heights, trees, story places). */
 export const CORE = { min: [0, 0] as const, max: [35, 31] as const };
@@ -48,6 +50,41 @@ export const BRIDGE_ZONE: Zone = { id: 'project_bridge_01', kind: 'community_pro
 
 export const WORKSHOP = { min: [20, 5] as const, max: [24, 9] as const, trunk: { x: 22, z: 7, radius: 1 } };
 export const WHEEL = { x: 29, z: 18.5, y: 2.2, radius: 1.9 };
+/** the mill hut the wheel's axle runs into (whole cells, so its walls are where the explorer bumps) */
+export const MILL_HUT = { min: [28, 20] as const, max: [30, 22] as const, height: 2 };
+
+/**
+ * The waterworks beside the wheel (whole cells): the tank on the bank just
+ * east of the wheel, so its overflow pours down a chute onto the wheel's
+ * downstream side; a raised channel (flume) running east along the bank, with
+ * one gate over each of three equal troughs; and a garden bed behind each
+ * trough (carrots, cabbages, sunflowers).
+ */
+export const WATERWORKS = {
+  tank: { min: [31, 19] as const, max: [32, 20] as const, height: 3 },
+  flume: { x0: 33, x1: 40, z: 19, y: BANK + 1 },
+  /** each trough: two cells long, on the row just north of the flume; its garden bed is the 2 × 2 cells behind it */
+  troughs: [{ x: 33 }, { x: 36 }, { x: 39 }] as const,
+  troughZ: 20,
+  bedZ: [21, 22] as const,
+  crops: ['carrots', 'cabbages', 'sunflowers'] as const,
+  /** nothing wild grows here: keep the compound and the view of it clear */
+  clear: { min: [26, 19] as const, max: [43, 26] as const },
+} as const;
+
+/**
+ * The steady thump the field mouse calls the thrum: every few seconds a ring
+ * spreads on the stream just downstream of the wheel and the wheel shudders.
+ * It keeps going after the wheel is fixed (it is not the wheel). Slice beat 6
+ * finds what makes it (an old regulator nearby, proposed to stand here).
+ */
+export const PULSE = { x: 31.6, z: 16.2, period: 4.2 } as const;
+
+/** Is this column one of the garden beds behind the troughs? */
+export const isBedColumn = (x: number, z: number): boolean =>
+  z >= WATERWORKS.bedZ[0] && z <= WATERWORKS.bedZ[1] && WATERWORKS.troughs.some((t) => x === t.x || x === t.x + 1);
+const inWaterworksClearing = (x: number, z: number): boolean =>
+  x >= WATERWORKS.clear.min[0] && x <= WATERWORKS.clear.max[0] && z >= WATERWORKS.clear.min[1] && z <= WATERWORKS.clear.max[1];
 /** where the inventor stacks the 12 deck planks once the plan is done (one column on the south bank, beside the crossing) */
 export const PLANK_STACK = { x: 20, z: 11 } as const;
 /** the plot sign beside the meadow (the "Read the plot sign" spot is near it) */
@@ -60,7 +97,9 @@ export const LOOKOUT = { x: 46, z: -22, top: 8 } as const;
 /** tree trunk columns in the core (one solid cell, three high), as first authored */
 const CORE_TREES: readonly (readonly [number, number])[] = [
   [16, 1], [19, 1], [25, 11], [33, 9], [32, 1], [1, 6], [1, 11], [26, 1], [34, 4], [6, 11],
-  [4, 22], [9, 25], [13, 21], [22, 23], [27, 21], [31, 25], [3, 28], [18, 28], [25, 29], [34, 22], [11, 29], [7, 20],
+  [4, 22], [9, 25], [13, 21], [22, 23], [27, 21], [31, 25], [3, 28], [18, 28], [25, 29], [11, 29], [7, 20],
+  // stood where the first garden bed is now: moved a little way north-east, behind the gardens
+  [38, 25],
 ];
 
 export const BRIDGE_POSTS: readonly Vec3i[] = [
@@ -228,7 +267,7 @@ function wildTrees(): [number, number][] {
       const x = bx * B + Math.floor(cellNoise(bx, 1, bz, 41) * B);
       const z = bz * B + Math.floor(cellNoise(bx, 2, bz, 42) * B);
       if (x < ORIGIN_X || x > MAX_X || z < ORIGIN_Z || z > MAX_Z) continue;
-      if (inCore(x, z) || isStream(z) || inPond(x, z) || PATH_COLUMNS.has(columnKey(x, z))) continue;
+      if (inCore(x, z) || isStream(z) || inPond(x, z) || PATH_COLUMNS.has(columnKey(x, z)) || inWaterworksClearing(x, z)) continue;
       // the meadow stays open, with a little margin so nothing hangs over it
       if (x >= PLOT.min[0] - 1 && x <= PLOT.max[0] + 1 && z >= PLOT.min[2] - 1 && z <= PLOT.max[2] + 1) continue;
       // keep the near banks of the stream clear, so the view across stays open
@@ -242,6 +281,7 @@ function wildTrees(): [number, number][] {
 /** What the top of a land column looks like (a tint only; it never changes what is solid). */
 export function surfaceAt(x: number, z: number): Surface {
   if (isMeadowColumn(x, z)) return 'meadow';
+  if (isBedColumn(x, z)) return 'soil';
   if (PATH_COLUMNS.has(columnKey(x, z))) return 'path';
   const pond = Math.hypot(x + 0.5 - POND.x, z + 0.5 - POND.z);
   if (pond <= POND.radius + 1.6) return 'sand';
@@ -275,6 +315,16 @@ function buildRegion(): Region {
     for (let y = h; y < h + 3; y++) solids.add(cellKey([x, y, z]));
   }
   for (const p of BRIDGE_POSTS) solids.add(cellKey(p));
+  // the mill hut, the wheel's axle (too low to step over), the tank, the raised channel and the troughs
+  const box = (x0: number, x1: number, z0: number, z1: number, y0: number, y1: number) => {
+    for (let x = x0; x <= x1; x++) for (let z = z0; z <= z1; z++) for (let y = y0; y <= y1; y++) solids.add(cellKey([x, y, z]));
+  };
+  box(MILL_HUT.min[0], MILL_HUT.max[0], MILL_HUT.min[1], MILL_HUT.max[1], BANK, BANK + MILL_HUT.height - 1);
+  box(WHEEL.x, WHEEL.x, STREAM_MAX_Z + 1, STREAM_MAX_Z + 1, BANK, BANK + 1);
+  const w = WATERWORKS;
+  box(w.tank.min[0], w.tank.max[0], w.tank.min[1], w.tank.max[1], BANK, BANK + w.tank.height - 1);
+  box(w.flume.x0, w.flume.x1, w.flume.z, w.flume.z, w.flume.y, w.flume.y);
+  for (const t of w.troughs) box(t.x, t.x + 1, w.troughZ, w.troughZ, BANK, BANK + 1);
   const t = WORKSHOP.trunk;
   for (let x = t.x - t.radius; x <= t.x + t.radius; x++) {
     for (let z = t.z - t.radius; z <= t.z + t.radius; z++) {
@@ -308,8 +358,9 @@ function buildRegion(): Region {
 
   return {
     id: 'woodland_hub',
-    contentVersion: 'woodland-m1-2',
-    olderContent: ['woodland-m0-1'],
+    // m2-1: the mill hut, the waterworks and the gardens are solid (saves from before load unchanged: nothing buildable moved)
+    contentVersion: 'woodland-m2-1',
+    olderContent: ['woodland-m0-1', 'woodland-m1-2'],
     size: [SIZE_X, SIZE_Y, SIZE_Z],
     origin: [ORIGIN_X, ORIGIN_Z],
     heights: HEIGHTS,

@@ -14,8 +14,10 @@ import { DIRS, terrainFaces, type Face, type Surface } from '../domain/world/mes
 import { columnKey, forEachColumn, groundHeight, type Region } from '../domain/world/region.ts';
 import type { NpcDef, StoryDefs } from '../domain/narrative/story.ts';
 import {
-  BANK, BRIDGE_POSTS, PATH_COLUMNS, PLOT, PLOT_SIGN, POND, STREAM_MAX_Z, STREAM_MIN_Z, TREES, WHEEL, WORKSHOP, isMeadowColumn, surfaceAt, treeScale,
+  BANK, BRIDGE_POSTS, PATH_COLUMNS, PLOT, PLOT_SIGN, POND, STREAM_MAX_Z, STREAM_MIN_Z, TREES, WORKSHOP, isMeadowColumn, surfaceAt, treeScale,
 } from '../content/woodland.ts';
+import { WHEEL_DEVICE } from '../content/devices.ts';
+import { buildWaterworks, type Waterworks } from './waterworks.ts';
 
 const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, ...extra });
@@ -510,50 +512,6 @@ function gatheringSpot(): THREE.Group {
   return g;
 }
 
-export interface Wheel {
-  group: THREE.Group;
-  rotor: THREE.Group;
-}
-
-function waterWheel(): Wheel {
-  const group = new THREE.Group();
-  const rotor = new THREE.Group();
-  const wood = std(0x8b5e34);
-  const rim = new THREE.Mesh(new THREE.TorusGeometry(WHEEL.radius, 0.09, 6, 24), wood);
-  rotor.add(rim);
-  const rim2 = rim.clone();
-  rim2.position.z = 0.6;
-  rotor.add(rim2);
-  for (let i = 0; i < 10; i++) {
-    const a = (i / 10) * Math.PI * 2;
-    const spoke = new THREE.Mesh(new THREE.BoxGeometry(0.08, WHEEL.radius * 2, 0.08), wood);
-    spoke.rotation.z = a;
-    spoke.position.z = 0.3;
-    rotor.add(spoke);
-    const paddle = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.08, 0.7), std(0x9c6b3c));
-    paddle.position.set(Math.cos(a) * WHEEL.radius, Math.sin(a) * WHEEL.radius, 0.3);
-    paddle.rotation.z = a + Math.PI / 2;
-    rotor.add(paddle);
-  }
-  rotor.position.set(WHEEL.x, WHEEL.y, WHEEL.z - 0.3);
-  group.add(rotor);
-  // mill hut on the north bank
-  const hut = new THREE.Mesh(new THREE.BoxGeometry(3, 2, 2.4), std(0xd9c7a1));
-  hut.position.set(WHEEL.x, BANK + 1, 21.2);
-  hut.castShadow = true;
-  group.add(hut);
-  const roof = new THREE.Mesh(new THREE.ConeGeometry(2.4, 1.4, 4), std(0x7f5a3a));
-  roof.position.set(WHEEL.x, BANK + 2.7, 21.2);
-  roof.rotation.y = Math.PI / 4;
-  roof.castShadow = true;
-  group.add(roof);
-  const axle = new THREE.Mesh(new THREE.CylinderGeometry(0.12, 0.12, 2.6, 8), std(0x5e4229));
-  axle.rotation.x = Math.PI / 2;
-  axle.position.set(WHEEL.x, WHEEL.y, 19.5);
-  group.add(axle);
-  return { group, rotor };
-}
-
 /** Stakes with little flags around the builder's meadow (corners and every few steps), and the sign beside it. */
 function plotMarkers(): THREE.Group {
   const g = new THREE.Group();
@@ -686,7 +644,8 @@ export interface Scenery {
   group: THREE.Group;
   forest: Forest;
   details: Details;
-  wheel: Wheel;
+  /** the water wheel, its mill hut, tank, channel, troughs and gardens */
+  waterworks: Waterworks;
   gear: THREE.Object3D | undefined;
   poiMarkers: Map<string, THREE.Object3D>;
   crossing: Crossing;
@@ -704,8 +663,8 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
   const cross = crossing();
   const gathering = gatheringSpot();
   group.add(ws, cross.group, gathering, plotMarkers(), details.group);
-  const wheel = waterWheel();
-  group.add(wheel.group);
+  const waterworks = buildWaterworks(WHEEL_DEVICE);
+  group.add(waterworks.group);
   const poiMarkers = new Map<string, THREE.Object3D>();
   const markerMat = std(0xffe08a, { emissive: 0xffc84a, emissiveIntensity: 0.9 });
   for (const p of [...story.npcs.map((n) => ({ id: n.id, at: n.position, h: 1.55 })), ...story.inspectables.map((i) => ({ id: i.id, at: i.position, h: 1.8 }))]) {
@@ -716,7 +675,7 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
     poiMarkers.set(p.id, m);
     group.add(m);
   }
-  return { group, forest, details, wheel, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
+  return { group, forest, details, waterworks, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
 }
 
 // ---------------------------------------------------------------------------
@@ -747,6 +706,8 @@ export interface NpcModel {
   readonly def: NpcDef;
   readonly root: THREE.Group;
   readonly body: THREE.Group;
+  /** where the story has the resident now (set by the view each frame; null until the first frame) */
+  place: { readonly position: readonly [number, number, number]; readonly facing: number } | null;
 }
 
 function eyes(head: THREE.Object3D, spread: number, y: number, z: number, r = 0.04): void {
@@ -1011,7 +972,7 @@ export function buildNpcs(story: StoryDefs): NpcModel[] {
     m.root.position.set(def.position[0], def.position[1], def.position[2]);
     m.root.rotation.y = def.facing;
     m.root.name = def.id;
-    return { def, ...m };
+    return { def, ...m, place: null };
   });
 }
 

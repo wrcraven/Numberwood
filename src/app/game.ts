@@ -5,12 +5,14 @@
 import { BASIC_MATERIAL_IDS, MATERIAL_BY_ID } from '../content/materials.ts';
 import { paintName, PALETTE_IDS } from '../content/palette.ts';
 import { PIECE_BY_ID } from '../content/catalog.ts';
-import { BANK, PLANK_STACK, PLOT } from '../content/woodland.ts';
-import { BRIDGE_QUEST, STORY } from '../content/story.ts';
-import { applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, type Line, type StoryState, type WalkerDef } from '../domain/narrative/story.ts';
-import { completeQuest, questDone, type CompletionResult, type Missing } from '../domain/narrative/completion.ts';
+import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT } from '../content/woodland.ts';
+import { BRIDGE_QUEST, STORY, WHEEL_QUEST, WHEEL_TANK } from '../content/story.ts';
+import { applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, npcPlace, type Line, type StoryState, type WalkerDef } from '../domain/narrative/story.ts';
+import { activeQuest, completeQuest, questDone, type CompletionFacts, type CompletionResult, type Missing } from '../domain/narrative/completion.ts';
 import { initialProgress, type ProgressState, type Receipt } from '../domain/progress/progress.ts';
-import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, CHALLENGE_CONTEXTS } from '../content/challenges.ts';
+import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, CHALLENGE_CONTEXTS, WHEEL_PLAN } from '../content/challenges.ts';
+import { WHEEL_DEVICE } from '../content/devices.ts';
+import { checkAllocation, dealSteps, initialFlow, sharedFlow, turnGate as turnGateRule, waterFeedback, type AllocationCheck } from '../domain/magic/flow.ts';
 import { BRIDGE_PROJECT } from '../content/projects.ts';
 import { crossingColumns, handrailCells, projectProgress, type ProjectProgress } from '../domain/world/project.ts';
 import { explorerInTheWay, walkerPose } from '../domain/world/walker.ts';
@@ -21,6 +23,7 @@ import {
   type ChallengeContext, type Feedback, type Grade, type LearningState, type Pending, type Readiness, type Token,
 } from '../domain/learning/challenge.ts';
 import type { VariantInstance } from '../domain/learning/sliceVariants.ts';
+import { toString as rationalText } from '../domain/math/rational.ts';
 import { DEFAULT_APPEARANCE, type Appearance } from '../domain/avatar/appearance.ts';
 import type { Clock } from '../domain/math/rng.ts';
 import { cellKey, type Rotation, type Vec3i } from '../domain/world/grid.ts';
@@ -79,6 +82,44 @@ export interface WalkerView {
   readonly waiting: boolean;
 }
 
+/** Where a resident stands right now (the story moves some of them on, e.g. the field mouse follows you across). */
+export interface NpcPlaceView {
+  readonly id: string;
+  readonly position: readonly [number, number, number];
+  readonly facing: number;
+}
+
+/** The water wheel and its tank, as the view draws them (derived from the story: nothing extra is saved). */
+export interface WheelView {
+  /** the tank's water is shared out: no more spill, the wheel turns with the stream */
+  readonly fixed: boolean;
+  /** units still in the tank, and in each garden trough */
+  readonly tank: number;
+  readonly troughs: readonly number[];
+  /** each trough's share (how full "full" is) */
+  readonly shares: readonly number[];
+  /** while the gates are being set: how many units each gate would let through */
+  readonly planned: readonly number[] | null;
+}
+
+/** What opening the tank's gates did. */
+export type OpenGatesResult =
+  /** not shared: why, in a sentence, and whether to offer the "deal them out" help */
+  | { readonly kind: 'refused'; readonly check: AllocationCheck; readonly text: string; readonly offerDeal: boolean }
+  /** shared: the tank's lines, and the reward (null if it had been paid already) */
+  | { readonly kind: 'shared'; readonly lines: readonly Line[]; readonly receipt: Receipt | null };
+
+/** What talking to or looking at something did. */
+export interface InteractResult {
+  readonly target: string;
+  readonly lines: readonly Line[];
+  /** a maths question to open once the lines are read */
+  readonly challenge: string | null;
+  readonly completed: Receipt | null;
+  /** open the tank's gates panel instead of talking */
+  readonly water: boolean;
+}
+
 /** Child-facing reason a completion could not happen yet (practically unreachable: kept honest anyway). */
 const NOT_READY_TEXT: Readonly<Record<Missing, string>> = {
   matched_components: 'Some of the deck is still missing.',
@@ -107,6 +148,8 @@ export interface GuideRoute {
 
 export interface ChallengeView {
   contextId: string;
+  /** the question's heading ("The deck plan", "Sharing the water") */
+  title: string;
   pending: Pending;
   variant: VariantInstance;
   /** hints already shown, in order */
@@ -180,8 +223,14 @@ export class Game {
   /** right after a completion the residents wait at the start until the conversation closes (then the first crossing is seen) */
   private walkersHeld = false;
   private readonly handrails: ReadonlySet<string> = handrailCells(BRIDGE_PROJECT);
-  /** NPCs stand in a cell; the avatar walks around them, not through them */
-  private readonly npcCells: ReadonlySet<string>;
+  /** NPCs stand in a cell; the avatar walks around them, not through them (worked out again when one moves on) */
+  private npcCells: ReadonlySet<string> = new Set();
+  /** which station each NPC stands at (see refreshNpcs) */
+  private npcKey = '';
+  /** the tank's gates while the child sets them (not saved: after a reload they start shut) */
+  gates: readonly number[] = WHEEL_DEVICE.shares.map(() => 0);
+  /** tries at opening the gates with a share that does not work (after two, the panel offers to deal them out) */
+  private gateTries = 0;
   saveStatus: SaveStatus = 'saved';
   private readonly store: SaveStore;
   private readonly clock: Clock;
@@ -205,7 +254,7 @@ export class Game {
     this.learning = opts.save?.learning ?? initialLearning('unsure');
     this.appearance = opts.save?.appearance ?? DEFAULT_APPEARANCE;
     this.progress = opts.save?.progress ?? initialProgress();
-    this.npcCells = new Set(STORY.npcs.map((n) => cellKey([Math.floor(n.position[0]), Math.floor(n.position[1]), Math.floor(n.position[2])])));
+    this.refreshNpcs();
     this.avatar = initialAvatar(opts.save?.checkpoint ?? opts.region.spawn, opts.save?.heading ?? opts.region.spawnHeading);
     this.prevAvatar = this.avatar;
     this.lastSavedPos = this.avatar.pos;
@@ -247,6 +296,7 @@ export class Game {
     this.stepWalkers(dt);
     const r = stepAvatar(this.moveWorld, this.avatar, input, dt);
     this.avatar = r.state;
+    this.noteCrossed();
     if (r.events.length) this.events.moveEvents(r.events);
     if (r.events.includes('rescued')) this.events.message('Splash! The water is too deep here. You scramble back to the bank.', 'info');
     const now = this.clock.now();
@@ -314,10 +364,34 @@ export class Game {
     return this.railSolid;
   }
 
-  /** The stack and the rail come and go with the deck repair; both are settled before each move. */
+  /** The stack and the rail come and go with the deck repair; both are settled before each move (and the residents' places). */
   private refreshObstacles(): void {
     this.stackSolid = this.stackShown();
     this.railSolid = this.projectActive() && !this.projectProgress().complete;
+    this.refreshNpcs();
+  }
+
+  /** Where each resident stands now: the story moves some of them on (the field mouse follows you across). */
+  npcPlaces(): NpcPlaceView[] {
+    return STORY.npcs.map((n) => ({ id: n.id, ...npcPlace(n, this.story) }));
+  }
+
+  /** The cells residents stand in, worked out again only when one of them has moved on. */
+  private refreshNpcs(): void {
+    const key = STORY.npcs.map((n) => n.stations.reduce((at, st, i) => (this.story.flags.includes(st.flag) ? i + 1 : at), 0)).join(',');
+    if (key === this.npcKey) return;
+    this.npcKey = key;
+    this.npcCells = new Set(this.npcPlaces().map(({ position: [x, y, z] }) => cellKey([Math.floor(x), Math.floor(y), Math.floor(z)])));
+  }
+
+  /** The first time the explorer stands on the far bank once the crossing is open, the story notices (the field mouse follows). */
+  private noteCrossed(): void {
+    if (!this.avatar.onGround || this.avatar.pos[2] < NORTH_BANK_Z || this.story.flags.includes('crossed') || !this.crossingOpen()) return;
+    const next = applyEvent(STORY, this.story, 'ev_reached_north_bank');
+    if (next === this.story) return;
+    this.story = next;
+    this.refreshNpcs();
+    this.persist();
   }
 
   /**
@@ -438,6 +512,31 @@ export class Game {
   /** Finished village repairs are locked for good (their zone refuses every edit). */
   private finishedProjects(): string[] {
     return this.crossingOpen() ? [BRIDGE_PROJECT.zoneId] : [];
+  }
+
+  /**
+   * Test builds only: play the bridge quest through with the game's own rules
+   * (the conversations, the plan answered, the 12 planks laid in the deck's
+   * order, the inventor's completion transaction), so a later quest can be
+   * tested without replaying the bridge by hand. True when it was finished.
+   */
+  finishBridgeForTest(): boolean {
+    for (const t of ['npc_inventor', 'poi_crossing', 'npc_inventor']) this.story = storyInteract(STORY, this.story, t).state;
+    const view = this.openChallenge(BRIDGE_PLAN.id);
+    if (view) this.submitChallenge(BRIDGE_PLAN.id, view.variant.answer.map(rationalText));
+    this.applyChallenge(BRIDGE_PLAN.id);
+    for (const p of BRIDGE_PROJECT.ordered) {
+      if (this.world.edits.has(cellKey(p.cell))) continue;
+      const r = applyEdit(this.world, { type: 'place', commandId: `test:${++this.commandCounter}`, expectedRevision: this.world.revision, cell: p.cell, material: p.materialId, rotation: p.rotation }, this.context());
+      if (r.kind !== 'applied') return false;
+      this.world = r.state;
+    }
+    this.noteDeckLaid();
+    this.events.worldChanged(this.world);
+    const done = this.finishQuest(BRIDGE_QUEST).kind !== 'not_ready';
+    this.releaseWalkers();
+    this.persist();
+    return done;
   }
 
   /** Test builds only: try an edit on any cell with the game's own rules (e.g. to show the finished deck is locked). */
@@ -577,8 +676,8 @@ export class Game {
         bestD = d;
       }
     };
-    for (const n of STORY.npcs) consider(n.id, n.position, n.talkRadius, `Talk to the ${n.roleLabel.toLowerCase()}`);
-    for (const p of STORY.inspectables) consider(p.id, p.position, p.radius, p.actionLabel);
+    for (const n of STORY.npcs) consider(n.id, npcPlace(n, this.story).position, n.talkRadius, `Talk to the ${n.roleLabel.toLowerCase()}`);
+    for (const p of STORY.inspectables) consider(p.id, p.position, p.radius, p.id === WHEEL_TANK && this.waterReady() ? 'Share the water' : p.actionLabel);
     return best;
   }
 
@@ -587,26 +686,40 @@ export class Game {
    * A conversation that finishes a quest runs the completion transaction
    * first; its lines are only spoken if the quest really was finished.
    */
-  interact(): { target: string; lines: readonly Line[]; challenge: string | null; completed: Receipt | null } | null {
+  interact(): InteractResult | null {
     const t = this.nearbyTarget();
     if (!t) return null;
+    // the plan for the water is ready: the tank's gates are set in their own panel (opening them finishes the quest)
+    if (t.id === WHEEL_TANK && this.waterReady()) return { target: t.id, lines: [], challenge: null, completed: null, water: true };
+    const finished = this.finishAt(t.id);
+    if (finished) return { target: t.id, ...finished, challenge: null, water: false };
     const c = storyInteract(STORY, this.story, t.id);
     const trig = c.triggerId ? STORY.triggers.find((x) => x.id === c.triggerId) : undefined;
-    const finishing = trig?.effects.completeQuest;
-    if (finishing) {
-      const r = this.finishQuest(finishing);
-      if (r.kind === 'not_ready') {
-        this.events.message(`Not quite yet. ${NOT_READY_TEXT[r.missing[0] ?? 'wrong_stage']}`, 'warn');
-        return { target: t.id, lines: [], challenge: null, completed: null };
-      }
-      return { target: t.id, lines: c.lines, challenge: null, completed: r.kind === 'completed' ? r.receipt : null };
-    }
     if (c.changed) {
       this.story = c.state;
+      this.refreshNpcs();
       this.persist();
     }
     const challenge = trig?.effects.requestChallenge ?? null;
-    return { target: t.id, lines: c.lines, challenge: challenge && this.challengeOpenable(challenge) ? challenge : null, completed: null };
+    return { target: t.id, lines: c.lines, challenge: challenge && this.challengeOpenable(challenge) ? challenge : null, completed: null, water: false };
+  }
+
+  /**
+   * The conversation at a target, if it is the one that finishes a quest: the
+   * completion transaction runs first, and its lines are only spoken if the
+   * quest really was finished. Null when the conversation finishes nothing.
+   */
+  private finishAt(target: string): { lines: readonly Line[]; completed: Receipt | null } | null {
+    const c = storyInteract(STORY, this.story, target);
+    const trig = c.triggerId ? STORY.triggers.find((x) => x.id === c.triggerId) : undefined;
+    const finishing = trig?.effects.completeQuest;
+    if (!finishing) return null;
+    const r = this.finishQuest(finishing);
+    if (r.kind === 'not_ready') {
+      this.events.message(`Not quite yet. ${NOT_READY_TEXT[r.missing[0] ?? 'wrong_stage']}`, 'warn');
+      return { lines: [], completed: null };
+    }
+    return { lines: c.lines, completed: r.kind === 'completed' ? r.receipt : null };
   }
 
   /**
@@ -616,21 +729,37 @@ export class Game {
    * paid in one step, saved in one write. Calling it again pays nothing.
    */
   finishQuest(questId: string): CompletionResult {
-    const r = completeQuest(STORY, questId, { story: this.story, learning: this.learning, progress: this.progress }, {
+    const r = completeQuest(STORY, questId, { story: this.story, learning: this.learning, progress: this.progress }, this.completionFacts(questId), this.clock.now());
+    if (r.kind !== 'completed') return r;
+    const before = this.story.flags;
+    this.story = r.state.story;
+    this.learning = r.state.learning;
+    this.progress = r.state.progress;
+    // a resident who appears with this completion sets out from the start of their route once the conversation closes (the first crossing)
+    const setOut = STORY.walkers.filter((w) => !before.includes(w.appearsWithFlag) && this.walkerOut(w));
+    for (const w of setOut) this.walkerClock.delete(w.id);
+    if (setOut.length) this.walkersHeld = true;
+    this.refreshNpcs();
+    this.persist();
+    this.events.rewarded?.(r.receipt);
+    return r;
+  }
+
+  /** What the world says right now about a quest's project, worked out from the real state (never a counter). */
+  private completionFacts(questId: string): CompletionFacts {
+    if (questId === WHEEL_QUEST) {
+      return {
+        matched: false, walkable: false, // the wheel builds nothing (not among its checks)
+        energy: { expected: WHEEL_PLAN.energyConfiguration, source: WHEEL_DEVICE.source },
+        allocation: checkAllocation(WHEEL_DEVICE, this.gates).ok,
+      };
+    }
+    return {
       matched: this.projectProgress().complete,
       walkable: this.crossingWalkable(),
       energy: { expected: BRIDGE_PLAN.energyConfiguration, source: BRIDGE_SOURCE_ENERGY },
       allocation: false,
-    }, this.clock.now());
-    if (r.kind !== 'completed') return r;
-    this.story = r.state.story;
-    this.learning = r.state.learning;
-    this.progress = r.state.progress;
-    this.walkerClock.clear(); // residents set out from the start of their route: the first crossing
-    this.walkersHeld = true;
-    this.persist();
-    this.events.rewarded?.(r.receipt);
-    return r;
+    };
   }
 
   /** Is the deck walkable from bank to bank, over the deck itself (the same walk rules as the explorer and guide)? */
@@ -644,6 +773,70 @@ export class Game {
   /** The bridge quest is finished and paid: the crossing belongs to the village. */
   crossingOpen(): boolean {
     return questDone(STORY, this, BRIDGE_QUEST);
+  }
+
+  // -------------------------------------------------------------- water wheel
+
+  /** Has this quest been finished (and paid)? */
+  questFinished(questId: string): boolean {
+    return questDone(STORY, this, questId);
+  }
+
+  wheelStage(): string {
+    return this.story.quests[WHEEL_QUEST]?.stage ?? '';
+  }
+
+  /** The water is shared out and paid for: the wheel turns with the stream. */
+  wheelFixed(): boolean {
+    return questDone(STORY, this, WHEEL_QUEST);
+  }
+
+  /** The gates can be set: the sharing plan is done (its token is held, not yet used) and the wheel is not fixed. */
+  waterReady(): boolean {
+    const t = this.tokenFor(WHEEL_PLAN.id);
+    return this.wheelStage() === 'share' && !!t && !t.consumed && !this.wheelFixed();
+  }
+
+  /** Turn one gate a step while planning (+1 or -1 unit). Null when the gates cannot be set right now. */
+  turnGate(branch: number, delta: 1 | -1): { gates: readonly number[]; refused: 'shut' | 'source_empty' | null } | null {
+    if (!this.waterReady()) return null;
+    const r = turnGateRule(WHEEL_DEVICE, this.gates, branch, delta);
+    this.gates = r.alloc;
+    return { gates: this.gates, refused: r.refused };
+  }
+
+  /** Share the units out like cards, one to each trough in turn: every step, for the panel to show one unit at a time. */
+  dealGates(): (readonly number[])[] {
+    if (!this.waterReady()) return [];
+    const steps = dealSteps(WHEEL_DEVICE);
+    this.gates = steps.at(-1) ?? this.gates;
+    return steps;
+  }
+
+  /**
+   * Open the gates. A share that does not work is refused with the reason and
+   * nothing moves. The right one runs the tank's finishing conversation
+   * through the completion transaction (the share and the plan are checked,
+   * the plan's token is used once, the reward is paid once).
+   */
+  openGates(): OpenGatesResult | null {
+    if (!this.waterReady()) return null;
+    const check = checkAllocation(WHEEL_DEVICE, this.gates);
+    if (!check.ok) {
+      this.gateTries += 1;
+      return { kind: 'refused', check, text: waterFeedback(check), offerDeal: this.gateTries >= 2 };
+    }
+    const r = this.finishAt(WHEEL_TANK);
+    if (!r || r.lines.length === 0) return null;
+    this.gateTries = 0;
+    return { kind: 'shared', lines: r.lines, receipt: r.completed };
+  }
+
+  /** The wheel, the tank and the troughs as the view draws them: all the water in the tank until the gates are opened. */
+  wheelView(): WheelView {
+    const fixed = this.wheelFixed();
+    const flow = fixed ? sharedFlow(WHEEL_DEVICE) : initialFlow(WHEEL_DEVICE);
+    return { fixed, tank: flow.source, troughs: flow.branches, shares: WHEEL_DEVICE.shares, planned: this.waterReady() ? this.gates : null };
   }
 
   // ---------------------------------------------------------------- residents
@@ -692,9 +885,10 @@ export class Game {
     return CHALLENGE_CONTEXTS.find((c) => c.id === id) ?? null;
   }
 
-  /** The bridge plan is only asked while the quest is waiting for it. */
+  /** A question is only asked while its quest is waiting for it (its own stage), until its plan is used. */
   challengeOpenable(contextId: string): boolean {
-    return contextId === BRIDGE_PLAN.id && this.bridgeStage() === 'plan' && !this.tokenFor(contextId);
+    const def = STORY.challenges.get(contextId);
+    return !!def && !!this.ctx(contextId) && this.story.quests[def.quest]?.stage === def.stage && !this.tokenFor(contextId);
   }
 
   tokenFor(contextId: string): Token | null {
@@ -714,11 +908,15 @@ export class Game {
     return this.challengeView(ctx);
   }
 
-  challengeView(ctx: ChallengeContext = BRIDGE_PLAN): ChallengeView | null {
+  /** The question being worked on (the pending one, unless another context is named). */
+  challengeView(ctx: ChallengeContext | null = this.learning.pending ? this.ctx(this.learning.pending.contextId) : null): ChallengeView | null {
     const p = this.learning.pending;
-    if (!p || p.contextId !== ctx.id) return null;
+    if (!ctx || !p || p.contextId !== ctx.id) return null;
     const v = variantFor(ctx, p);
-    return { contextId: ctx.id, pending: p, variant: v, hints: v.hints.slice(0, p.hintsShown), canReveal: canReveal(p, v) || p.revealed, worked: p.revealed || p.solved ? v.worked : null, ready: p.solved || p.revealed };
+    return {
+      contextId: ctx.id, title: ctx.title, pending: p, variant: v, hints: v.hints.slice(0, p.hintsShown), canReveal: canReveal(p, v) || p.revealed,
+      worked: p.revealed || p.solved ? v.worked : null, ready: p.solved || p.revealed,
+    };
   }
 
   submitChallenge(contextId: string, inputs: readonly string[]): Feedback | null {
@@ -771,7 +969,8 @@ export class Game {
     const r = resolveChallenge(this.learning, ctx, this.clock.now());
     if (!r.token) return null;
     this.learning = r.state;
-    if (contextId === BRIDGE_PLAN.id) this.story = applyEvent(STORY, this.story, 'ev_bridge_plan_resolved');
+    const def = STORY.challenges.get(contextId);
+    if (def) this.story = applyEvent(STORY, this.story, def.resolvedEvent);
     this.persist();
     return r.token;
   }
@@ -803,13 +1002,16 @@ export class Game {
       }
       return this.goalFor('npc_inventor');
     }
-    const id = currentTarget(STORY, this.story, BRIDGE_QUEST);
+    const id = currentTarget(STORY, this.story, this.activeQuestId());
     return id ? this.goalFor(id) : null;
   }
 
   private goalFor(id: string): Goal | null {
     const npc = STORY.npcs.find((n) => n.id === id);
-    if (npc) return { id, x: npc.position[0], z: npc.position[2], reach: Math.max(1, npc.talkRadius - 0.5) };
+    if (npc) {
+      const at = npcPlace(npc, this.story).position;
+      return { id, x: at[0], z: at[2], reach: Math.max(1, npc.talkRadius - 0.5) };
+    }
     const poi = STORY.inspectables.find((p) => p.id === id);
     if (poi) return { id, x: poi.position[0], z: poi.position[2], reach: Math.max(1, poi.radius - 0.6) };
     return null;
@@ -824,7 +1026,7 @@ export class Game {
     const r = this.region;
     const [ox, oz] = r.origin;
     const [w, , h] = r.size;
-    const key = `${this.world.revision}|${this.stackSolid}|${this.railSolid}|${this.crossingOpen()}`;
+    const key = `${this.world.revision}|${this.stackSolid}|${this.railSolid}|${this.crossingOpen()}|${this.npcKey}`;
     if (this.heightCache?.key !== key) this.heightCache = { key, ys: new Int16Array(w * h).fill(UNKNOWN) };
     const ys = this.heightCache.ys;
     const standAt = (cx: number, cz: number): number => {
@@ -851,7 +1053,7 @@ export class Game {
     const goal = this.goal();
     if (!goal) return null;
     const cx = Math.floor(this.avatar.pos[0]), cz = Math.floor(this.avatar.pos[2]);
-    const key = `${cx},${cz}|${goal.id}|${goal.x},${goal.z}|${this.world.revision}|${this.stackSolid}|${this.railSolid}|${this.crossingOpen()}`;
+    const key = `${cx},${cz}|${goal.id}|${goal.x},${goal.z}|${this.world.revision}|${this.stackSolid}|${this.railSolid}|${this.crossingOpen()}|${this.npcKey}`;
     if (this.guideCache?.key === key) return this.guideCache.route;
     const g = this.guideGrid();
     const path = findPath(g, [cx, cz], goal, goal.reach, GUIDE_SEARCH_LIMIT) ?? [];
@@ -870,8 +1072,13 @@ export class Game {
     this.persist();
   }
 
+  /** The quest the goal card is about: the first one that has appeared and is not finished (the bridge, then the wheel). */
+  activeQuestId(): string {
+    return activeQuest(STORY, this) ?? BRIDGE_QUEST;
+  }
+
   objective(): string {
-    return currentObjective(STORY, this.story, BRIDGE_QUEST);
+    return currentObjective(STORY, this.story, this.activeQuestId());
   }
 
   hasNews(target: string): boolean {

@@ -12,3 +12,8 @@ function load(): StoryDefs {
 
 export const STORY: StoryDefs = load();
 export const BRIDGE_QUEST = 'q_bridge_01';
+export const WHEEL_QUEST = 'q_wheel_01';
+/** the water wheel itself (looking at it turns the camera to the waterworks) */
+export const WHEEL_POI = 'poi_wheel';
+/** the water tank by the wheel: its gates share the water out */
+export const WHEEL_TANK = 'poi_tank';
