@@ -1,22 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, WHEEL_PLAN } from '../../content/challenges.ts';
+import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, REGULATOR_DRAW, WHEEL_PLAN } from '../../content/challenges.ts';
 import { WHEEL_DEVICE } from '../../content/devices.ts';
 import { BRIDGE_QUEST, STORY } from '../../content/story.ts';
-import { initialLearning, requestChallenge, resolveChallenge, revealSolution, submitAnswer, type LearningState, type Readiness } from '../learning/challenge.ts';
+import { consumeToken, initialLearning, requestChallenge, resolveChallenge, revealSolution, submitAnswer, type LearningState, type Readiness } from '../learning/challenge.ts';
 import { toString } from '../math/rational.ts';
 import { grant, initialProgress, validateProgress } from '../progress/progress.ts';
-import { activeQuest, completeQuest, completionConsistent, knownReceipts, questDone, type CompletionFacts, type QuestSnapshot } from './completion.ts';
+import { activeQuest, completeQuest, completionConsistent, encounterAllowed, knownReceipts, questDone, type CompletionFacts, type QuestSnapshot } from './completion.ts';
 import { applyEvent, hasNews, initialStory, interact } from './story.ts';
 
 const PID = 'local-test0001';
-const facts: CompletionFacts = { matched: true, walkable: true, energy: { expected: BRIDGE_PLAN.energyConfiguration, source: BRIDGE_SOURCE_ENERGY }, allocation: false };
+const facts: CompletionFacts = { matched: true, walkable: true, energy: { expected: BRIDGE_PLAN.energyConfiguration, source: BRIDGE_SOURCE_ENERGY }, allocation: false, encounterWon: false };
 const answerOf = (ls: LearningState, ctx = BRIDGE_PLAN) => {
   const v = [...ctx.tiers, ...ctx.alternates].find((t) => t.skillId === ls.pending!.skillId)!;
   return v.answer.map(toString);
 };
 const WHEEL_QUEST = 'q_wheel_01';
 /** the wheel: no deck or walk to check, but the gates must share all 12 units, 4 to each trough */
-const wheelFacts: CompletionFacts = { matched: false, walkable: false, energy: { expected: WHEEL_DEVICE.shares, source: WHEEL_DEVICE.source }, allocation: true };
+const wheelFacts: CompletionFacts = { matched: false, walkable: false, energy: { expected: WHEEL_DEVICE.shares, source: WHEEL_DEVICE.source }, allocation: true, encounterWon: false };
 
 /** Story at "tell the inventor" (deck laid), with the plan solved (or shown after two wrong tries). */
 function readyToFinish(readiness: Readiness, how: 'solve' | 'reveal' = 'solve'): QuestSnapshot {
@@ -129,7 +129,11 @@ describe('finishing the bridge quest (one transaction)', () => {
 describe('stored rewards', () => {
   const known = knownReceipts(STORY);
   it('knows each quest receipt and its XP', () => {
-    expect([...known]).toEqual([['rcpt_q_bridge_01_v1', { source: BRIDGE_QUEST, xp: 40 }], ['rcpt_q_wheel_01_v1', { source: WHEEL_QUEST, xp: 40 }]]);
+    expect([...known]).toEqual([
+      ['rcpt_q_bridge_01_v1', { source: BRIDGE_QUEST, xp: 40 }],
+      ['rcpt_q_wheel_01_v1', { source: WHEEL_QUEST, xp: 40 }],
+      ['rcpt_q_regulator_01_v1', { source: 'q_regulator_01', xp: 60 }],
+    ]);
   });
   it('accepts exactly what was paid and refuses anything else', () => {
     const paid = { xp: 40, receipts: [{ id: 'rcpt_q_bridge_01_v1', source: BRIDGE_QUEST, xp: 40, at: 1 }] };
@@ -187,8 +191,8 @@ describe('finishing the wheel quest (one transaction)', () => {
     expect(r.state.story.journal.slice(-2)).toEqual(['j_wheel_fixed', 'j_pulse_still']);
     expect(r.state.learning.tokens.find((t) => t.contextId === 'wheel_plan')).toMatchObject({ consumed: true, energy: [4, 4, 4] });
     expect(completionConsistent(STORY, r.state)).toBe(true);
-    // both quests finished: the objective rests on the last one
-    expect(activeQuest(STORY, r.state)).toBe(WHEEL_QUEST);
+    // the wheel's fix opens the next quest: the thump is still there
+    expect(activeQuest(STORY, r.state)).toBe('q_regulator_01');
     expect(completeQuest(STORY, WHEEL_QUEST, r.state, wheelFacts, 9_001).kind).toBe('already_completed');
   });
 
@@ -210,5 +214,66 @@ describe('finishing the wheel quest (one transaction)', () => {
       expect([...r.state.story.flags].sort()).toEqual([...(all[0] as { state: QuestSnapshot }).state.story.flags].sort());
     }
     if (shown.kind === 'completed') expect(shown.state.learning.tokens.find((t) => t.contextId === 'wheel_plan')!.result).toBe('revealed');
+  });
+});
+
+describe('finishing the regulator quest (the winning move, one transaction)', () => {
+  const REG = 'q_regulator_01';
+  const won: CompletionFacts = { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: true };
+  /** wheel fixed and paid, the regulator found (stage steady), and n draws taken (each draw's question solved and its token used) */
+  function steadyStage(draws: number, readiness: Readiness = 'adding'): QuestSnapshot {
+    const wheel = completeQuest(STORY, WHEEL_QUEST, readyToShare(readiness), wheelFacts, 9_000);
+    if (wheel.kind !== 'completed') throw new Error(wheel.kind);
+    const story = interact(STORY, applyEvent(STORY, wheel.state.story, 'ev_reached_north_bank'), 'poi_regulator').state;
+    expect(story.quests[REG]!.stage).toBe('steady');
+    let ls = wheel.state.learning;
+    for (let i = 0; i < draws; i++) {
+      const req = requestChallenge(ls, REGULATOR_DRAW, PID);
+      if (req.kind === 'already_resolved') throw new Error('unexpected');
+      const e = submitAnswer(req.state, REGULATOR_DRAW, answerOf(req.state, REGULATOR_DRAW), `rd${i}`, 200 + i);
+      if (e.kind !== 'evaluated') throw new Error(e.kind);
+      const r = resolveChallenge(e.state, REGULATOR_DRAW, 210 + i);
+      ls = consumeToken(r.state, r.token!.id, REGULATOR_DRAW.id).state;
+    }
+    return { story, learning: ls, progress: wheel.state.progress };
+  }
+
+  it('an encounter can be under way only in its stage, before its quest is paid', () => {
+    const s = steadyStage(0);
+    expect(encounterAllowed(STORY, s, 'regulator_01')).toBe(true);
+    expect(encounterAllowed(STORY, s, 'dragon_01')).toBe(false);
+    const found = { ...s, story: { ...s.story, quests: { ...s.story.quests, [REG]: { stage: 'find', version: 1 } } } };
+    expect(encounterAllowed(STORY, found, 'regulator_01')).toBe(false);
+  });
+
+  it('pays 60 XP once, only for a won encounter that drew energy through its question', () => {
+    const s = steadyStage(1);
+    expect(completeQuest(STORY, REG, s, { ...won, encounterWon: false }, 1)).toMatchObject({ kind: 'not_ready', missing: ['encounter_won'] });
+    expect(completeQuest(STORY, REG, steadyStage(0), won, 1)).toMatchObject({ kind: 'not_ready', missing: ['learning_resolution'] });
+    const r = completeQuest(STORY, REG, s, won, 9_500);
+    if (r.kind !== 'completed') throw new Error(r.kind);
+    expect(r.receipt).toEqual({ id: 'rcpt_q_regulator_01_v1', source: REG, xp: 60, at: 9_500 });
+    expect(r.state.progress.xp).toBe(140);
+    expect(r.state.story.quests[REG]!.stage).toBe('done');
+    expect(r.state.story.flags).toContain('regulator_steady');
+    expect(r.state.story.journal.at(-1)).toBe('j_regulator_steady');
+    expect(completionConsistent(STORY, r.state)).toBe(true);
+    expect(encounterAllowed(STORY, r.state, 'regulator_01')).toBe(false);
+    expect(questDone(STORY, r.state, REG)).toBe(true);
+    expect(activeQuest(STORY, r.state)).toBe(REG); // the story rests on the last quest
+    expect(completeQuest(STORY, REG, r.state, won, 9_501).kind).toBe('already_completed');
+    // paid without a draw ever being used up: not a state a completion writes
+    expect(completionConsistent(STORY, { ...r.state, learning: steadyStage(0).learning })).toBe(false);
+  });
+
+  it('the same reward and world at every readiness (and the 160 XP of the whole slice so far: 40 + 40 + 60 + 20 to come)', () => {
+    const flags: string[][] = [];
+    for (const readiness of ['counting', 'adding', 'multiplying', 'fractions_ratios', 'unsure'] as Readiness[]) {
+      const r = completeQuest(STORY, REG, steadyStage(1, readiness), won, 9);
+      if (r.kind !== 'completed') throw new Error(r.kind);
+      expect(r.state.progress.xp).toBe(140);
+      flags.push([...r.state.story.flags].sort());
+    }
+    expect(new Set(flags.map((f) => f.join())).size).toBe(1);
   });
 });

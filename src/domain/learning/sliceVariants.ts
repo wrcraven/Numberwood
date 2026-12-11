@@ -26,14 +26,16 @@ export interface Things {
   readonly groups: string;
   /** what is being worked on, for an explainer's title: 'the deck' */
   readonly topic: string;
-  /** the picture's style: deck tiles, water jars, energy or water dots */
-  readonly look: 'tiles' | 'jars' | 'energy' | 'water';
+  /** the picture's style: deck tiles, water jars, energy or water dots, the marks round a dial */
+  readonly look: 'tiles' | 'jars' | 'energy' | 'water' | 'dial';
 }
 
 export const DECK_TILES: Things = { one: 'tile', many: 'tiles', all: 'deck tiles', group: 'row', groups: 'rows', topic: 'the deck', look: 'tiles' };
 export const ENERGY_UNITS: Things = { one: 'unit', many: 'units', all: 'energy units', group: 'part', groups: 'parts', topic: 'the energy', look: 'energy' };
 export const WATER_CONTAINERS: Things = { one: 'container', many: 'containers', all: 'containers', group: 'group', groups: 'groups', topic: 'the containers', look: 'jars' };
 export const WATER_UNITS: Things = { one: 'unit', many: 'units', all: 'units of water', group: 'garden', groups: 'gardens', topic: 'the water', look: 'water' };
+/** The regulator's dial: one mark for each unit of energy its store holds when full, in equal sections. */
+export const DIAL_MARKS: Things = { one: 'mark', many: 'marks', all: 'marks on the dial', group: 'section', groups: 'sections', topic: 'the dial', look: 'dial' };
 
 /** What the question panel draws. Counts come from the same parameters as the answer. */
 export type Representation =
@@ -223,6 +225,75 @@ export function wheelVariants(p: WheelParams): VariantInstance[] {
       hints: [`${repeat(p.gardens, 1).join(':')} means every share is the same size.`, `${p.sourceEnergy} ÷ ${p.gardens} = ?`],
       worked: `Each share is ${share}. ${sum} = ${p.sourceEnergy}.`, representation: sharesRep,
       misconceptions: [],
+    },
+  ];
+}
+
+export interface DialParams {
+  /** marks round the dial: one for each unit of energy the full store holds */
+  readonly marks: number;
+  /** equal sections; one turn of the dial lets out one section */
+  readonly sections: number;
+}
+
+/**
+ * Drawing energy from the old regulator's store. Its dial has one mark for
+ * each unit the full store holds, in equal sections, and one turn of the
+ * dial lets out one section. Counting and adding find all the marks;
+ * sharing into equal groups (or a missing factor) and a unit fraction find
+ * one section, the amount one draw lets out. The draw itself is fixed by the
+ * encounter rules (up to one section, never more than the lantern has room
+ * for or the store still holds), whatever the question.
+ */
+export function dialVariants(p: DialParams): VariantInstance[] {
+  const section = exactDiv(p.marks, p.sections, 'dial section');
+  const fractionWord = UNIT_FRACTION_WORD[p.sections];
+  if (!fractionWord) throw new RangeError('unsupported number of dial sections');
+  const sum = repeat(p.sections, section).join(' + ');
+  const ring: Representation = { kind: 'array', rows: p.sections, cols: section, things: DIAL_MARKS };
+  const sharesRep: Representation = { kind: 'shares', total: p.marks, parts: repeat(p.sections, section), labels: repeat(p.sections, 0).map((_, i) => String(i + 1)), things: DIAL_MARKS };
+  const oneDraw = `One turn of the dial lets out one section: ${section} units of energy.`;
+  return [
+    {
+      skillId: 'count_objects', templateId: 'count_array',
+      prompt: `The dial has ${p.sections} sections, with ${section} marks in each. Count all the marks.`,
+      schema: num, answer: one(p.marks), fieldLabels: ['Marks'],
+      hints: ['Count one section first. Then keep counting into the next section.', `The first section has ${section}. Keep going: ${section + 1}, ${section + 2}, …`],
+      worked: `${p.sections} sections of ${section} marks make ${p.marks} marks. ${oneDraw}`, representation: ring,
+      misconceptions: [{ answer: String(section), tag: 'counted_one_group', feedback: 'That is one section. Keep counting the other sections too.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'add_pair',
+      prompt: `${p.sections} sections of ${section} marks: ${sum} = ?`,
+      schema: num, answer: one(p.marks), fieldLabels: ['Marks in all'],
+      hints: [`Add two sections first: ${section} + ${section} = ${section * 2}.`, `Keep adding ${section} for each section that is left.`],
+      worked: `${sum} = ${p.marks}. ${oneDraw}`, representation: ring,
+      misconceptions: [
+        { answer: String(section * (p.sections - 1)), tag: 'missed_addend', feedback: `Count how many ${section}s there are. Did every one get added?` },
+        { answer: String(section * 2), tag: 'missed_addend', feedback: `That is two sections. There are ${p.sections} sections to add.` },
+      ],
+    },
+    {
+      skillId: 'divide_equal', templateId: 'equal_share',
+      prompt: `The dial's ${p.marks} marks are in ${p.sections} equal sections. How many marks are in one section?`,
+      schema: num, answer: one(section), fieldLabels: ['In one section'],
+      hints: [`Put the marks into the ${p.sections} sections one at a time until all ${p.marks} are used.`, `${p.sections} × ? = ${p.marks}.`],
+      worked: `${p.marks} ÷ ${p.sections} = ${section}. ${oneDraw}`, representation: sharesRep,
+      misconceptions: [
+        { answer: String(p.marks - p.sections), tag: 'subtracted', feedback: 'Equal sections means splitting into equal groups, not taking some away.' },
+        { answer: String(p.marks * p.sections), tag: 'multiplied_not_divided', feedback: `One section is smaller than the whole dial of ${p.marks}.` },
+      ],
+    },
+    {
+      skillId: 'fraction_of_quantity', templateId: 'fraction_of_set',
+      prompt: `One section is ${fractionWord} of the dial's ${p.marks} marks. How many marks is that?`,
+      schema: num, answer: one(section), fieldLabels: ['Marks'],
+      hints: [`${fractionWord[0]!.toUpperCase()}${fractionWord.slice(1)} means ${p.sections} equal parts.`, `${p.marks} split into ${p.sections} equal parts: how many in each?`],
+      worked: `${p.marks} ÷ ${p.sections} = ${section}, so ${fractionWord} of ${p.marks} is ${section}. ${oneDraw}`, representation: sharesRep,
+      misconceptions: [
+        { answer: String(p.marks * p.sections), tag: 'multiplied_not_divided', feedback: `One part is smaller than the whole ${p.marks}.` },
+        { answer: String(p.marks - p.sections), tag: 'subtracted_denominator', feedback: `Not quite. Split all ${p.marks} marks into ${p.sections} equal parts instead.` },
+      ],
     },
   ];
 }

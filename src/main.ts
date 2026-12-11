@@ -12,6 +12,7 @@ import { PALETTE_IDS } from './content/palette.ts';
 import { PLOT, WOODLAND } from './content/woodland.ts';
 import { BRIDGE_QUEST, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
+import { ENCOUNTERS } from './content/encounters.ts';
 import { PROJECTS } from './content/projects.ts';
 import { groundHeight } from './domain/world/region.ts';
 import type { Rotation, Vec3i } from './domain/world/grid.ts';
@@ -84,7 +85,7 @@ async function boot(): Promise<void> {
   let store: SaveStore;
   let opened: OpenResult;
   try {
-    store = new SaveStore(await openBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, palette: PALETTE_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS });
+    store = new SaveStore(await openBackend(), { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, palette: PALETTE_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS, encounters: ENCOUNTERS });
     opened = await store.open();
   } catch {
     return showFallback('This browser is blocking local saving (for example, a private window with storage turned off). Try a normal window.');

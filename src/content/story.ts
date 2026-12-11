@@ -17,3 +17,6 @@ export const WHEEL_QUEST = 'q_wheel_01';
 export const WHEEL_POI = 'poi_wheel';
 /** the water tank by the wheel: its gates share the water out */
 export const WHEEL_TANK = 'poi_tank';
+export const REGULATOR_QUEST = 'q_regulator_01';
+/** the old regulator in the edge of the stream (its encounter is played here) */
+export const REGULATOR_POI = 'poi_regulator';

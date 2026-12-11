@@ -3,6 +3,7 @@ import { BASIC_MATERIAL_IDS } from '../content/materials.ts';
 import { PALETTE_IDS } from '../content/palette.ts';
 import { STORY } from '../content/story.ts';
 import { CHALLENGE_CONTEXTS } from '../content/challenges.ts';
+import { ENCOUNTERS } from '../content/encounters.ts';
 import { PROJECTS } from '../content/projects.ts';
 import { WOODLAND } from '../content/woodland.ts';
 import type { Vec3i } from '../domain/world/grid.ts';
@@ -17,8 +18,10 @@ import { applyEvent, initialStory, interact } from '../domain/narrative/story.ts
 import { initialProgress } from '../domain/progress/progress.ts';
 import type { Receipt } from '../domain/progress/progress.ts';
 import { describePiece, Game, UNDO_LIMIT } from './game.ts';
+import { REGULATOR } from '../content/encounters.ts';
+import type { Readiness } from '../domain/learning/challenge.ts';
 
-const ctx = { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, palette: PALETTE_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS };
+const ctx = { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, palette: PALETTE_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS, encounters: ENCOUNTERS };
 const settings: Settings = { reducedMotion: false, readAloud: true, music: 0.6 };
 
 function setup() {
@@ -138,9 +141,9 @@ function deckLaidSave(): Save {
   if (e.kind !== 'evaluated') throw new Error(e.kind);
   const learning = resolveChallenge(e.state, BRIDGE_PLAN, 20).state;
   return {
-    schemaVersion: 8, contentVersion: WOODLAND.contentVersion, profileId: 'local-1a2b3c4d', savedAt: 1, writeCount: 1, worldRevision: 12,
+    schemaVersion: 9, contentVersion: WOODLAND.contentVersion, profileId: 'local-1a2b3c4d', savedAt: 1, writeCount: 1, worldRevision: 12,
     edits: BRIDGE_PROJECT.ordered.map((p) => ({ cell: p.cell, material: p.materialId, rotation: p.rotation, shape: 'cube' as const, color: null })),
-    checkpoint: [18.5, 2, 7.5], heading: 0, settings, story, learning, appearance: DEFAULT_APPEARANCE, progress: initialProgress(),
+    checkpoint: [18.5, 2, 7.5], heading: 0, settings, story, learning, appearance: DEFAULT_APPEARANCE, progress: initialProgress(), encounter: null,
   };
 }
 
@@ -250,7 +253,7 @@ describe('finishing the crossing in the game', () => {
     const { game } = finishingGame(deckLaidSave());
     game.placeAvatarForTest(18.5, 7.5);
     game.interact();
-    const snap = { ...game.snapshot(), schemaVersion: 8, writeCount: 1 };
+    const snap = { ...game.snapshot(), schemaVersion: 9, writeCount: 1 };
     const backend = new MemoryBackend();
     backend.slot = { current: JSON.stringify({ ...snap, progress: initialProgress() }), previous: null };
     return new SaveStore(backend, ctx).open().then((r) => expect(r).toMatchObject({ kind: 'blocked', reason: 'invalid_content', detail: 'completion' }));
@@ -265,7 +268,7 @@ async function bridgeDoneSave(readiness?: 'counting' | 'fractions_ratios'): Prom
   game.releaseWalkers();
   if (readiness) game.setReadiness(readiness);
   await game.flush();
-  return { ...game.snapshot(), schemaVersion: 8, writeCount: 2 };
+  return { ...game.snapshot(), schemaVersion: 9, writeCount: 2 };
 }
 
 /** Answer the open question with its own answer (the question panel does the same with what the child types). */
@@ -365,7 +368,9 @@ describe('the water wheel in the game', () => {
     expect(game.tokenFor('wheel_plan')!.consumed).toBe(true);
     expect(game.wheelView()).toEqual({ fixed: true, tank: 0, troughs: [4, 4, 4], shares: [4, 4, 4], planned: null });
     expect(game.story.journal.slice(-2)).toEqual(['j_wheel_fixed', 'j_pulse_still']);
-    expect(game.goal()).toBeNull(); // the story rests: explore, or build on the meadow
+    // the thump is still there: the next quest leads to the old regulator
+    expect(game.activeQuestId()).toBe('q_regulator_01');
+    expect(game.goal()?.id).toBe('poi_regulator');
     // the gates are shut for good: nothing more to set, and the tank says so
     expect(game.openGates()).toBeNull();
     const again = game.interact()!;
@@ -426,6 +431,203 @@ describe('the water wheel in the game', () => {
     expect(later.gates).toEqual([0, 0, 0]);
     // and finishing straight away is refused: the share has to be made
     expect(later.finishQuest('q_wheel_01')).toMatchObject({ kind: 'not_ready', missing: ['allocation_matched'] });
+  });
+});
+
+/** A save just after the wheel was fixed: the bridge and the wheel finished through the game with the real rules. */
+async function wheelDoneSave(readiness?: Readiness): Promise<Save> {
+  const { game } = finishingGame(await bridgeDoneSave());
+  if (readiness) game.setReadiness(readiness);
+  game.placeAvatarForTest(18.5, 20.5);
+  game.tick(still, 0.05);
+  for (const [x, z] of [[25.5, 19.5], [37.5, 22.5], [32.5, 21.5]] as const) {
+    game.placeAvatarForTest(x, z);
+    game.interact();
+  }
+  answerWheelPlan(game);
+  game.dealGates();
+  if (game.openGates()?.kind !== 'shared') throw new Error('the wheel was not fixed');
+  await game.flush();
+  return { ...game.snapshot(), schemaVersion: 9, writeCount: 3 };
+}
+
+/** Open the game where the explorer has just found the regulator (its encounter open). */
+async function atRegulator(readiness?: Readiness) {
+  const g = finishingGame(await wheelDoneSave(readiness));
+  g.game.placeAvatarForTest(42.5, 19.9);
+  return g;
+}
+
+/** Draw energy: open the dial question, answer it with its own answer, and use it (the panel does the same with what the child types). */
+function draw(game: Game) {
+  const view = game.openChallenge('regulator_draw');
+  if (!view) throw new Error('no dial question');
+  expect(view.title).toBe("The regulator's dial");
+  expect(game.submitChallenge('regulator_draw', view.variant.answer.map(toString))?.tone).toBe('correct');
+  const r = game.applyDraw();
+  if (r?.kind !== 'turn') throw new Error(`draw refused: ${JSON.stringify(r)}`);
+  return { view, report: r.report, completed: r.completed };
+}
+
+function move(game: Game, action: 'stabilize' | 'protect' | 'restore') {
+  const r = game.encounterMove(action);
+  if (r?.kind !== 'turn') throw new Error(`${action} refused: ${JSON.stringify(r)}`);
+  return r;
+}
+
+async function reloadGame(backend: MemoryBackend) {
+  const store = new SaveStore(backend, ctx);
+  const opened = await store.open();
+  if (opened.kind !== 'loaded') throw new Error(opened.kind);
+  const rewards: Receipt[] = [];
+  let t = 90_000;
+  const game = new Game({
+    region: WOODLAND, store, clock: { now: () => (t += 10) }, save: opened.save, profileId: 'local-1a2b3c4d', settings,
+    events: { worldChanged: () => {}, saveStatus: () => {}, message: () => {}, moveEvents: () => {}, rewarded: (r) => rewards.push(r) },
+  });
+  return { game, rewards, save: opened.save };
+}
+
+describe('the old regulator in the game (slice beat 6)', () => {
+  it('after the wheel the thump leads to the old regulator; finding it moves the field mouse and opens the encounter from the start', async () => {
+    const { game } = await atRegulator();
+    expect(game.activeQuestId()).toBe('q_regulator_01');
+    expect(game.objective()).toMatch(/Follow the thump/);
+    expect(game.goal()?.id).toBe('poi_regulator');
+    expect(game.nearbyTarget()).toEqual({ id: 'poi_regulator', label: 'Look at the old stone box' });
+    expect(game.openEncounter()).toBeNull(); // not before it is found
+    const found = game.interact()!;
+    expect(found).toMatchObject({ target: 'poi_regulator', encounter: 'regulator_01', challenge: null, completed: null });
+    expect(found.lines.map((l) => l.text).join(' ')).toMatch(/old regulator/);
+    expect(game.story.quests['q_regulator_01']!.stage).toBe('steady');
+    expect(game.story.journal).toEqual(expect.arrayContaining(['j_regulator_found', 'j_regulator_full']));
+    expect(mouseAt(game)).toEqual([41.4, 2, 21.6]);
+    expect(game.nearbyTarget()).toEqual({ id: 'poi_regulator', label: 'Calm the regulator' });
+    const v = game.openEncounter()!;
+    expect(v).toMatchObject({ id: 'regulator_01', attempt: 1, state: REGULATOR.start, drawNow: 3, stuck: false, drawAsked: false });
+    expect(v.options).toEqual({ stabilize: null, protect: null, restore: null, calibrate: null });
+    expect(game.snapshot().encounter).toEqual({ id: 'regulator_01', attempt: 1, state: REGULATOR.start });
+    // talking to it again resumes it (and says it is still thumping)
+    expect(game.interact()).toMatchObject({ encounter: 'regulator_01' });
+  });
+
+  it('the golden path (calm, draw, calm, calm) wins: the reward is paid once in the same step, the session ends, and a reload keeps it', async () => {
+    const { game, backend, rewards } = await atRegulator();
+    game.interact();
+    game.openEncounter();
+    const first = move(game, 'stabilize');
+    expect(first).toMatchObject({ completed: null, report: { action: 'stabilize', pulse: 'hit', after: { vitality: 54, energy: 1, disturbance: 4, turn: 1 } } });
+    // a wrong dial answer takes no turn, no energy and no steadiness
+    const q = game.openChallenge('regulator_draw')!;
+    expect(game.encounterView()!.drawAsked).toBe(true);
+    expect(game.submitChallenge('regulator_draw', ['5'])?.tone).toBe('try_again');
+    expect(game.encounter!.state).toEqual(first.report.after);
+    expect(game.applyDraw()).toBeNull(); // not solved yet: nothing to use
+    expect(game.submitChallenge('regulator_draw', q.variant.answer.map(toString))?.tone).toBe('correct');
+    const d = game.applyDraw()!;
+    expect(d).toMatchObject({ kind: 'turn', completed: null, report: { action: 'calibrate', transferred: 3, pulse: 'hit', after: { vitality: 48, energy: 4, reservoir: 9 } } });
+    expect(game.learning.tokens.filter((t) => t.contextId === 'regulator_draw')).toEqual([expect.objectContaining({ consumed: true, energy: [3] })]);
+    expect(game.learning.resolutions.at(-1)).toMatchObject({ contextId: 'regulator_draw', result: 'assisted' }); // a wrong first answer: assisted, never "failed"
+    move(game, 'stabilize');
+    const win = move(game, 'stabilize');
+    expect(win.report).toMatchObject({ pulse: 'none', after: { outcome: 'won', vitality: 42, energy: 0, reservoir: 9, disturbance: 0 } });
+    expect(win.completed).toMatchObject({ id: 'rcpt_q_regulator_01_v1', source: 'q_regulator_01', xp: 60 });
+    expect(rewards.map((r) => r.id)).toEqual(['rcpt_q_regulator_01_v1']);
+    expect(game.progress.xp).toBe(140);
+    expect(game.story.quests['q_regulator_01']!.stage).toBe('done');
+    expect(game.story.flags).toContain('regulator_steady');
+    expect(game.story.journal.at(-1)).toBe('j_regulator_steady');
+    expect(game.encounter).toBeNull();
+    expect(game.encounterView()).toBeNull();
+    expect(game.openEncounter()).toBeNull();
+    expect(game.encounterMove('stabilize')).toBeNull();
+    expect(game.goal()).toBeNull(); // the story rests
+    expect(game.nearbyTarget()?.label).toBe('Look at the old stone box');
+    expect(game.interact()!.lines.map((l) => l.text).join(' ')).toMatch(/fade away/);
+    expect(game.interact()!.lines.map((l) => l.text).join(' ')).toMatch(/Not a single thump/);
+
+    await game.flush();
+    const later = await reloadGame(backend);
+    expect(later.save.encounter).toBeNull();
+    expect(later.game.progress.xp).toBe(140);
+    expect(later.game.finishQuest('q_regulator_01').kind).toBe('already_completed');
+    expect(later.game.openEncounter()).toBeNull();
+    expect(later.rewards).toEqual([]);
+  });
+
+  it('every readiness draws with its own dial question; the draw, the win and the 60 XP are the same', async () => {
+    // adding: the bridge and wheel plans were both answered first time by adding, so the dial probes one step up (chooseTier)
+    const expected: Record<string, [string, number]> = {
+      counting: ['count_objects', 12], adding: ['divide_equal', 3], multiplying: ['divide_equal', 3], fractions_ratios: ['fraction_of_quantity', 3],
+    };
+    for (const [readiness, [skill, answer]] of Object.entries(expected)) {
+      const { game } = await atRegulator(readiness as Readiness);
+      game.interact();
+      game.openEncounter();
+      move(game, 'stabilize');
+      const d = draw(game);
+      expect([d.view.variant.skillId, Number(toString(d.view.variant.answer[0]!))]).toEqual([skill, answer]);
+      expect(d.report.transferred).toBe(3);
+      move(game, 'stabilize');
+      const win = move(game, 'stabilize');
+      expect(win.report.after).toMatchObject({ outcome: 'won', vitality: 42, energy: 0, reservoir: 9 });
+      expect(win.completed?.xp).toBe(60);
+      expect(game.progress.xp).toBe(140);
+    }
+  });
+
+  it('a reload in the middle brings the encounter back as it was, and an open dial question comes back the same', async () => {
+    const { game, backend } = await atRegulator();
+    game.interact();
+    game.openEncounter();
+    move(game, 'stabilize');
+    const asked = game.openChallenge('regulator_draw')!;
+    await game.flush();
+    const later = (await reloadGame(backend)).game;
+    expect(later.encounterView()).toMatchObject({ attempt: 1, state: { vitality: 54, energy: 1, reservoir: 12, disturbance: 4, turn: 1 }, drawAsked: true });
+    const again = later.openChallenge('regulator_draw')!;
+    expect([again.pending.instanceId, again.pending.seed, again.variant.prompt]).toEqual([asked.pending.instanceId, asked.pending.seed, asked.variant.prompt]);
+    later.placeAvatarForTest(42.5, 19.9);
+    expect(later.interact()).toMatchObject({ encounter: 'regulator_01' });
+    expect(draw(later).report.after).toMatchObject({ energy: 4, reservoir: 9 });
+  });
+
+  it('too dizzy to go on: lost, no reward; starting again goes back to the checkpoint and keeps every answer given', async () => {
+    const { game, rewards } = await atRegulator();
+    game.interact();
+    game.openEncounter();
+    draw(game);
+    const evidence = game.learning.resolutions.length;
+    game.encounter = { ...game.encounter!, state: { ...game.encounter!.state, vitality: 6 } };
+    const r = move(game, 'stabilize');
+    expect(r.report.after).toMatchObject({ outcome: 'lost', vitality: 0 });
+    expect(r.completed).toBeNull();
+    expect(game.encounterView()!.options).toEqual({ stabilize: 'not_active', protect: 'not_active', restore: 'not_active', calibrate: 'not_active' });
+    expect(game.encounterMove('protect')).toEqual({ kind: 'refused', reason: 'not_active' });
+    const v = game.retryEncounter()!;
+    expect(v).toMatchObject({ attempt: 2, state: REGULATOR.start });
+    expect(game.learning.resolutions).toHaveLength(evidence);
+    expect(game.progress.xp).toBe(80);
+    expect(rewards).toEqual([]);
+  });
+
+  it('out of energy with the thump still going: offered a fresh start; a refused move spends nothing; a full lantern draws nothing', async () => {
+    const { game } = await atRegulator();
+    game.interact();
+    game.openEncounter();
+    // the first draw fills the lantern: no room for another
+    draw(game);
+    expect(game.encounterView()).toMatchObject({ drawNow: 0, options: { calibrate: 'lantern_full' } });
+    expect(game.challengeOpenable('regulator_draw')).toBe(false);
+    expect(game.openChallenge('regulator_draw')).toBeNull();
+    // spend it all on shields and glows, then the thump can no longer be brought down with what is left
+    game.encounter = { ...game.encounter!, state: { ...game.encounter!.state, energy: 1, reservoir: 0 } };
+    const v = game.encounterView()!;
+    expect(v).toMatchObject({ stuck: true, options: { stabilize: 'not_enough_energy', restore: 'not_enough_energy', calibrate: 'store_empty', protect: null } });
+    const before = game.encounter;
+    expect(game.encounterMove('stabilize')).toEqual({ kind: 'refused', reason: 'not_enough_energy' });
+    expect(game.encounter).toBe(before);
+    expect(game.retryEncounter()).toMatchObject({ attempt: 2, stuck: false, state: REGULATOR.start });
   });
 });
 

@@ -41,6 +41,12 @@ export interface ChallengeContext {
   readonly alternates: readonly VariantInstance[];
   /** fixed world outcome applied by the token whatever the variant */
   readonly energyConfiguration: readonly number[];
+  /**
+   * A job that can be done again (drawing light during an encounter): each
+   * time its token is used up, the next request asks a new question. A
+   * one-off plan keeps its single token for good.
+   */
+  readonly repeatable?: boolean;
 }
 
 export interface Pending {
@@ -142,8 +148,18 @@ export type RequestResult =
   | { kind: 'new' | 'resumed'; state: LearningState; pending: Pending; variant: VariantInstance }
   | { kind: 'already_resolved'; state: LearningState; token: Token };
 
+/**
+ * The token that answers this context now: a one-off context's only token,
+ * or a repeatable context's token that has not been used yet.
+ */
+export const liveToken = (ls: LearningState, ctx: ChallengeContext): Token | undefined =>
+  ls.tokens.find((t) => t.contextId === ctx.id && t.contextVersion === ctx.version && !(ctx.repeatable && t.consumed));
+
+/** Used-up tokens of a repeatable context that are kept (the newest ones); older ones are dropped so a save cannot grow without end. */
+export const KEEP_USED_REPEATABLE_TOKENS = 4;
+
 export function requestChallenge(ls: LearningState, ctx: ChallengeContext, profileId: string): RequestResult {
-  const token = ls.tokens.find((t) => t.contextId === ctx.id && t.contextVersion === ctx.version);
+  const token = liveToken(ls, ctx);
   if (token) return { kind: 'already_resolved', state: ls, token };
   if (ls.pending && ls.pending.contextId === ctx.id) {
     if (ls.pending.contextVersion === ctx.version) return { kind: 'resumed', state: ls, pending: ls.pending, variant: variantFor(ctx, ls.pending) };
@@ -260,7 +276,7 @@ export function classify(p: Pending): Exclude<ResultType, 'abandoned'> | null {
 
 /** Apply the (solved or taught) result: issues exactly one token for this context. */
 export function resolveChallenge(ls: LearningState, ctx: ChallengeContext, now: number): { state: LearningState; token: Token | null } {
-  const existing = ls.tokens.find((t) => t.contextId === ctx.id && t.contextVersion === ctx.version);
+  const existing = liveToken(ls, ctx);
   if (existing) return { state: ls, token: existing };
   const p = ls.pending;
   if (!p || p.contextId !== ctx.id) return { state: ls, token: null };
@@ -268,7 +284,16 @@ export function resolveChallenge(ls: LearningState, ctx: ChallengeContext, now: 
   if (!result) return { state: ls, token: null };
   const token: Token = { id: `tok:${p.instanceId}`, contextId: ctx.id, contextVersion: ctx.version, instanceId: p.instanceId, result, energy: [...ctx.energyConfiguration], consumed: false };
   const resolution: ResolutionRecord = { instanceId: p.instanceId, contextId: ctx.id, skillId: p.skillId, result, at: now };
-  return { state: { ...ls, pending: null, tokens: [...ls.tokens, token], resolutions: [...ls.resolutions, resolution] }, token };
+  return { state: { ...ls, pending: null, tokens: [...pruneUsed(ls.tokens, ctx), token], resolutions: [...ls.resolutions, resolution] }, token };
+}
+
+/** Keep only the newest used-up tokens of a repeatable context (evidence lives in attempts and resolutions, not tokens). */
+function pruneUsed(tokens: readonly Token[], ctx: ChallengeContext): readonly Token[] {
+  if (!ctx.repeatable) return tokens;
+  const used = tokens.filter((t) => t.contextId === ctx.id && t.consumed);
+  if (used.length < KEEP_USED_REPEATABLE_TOKENS) return tokens;
+  const drop = new Set(used.slice(0, used.length - KEEP_USED_REPEATABLE_TOKENS + 1).map((t) => t.id));
+  return tokens.filter((t) => !drop.has(t.id));
 }
 
 /** Swap to a different question for the same job (easier one step, or the next kind at the lowest tier). */

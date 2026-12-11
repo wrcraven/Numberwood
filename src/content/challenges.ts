@@ -5,8 +5,9 @@
  * real deck, energy or water.
  */
 import type { ChallengeContext } from '../domain/learning/challenge.ts';
-import { bridgeVariants, wheelVariants, type VariantInstance } from '../domain/learning/sliceVariants.ts';
+import { bridgeVariants, dialVariants, wheelVariants, type VariantInstance } from '../domain/learning/sliceVariants.ts';
 import { WHEEL_DEVICE } from './devices.ts';
+import { REGULATOR, REGULATOR_DIAL } from './encounters.ts';
 import { WOODLAND } from './woodland.ts';
 
 export const BRIDGE_SOURCE_ENERGY = 12;
@@ -48,4 +49,23 @@ export const WHEEL_PLAN: ChallengeContext = {
   energyConfiguration: WHEEL_DEVICE.shares,
 };
 
-export const CHALLENGE_CONTEXTS: readonly ChallengeContext[] = [BRIDGE_PLAN, WHEEL_PLAN];
+/**
+ * Drawing energy from the old regulator's store, asked again for every draw
+ * during the encounter. Counting and adding find all the marks on its dial;
+ * equal sections (or a missing factor) and a unit fraction find one section,
+ * what one turn of the dial lets out. Whatever the question, a draw moves up
+ * to one section from the store into the lantern, never more than fits.
+ */
+const dial = pickFrom(dialVariants(REGULATOR_DIAL));
+
+export const REGULATOR_DRAW: ChallengeContext = {
+  id: 'regulator_draw',
+  version: 1,
+  title: "The regulator's dial",
+  tiers: [dial('count_objects'), dial('add_within_20'), dial('divide_equal'), dial('fraction_of_quantity')],
+  alternates: [],
+  energyConfiguration: [REGULATOR.rules.calibrateMaxTransfer],
+  repeatable: true,
+};
+
+export const CHALLENGE_CONTEXTS: readonly ChallengeContext[] = [BRIDGE_PLAN, WHEEL_PLAN, REGULATOR_DRAW];

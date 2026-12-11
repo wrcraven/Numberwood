@@ -7,11 +7,19 @@ import { paintName, PALETTE_IDS } from '../content/palette.ts';
 import { PIECE_BY_ID } from '../content/catalog.ts';
 import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT } from '../content/woodland.ts';
 import { BRIDGE_QUEST, STORY, WHEEL_QUEST, WHEEL_TANK } from '../content/story.ts';
-import { applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, npcPlace, type Line, type StoryState, type WalkerDef } from '../domain/narrative/story.ts';
-import { activeQuest, completeQuest, questDone, type CompletionFacts, type CompletionResult, type Missing } from '../domain/narrative/completion.ts';
+import {
+  applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, npcPlace, questOpen,
+  type EncounterStoryDef, type Line, type StoryState, type WalkerDef,
+} from '../domain/narrative/story.ts';
+import { activeQuest, completeQuest, encounterAllowed, questDone, type CompletionFacts, type CompletionResult, type Missing } from '../domain/narrative/completion.ts';
 import { initialProgress, type ProgressState, type Receipt } from '../domain/progress/progress.ts';
 import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, CHALLENGE_CONTEXTS, WHEEL_PLAN } from '../content/challenges.ts';
 import { WHEEL_DEVICE } from '../content/devices.ts';
+import { ENCOUNTERS } from '../content/encounters.ts';
+import {
+  actionOptions, canStillWin, retrySession, startSession, takeTurn, transferNow,
+  type ActionType, type EncounterDef, type EncounterRules, type EncounterSession, type EncounterState, type Refusal, type TurnReport,
+} from '../domain/magic/encounter.ts';
 import { checkAllocation, dealSteps, initialFlow, sharedFlow, turnGate as turnGateRule, waterFeedback, type AllocationCheck } from '../domain/magic/flow.ts';
 import { BRIDGE_PROJECT } from '../content/projects.ts';
 import { crossingColumns, handrailCells, projectProgress, type ProjectProgress } from '../domain/world/project.ts';
@@ -19,7 +27,7 @@ import { explorerInTheWay, walkerPose } from '../domain/world/walker.ts';
 import { bumpsStack, CARRY_CAPACITY, layTarget, nextSpot, pickUpCount, railCells, STACK_REACH, stackCount } from '../domain/world/carry.ts';
 import { aimPoint, findPath, type Column, type GuideGrid } from '../domain/world/guide.ts';
 import {
-  canReveal, initialLearning, requestChallenge, resolveChallenge, revealSolution, markExplained, setGrade, setReadiness, showHint, submitAnswer, switchQuestion, variantFor,
+  canReveal, consumeToken, initialLearning, liveToken, requestChallenge, resolveChallenge, revealSolution, markExplained, setGrade, setReadiness, showHint, submitAnswer, switchQuestion, variantFor,
   type ChallengeContext, type Feedback, type Grade, type LearningState, type Pending, type Readiness, type Token,
 } from '../domain/learning/challenge.ts';
 import type { VariantInstance } from '../domain/learning/sliceVariants.ts';
@@ -118,7 +126,33 @@ export interface InteractResult {
   readonly completed: Receipt | null;
   /** open the tank's gates panel instead of talking */
   readonly water: boolean;
+  /** an encounter to open (or resume) once the lines are read */
+  readonly encounter: string | null;
 }
+
+/** An encounter under way, as its panel shows it. */
+export interface EncounterView {
+  readonly id: string;
+  /** 1 for the first try, one more for each start-again */
+  readonly attempt: number;
+  readonly state: EncounterState;
+  readonly rules: EncounterRules;
+  /** where it started (the store's full size, the thump's first strength) */
+  readonly start: EncounterState;
+  /** for each move: null when it can be picked now, otherwise why not */
+  readonly options: Readonly<Record<ActionType, Refusal | null>>;
+  /** how much a draw would move into the lantern right now */
+  readonly drawNow: number;
+  /** still going, but there is no longer enough energy to finish: offer to start again */
+  readonly stuck: boolean;
+  /** a dial question for a draw is open (closing it keeps it for next time) */
+  readonly drawAsked: boolean;
+}
+
+/** What a move did: refused (nothing spent, no turn), or one turn taken (and the reward, when it was the winning move). */
+export type EncounterMoveResult =
+  | { readonly kind: 'refused'; readonly reason: Refusal | 'challenge_unresolved' | 'no_transfer_possible' }
+  | { readonly kind: 'turn'; readonly report: TurnReport; readonly completed: Receipt | null };
 
 /** Child-facing reason a completion could not happen yet (practically unreachable: kept honest anyway). */
 const NOT_READY_TEXT: Readonly<Record<Missing, string>> = {
@@ -127,6 +161,7 @@ const NOT_READY_TEXT: Readonly<Record<Missing, string>> = {
   energy_configuration: 'The stabilizer is not set up yet.',
   walkable_connection: 'Something is in the way on the crossing.',
   allocation_matched: 'Set the three gates first, so every unit goes to a trough.',
+  encounter_won: 'The regulator is still thumping.',
   wrong_stage: 'That is not ready yet.',
 };
 
@@ -231,6 +266,8 @@ export class Game {
   gates: readonly number[] = WHEEL_DEVICE.shares.map(() => 0);
   /** tries at opening the gates with a share that does not work (after two, the panel offers to deal them out) */
   private gateTries = 0;
+  /** the encounter under way (saved: a reload or walking away resumes it) */
+  encounter: EncounterSession | null;
   saveStatus: SaveStatus = 'saved';
   private readonly store: SaveStore;
   private readonly clock: Clock;
@@ -254,6 +291,7 @@ export class Game {
     this.learning = opts.save?.learning ?? initialLearning('unsure');
     this.appearance = opts.save?.appearance ?? DEFAULT_APPEARANCE;
     this.progress = opts.save?.progress ?? initialProgress();
+    this.encounter = opts.save?.encounter ?? null;
     this.refreshNpcs();
     this.avatar = initialAvatar(opts.save?.checkpoint ?? opts.region.spawn, opts.save?.heading ?? opts.region.spawnHeading);
     this.prevAvatar = this.avatar;
@@ -677,7 +715,11 @@ export class Game {
       }
     };
     for (const n of STORY.npcs) consider(n.id, npcPlace(n, this.story).position, n.talkRadius, `Talk to the ${n.roleLabel.toLowerCase()}`);
-    for (const p of STORY.inspectables) consider(p.id, p.position, p.radius, p.id === WHEEL_TANK && this.waterReady() ? 'Share the water' : p.actionLabel);
+    const playing = this.playableEncounter();
+    for (const p of STORY.inspectables) {
+      const label = p.id === WHEEL_TANK && this.waterReady() ? 'Share the water' : playing?.story.target === p.id ? playing.story.actionLabel : p.actionLabel;
+      consider(p.id, p.position, p.radius, label);
+    }
     return best;
   }
 
@@ -690,9 +732,9 @@ export class Game {
     const t = this.nearbyTarget();
     if (!t) return null;
     // the plan for the water is ready: the tank's gates are set in their own panel (opening them finishes the quest)
-    if (t.id === WHEEL_TANK && this.waterReady()) return { target: t.id, lines: [], challenge: null, completed: null, water: true };
+    if (t.id === WHEEL_TANK && this.waterReady()) return { target: t.id, lines: [], challenge: null, completed: null, water: true, encounter: null };
     const finished = this.finishAt(t.id);
-    if (finished) return { target: t.id, ...finished, challenge: null, water: false };
+    if (finished) return { target: t.id, ...finished, challenge: null, water: false, encounter: null };
     const c = storyInteract(STORY, this.story, t.id);
     const trig = c.triggerId ? STORY.triggers.find((x) => x.id === c.triggerId) : undefined;
     if (c.changed) {
@@ -701,7 +743,11 @@ export class Game {
       this.persist();
     }
     const challenge = trig?.effects.requestChallenge ?? null;
-    return { target: t.id, lines: c.lines, challenge: challenge && this.challengeOpenable(challenge) ? challenge : null, completed: null, water: false };
+    const encounter = trig?.effects.startEncounter ?? null;
+    return {
+      target: t.id, lines: c.lines, challenge: challenge && this.challengeOpenable(challenge) ? challenge : null, completed: null, water: false,
+      encounter: encounter && this.playableEncounter()?.def.id === encounter ? encounter : null,
+    };
   }
 
   /**
@@ -747,18 +793,25 @@ export class Game {
 
   /** What the world says right now about a quest's project, worked out from the real state (never a counter). */
   private completionFacts(questId: string): CompletionFacts {
+    const won = [...STORY.encounters.values()].some((e) => e.quest === questId && this.encounter?.id === e.id && this.encounter.state.outcome === 'won');
     if (questId === WHEEL_QUEST) {
       return {
         matched: false, walkable: false, // the wheel builds nothing (not among its checks)
         energy: { expected: WHEEL_PLAN.energyConfiguration, source: WHEEL_DEVICE.source },
         allocation: checkAllocation(WHEEL_DEVICE, this.gates).ok,
+        encounterWon: won,
       };
+    }
+    if (questId !== BRIDGE_QUEST) {
+      // an encounter's quest: only the win (and a draw's question) are checked
+      return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: won };
     }
     return {
       matched: this.projectProgress().complete,
       walkable: this.crossingWalkable(),
       energy: { expected: BRIDGE_PLAN.energyConfiguration, source: BRIDGE_SOURCE_ENERGY },
       allocation: false,
+      encounterWon: won,
     };
   }
 
@@ -839,6 +892,117 @@ export class Game {
     return { fixed, tank: flow.source, troughs: flow.branches, shares: WHEEL_DEVICE.shares, planned: this.waterReady() ? this.gates : null };
   }
 
+  // ---------------------------------------------------------------- encounter
+
+  /** The encounter that can be played right now: its quest has appeared, stands in the encounter's stage and is not finished. */
+  playableEncounter(): { story: EncounterStoryDef; def: EncounterDef } | null {
+    for (const e of STORY.encounters.values()) {
+      const def = ENCOUNTERS.find((d) => d.id === e.id);
+      if (def && questOpen(STORY, this.story, e.quest) && encounterAllowed(STORY, this, e.id)) return { story: e, def };
+    }
+    return null;
+  }
+
+  /** Open (or resume) the encounter: a fresh start the first time, otherwise just as it was left. Null when none can be played. */
+  openEncounter(): EncounterView | null {
+    const p = this.playableEncounter();
+    if (!p) return null;
+    if (this.encounter?.id !== p.def.id) {
+      this.encounter = startSession(p.def);
+      this.persist();
+    }
+    return this.encounterView();
+  }
+
+  /** The encounter under way, as its panel shows it (null when none). */
+  encounterView(): EncounterView | null {
+    const p = this.playableEncounter();
+    const s = this.encounter;
+    if (!p || !s || s.id !== p.def.id) return null;
+    const { rules, start } = p.def;
+    const pending = this.learning.pending;
+    return {
+      id: s.id, attempt: s.attempt, state: s.state, rules, start, options: actionOptions(rules, s.state), drawNow: transferNow(rules, s.state),
+      stuck: s.state.outcome === 'active' && !canStillWin(rules, s.state),
+      drawAsked: pending?.contextId === p.story.drawChallenge && !pending.solved && !pending.revealed,
+    };
+  }
+
+  /**
+   * Commit one move (Calm it, Shield, Warm glow). A refused move spends
+   * nothing and takes no turn. A draw is not committed here: its question
+   * comes first (openChallenge, then applyDraw).
+   */
+  encounterMove(action: Exclude<ActionType, 'calibrate'>): EncounterMoveResult | null {
+    const p = this.playableEncounter();
+    const s = this.encounter;
+    if (!p || !s || s.id !== p.def.id) return null;
+    const r = takeTurn(p.def, s, { type: action });
+    if (!r.ok) return { kind: 'refused', reason: r.reason };
+    return this.commitTurn(p.story, r.session, r.report);
+  }
+
+  /** A draw can be picked now: an encounter is under way and the lantern has room and the store has energy. */
+  drawOpenable(): boolean {
+    const v = this.encounterView();
+    return !!v && v.options.calibrate === null;
+  }
+
+  /**
+   * Use the solved (or shown) dial question for a draw: the question is
+   * resolved (its evidence recorded), its token issued and used, and the
+   * draw taken as one turn, all in one step and one save. If the draw cannot
+   * be taken after all, the solved question is kept for the next draw.
+   */
+  applyDraw(): EncounterMoveResult | null {
+    const p = this.playableEncounter();
+    const s = this.encounter;
+    const ctx = p ? this.ctx(p.story.drawChallenge) : null;
+    if (!p || !s || s.id !== p.def.id || !ctx) return null;
+    const resolved = resolveChallenge(this.learning, ctx, this.clock.now());
+    const token = resolved.token ?? liveToken(this.learning, ctx) ?? null;
+    if (!token) return null;
+    const turn = takeTurn(p.def, s, { type: 'calibrate', challengeResolved: true });
+    if (!turn.ok) {
+      if (resolved.state !== this.learning) {
+        this.learning = resolved.state;
+        this.persist();
+      }
+      return { kind: 'refused', reason: turn.reason };
+    }
+    const used = consumeToken(resolved.state, token.id, ctx.id);
+    if (!used.ok) return null;
+    this.learning = used.state;
+    return this.commitTurn(p.story, turn.session, turn.report);
+  }
+
+  /** Start the encounter again from its beginning (the checkpoint): the gauges go back, every answer given so far still counts. */
+  retryEncounter(): EncounterView | null {
+    const p = this.playableEncounter();
+    const s = this.encounter;
+    if (!p || !s || s.id !== p.def.id || s.state.outcome === 'won') return null;
+    this.encounter = retrySession(p.def, s);
+    this.persist();
+    return this.encounterView();
+  }
+
+  /**
+   * One turn taken: saved at once. The winning move finishes the quest in the
+   * same step (the quest moves on, the reward is paid once, the session ends),
+   * so a reload can never land between the win and its reward.
+   */
+  private commitTurn(e: EncounterStoryDef, session: EncounterSession, report: TurnReport): EncounterMoveResult {
+    this.encounter = session;
+    let completed: Receipt | null = null;
+    if (session.state.outcome === 'won') {
+      const r = this.finishQuest(e.quest);
+      if (r.kind === 'completed') completed = r.receipt;
+      if (r.kind !== 'not_ready') this.encounter = null;
+    }
+    this.persist();
+    return { kind: 'turn', report, completed };
+  }
+
   // ---------------------------------------------------------------- residents
 
   private walkerOut(w: WalkerDef): boolean {
@@ -885,17 +1049,23 @@ export class Game {
     return CHALLENGE_CONTEXTS.find((c) => c.id === id) ?? null;
   }
 
-  /** A question is only asked while its quest is waiting for it (its own stage), until its plan is used. */
+  /**
+   * A question is only asked while its quest is waiting for it (its own
+   * stage), until its plan is used. A draw's question is asked while a draw
+   * can be picked in the encounter under way.
+   */
   challengeOpenable(contextId: string): boolean {
     const def = STORY.challenges.get(contextId);
-    return !!def && !!this.ctx(contextId) && this.story.quests[def.quest]?.stage === def.stage && !this.tokenFor(contextId);
+    if (!def || !this.ctx(contextId)) return false;
+    if (def.repeatable) return this.drawOpenable() && this.playableEncounter()?.story.drawChallenge === contextId;
+    return this.story.quests[def.quest]?.stage === def.stage && !this.tokenFor(contextId);
   }
 
   tokenFor(contextId: string): Token | null {
     return this.learning.tokens.find((t) => t.contextId === contextId) ?? null;
   }
 
-  /** Open (or resume) the question for a context. Returns null when nothing is asked. */
+  /** Open (or resume) the question for a context. Returns null when nothing is asked (for a draw: a solved one is waiting, see applyDraw). */
   openChallenge(contextId: string): ChallengeView | null {
     const ctx = this.ctx(contextId);
     if (!ctx || !this.challengeOpenable(contextId)) return null;
@@ -962,15 +1132,15 @@ export class Game {
     return this.challengeView(ctx);
   }
 
-  /** Use the solved (or shown) plan: one token, and the story moves on. Idempotent. */
+  /** Use the solved (or shown) plan: one token, and the story moves on. Idempotent. (A draw's question is used by applyDraw.) */
   applyChallenge(contextId: string): Token | null {
     const ctx = this.ctx(contextId);
-    if (!ctx) return null;
+    if (!ctx || ctx.repeatable) return null;
     const r = resolveChallenge(this.learning, ctx, this.clock.now());
     if (!r.token) return null;
     this.learning = r.state;
     const def = STORY.challenges.get(contextId);
-    if (def) this.story = applyEvent(STORY, this.story, def.resolvedEvent);
+    if (def?.resolvedEvent) this.story = applyEvent(STORY, this.story, def.resolvedEvent);
     this.persist();
     return r.token;
   }
@@ -1121,6 +1291,8 @@ export class Game {
       learning: this.learning,
       appearance: this.appearance,
       progress: this.progress,
+      // a won session is paid and cleared in the same step; one that could not be (never expected) is not kept
+      encounter: this.encounter && this.encounter.state.outcome !== 'won' ? this.encounter : null,
     };
   }
 

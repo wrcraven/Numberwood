@@ -49,14 +49,17 @@ export interface JournalDef {
  * bridge.completion_requires, plus the wheel's "commit only actual correct
  * allocation": every stored unit reaches a branch, each branch gets its share).
  */
-export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection' | 'allocation_matched';
-export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection', 'allocation_matched'];
+export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection' | 'allocation_matched' | 'encounter_won';
+export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection', 'allocation_matched', 'encounter_won'];
 
-/** How a quest is finished: one atomic transaction, run when the player talks to the quest giver in `stage`. */
+/**
+ * How a quest is finished: one atomic transaction, run when the player talks
+ * to the quest giver in `stage`, or (for an encounter) by the winning move.
+ */
 export interface CompletionDef {
-  /** the stage in which talking completes the quest */
+  /** the stage in which talking (or winning the encounter) completes the quest */
   readonly stage: string;
-  /** what the work is about: the zone of a guided build (the bridge deck) or a device (the wheel's tank) */
+  /** what the work is about: the zone of a guided build (the bridge deck), a device (the wheel's tank) or an encounter */
   readonly project: string;
   /** learning context whose single-use token the completion consumes */
   readonly challenge: string;
@@ -115,14 +118,35 @@ export interface Effects {
   readonly requestChallenge?: string;
   /** run this quest's completion transaction (the lines are only spoken if it succeeds) */
   readonly completeQuest?: string;
+  /** open (or resume) this encounter once the lines are read */
+  readonly startEncounter?: string;
 }
 
-/** A maths question asked by a quest: while the quest is in `stage`, until its plan is used (then `resolvedEvent` moves the story on). */
+/**
+ * A maths question asked by a quest: while the quest is in `stage`, until its
+ * plan is used (then `resolvedEvent` moves the story on). A repeatable one is
+ * asked again each time an encounter's move needs it, and moves no story.
+ */
 export interface ChallengeDef {
   readonly id: string;
   readonly quest: string;
   readonly stage: string;
-  readonly resolvedEvent: string;
+  /** null for a repeatable question */
+  readonly resolvedEvent: string | null;
+  readonly repeatable: boolean;
+}
+
+/** A turn-based encounter played at a place while its quest is in `stage`; winning it finishes the quest. */
+export interface EncounterStoryDef {
+  readonly id: string;
+  readonly quest: string;
+  readonly stage: string;
+  /** the place it is played at (the guide arrow and the camera look here) */
+  readonly target: string;
+  /** the place's button while the encounter can be played ("Calm the regulator") */
+  readonly actionLabel: string;
+  /** the repeatable question a draw from the store needs */
+  readonly drawChallenge: string;
 }
 
 export interface TriggerDef {
@@ -144,6 +168,7 @@ export interface StoryDefs {
   /** effects applied by game systems (e.g. a resolved challenge), not by talking */
   readonly events: ReadonlyMap<string, Effects>;
   readonly challenges: ReadonlyMap<string, ChallengeDef>;
+  readonly encounters: ReadonlyMap<string, EncounterStoryDef>;
   readonly walkers: readonly WalkerDef[];
 }
 
@@ -276,7 +301,24 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
     if (!isObj(c) || !claim(c.id, `challenges[${i}]`)) continue;
     if (!quests.has(String(c.quest))) errors.push(`${c.id}: unknown quest`);
     else stageOk(String(c.quest), String(c.stage), `${c.id}.stage`);
-    challenges.set(c.id, { id: c.id, quest: String(c.quest), stage: String(c.stage), resolvedEvent: String(c.resolved_event) });
+    if (c.repeatable !== undefined && typeof c.repeatable !== 'boolean') errors.push(`${c.id}: repeatable must be true or false`);
+    const repeatable = c.repeatable === true;
+    if (repeatable && c.resolved_event !== undefined) errors.push(`${c.id}: a repeatable question moves no story (no resolved_event)`);
+    if (!repeatable && typeof c.resolved_event !== 'string') errors.push(`${c.id}: resolved_event required`);
+    challenges.set(c.id, { id: c.id, quest: String(c.quest), stage: String(c.stage), resolvedEvent: repeatable ? null : String(c.resolved_event), repeatable });
+  }
+  const encounters = new Map<string, EncounterStoryDef>();
+  for (const [i, e] of (Array.isArray(raw.encounters) ? raw.encounters : []).entries()) {
+    if (!isObj(e) || !claim(e.id, `encounters[${i}]`)) continue;
+    if (!quests.has(String(e.quest))) errors.push(`${e.id}: unknown quest`);
+    else stageOk(String(e.quest), String(e.stage), `${e.id}.stage`);
+    if (typeof e.target !== 'string' || !targets.has(e.target)) errors.push(`${e.id}: unknown target ${String(e.target)}`);
+    const draw = challenges.get(String(e.draw_challenge));
+    if (!draw || !draw.repeatable || draw.quest !== e.quest || draw.stage !== e.stage) errors.push(`${e.id}: draw_challenge must be a repeatable question of ${String(e.quest)}'s ${String(e.stage)} stage`);
+    encounters.set(e.id, { id: e.id, quest: String(e.quest), stage: String(e.stage), target: String(e.target), actionLabel: text(e.action_label, `${e.id}.action_label`), drawChallenge: String(e.draw_challenge) });
+  }
+  for (const c of challenges.values()) {
+    if (c.repeatable && ![...encounters.values()].some((e) => e.drawChallenge === c.id)) errors.push(`${c.id}: a repeatable question must belong to an encounter`);
   }
   const parseEffects = (rawEffects: unknown, where: string): Effects => {
     const e = isObj(rawEffects) ? rawEffects : {};
@@ -306,6 +348,10 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
       if (typeof e.complete_quest !== 'string' || !quests.get(e.complete_quest)?.completion) errors.push(`${where}: complete_quest ${String(e.complete_quest)} is not a quest with a completion`);
       else effects.completeQuest = e.complete_quest;
     }
+    if (e.start_encounter !== undefined) {
+      if (typeof e.start_encounter !== 'string' || !encounters.has(e.start_encounter)) errors.push(`${where}: unknown encounter ${String(e.start_encounter)}`);
+      else effects.startEncounter = e.start_encounter;
+    }
     return effects;
   };
   const triggers: TriggerDef[] = [];
@@ -320,6 +366,10 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
       ...(w.flags_none !== undefined ? { flagsNone: flagsOk(w.flags_none, `${t.id}.flags_none`) } : {}),
     };
     if (when.stageIn) for (const s of when.stageIn) stageOk(when.quest, s, `${t.id}.when`);
+    // every quest has its first stage from the very start, so a quest that only appears later must say so
+    const q = when.quest ? quests.get(when.quest) : undefined;
+    if (q?.opensWith && when.stageIn?.includes(q.initialStage) && !when.flagsAll?.includes(q.opensWith))
+      errors.push(`${t.id}: ${q.id} only appears with ${q.opensWith}, so a talk in its first stage must need that flag (flags_all)`);
     const lines: Line[] = [];
     for (const [j, l] of (Array.isArray(t.lines) ? t.lines : []).entries()) {
       if (!isObj(l)) continue;
@@ -340,10 +390,12 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
   for (const c of challenges.values()) {
     const q = quests.get(c.quest);
     if (!q) continue;
-    const ev = events.get(c.resolvedEvent);
-    const to = ev?.setStage?.quest === q.id ? ev.setStage.stage : ev?.advanceIf?.quest === q.id ? ev.advanceIf.to : null;
-    if (!ev) errors.push(`${c.id}: unknown resolved_event ${c.resolvedEvent}`);
-    else if (to === null || stageIndexIn(q, to) <= stageIndexIn(q, c.stage)) errors.push(`${c.id}: resolved_event ${c.resolvedEvent} must move ${q.id} past ${c.stage}`);
+    if (c.resolvedEvent !== null) {
+      const ev = events.get(c.resolvedEvent);
+      const to = ev?.setStage?.quest === q.id ? ev.setStage.stage : ev?.advanceIf?.quest === q.id ? ev.advanceIf.to : null;
+      if (!ev) errors.push(`${c.id}: unknown resolved_event ${c.resolvedEvent}`);
+      else if (to === null || stageIndexIn(q, to) <= stageIndexIn(q, c.stage)) errors.push(`${c.id}: resolved_event ${c.resolvedEvent} must move ${q.id} past ${c.stage}`);
+    }
     for (const t of triggers) {
       if (t.effects.requestChallenge !== c.id) continue;
       const inStage = t.when.quest === q.id && t.when.stageIn?.length === 1 && t.when.stageIn[0] === c.stage;
@@ -361,7 +413,27 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
     else if (to === null || stageIndexIn(q, to) <= stageIndexIn(q, c.stage)) errors.push(`${q.id}.completion: event ${c.event} must move the quest past ${c.stage}`);
     if (challenges.get(c.challenge)?.quest !== q.id) errors.push(`${q.id}.completion: challenge ${c.challenge} does not belong to this quest`);
     const finisher = triggers.some((t) => t.effects.completeQuest === q.id && t.when.quest === q.id && t.when.stageIn?.length === 1 && t.when.stageIn[0] === c.stage);
-    if (!finisher) errors.push(`${q.id}.completion: no conversation in stage ${c.stage} completes it`);
+    // an encounter finishes its quest with the winning move, which must be checked
+    const enc = encounters.get(c.project);
+    const won = !!enc && enc.quest === q.id && enc.stage === c.stage && c.requires.includes('encounter_won');
+    if (c.requires.includes('encounter_won') && !won) errors.push(`${q.id}.completion: encounter_won needs the project to be an encounter of this quest in stage ${c.stage}`);
+    if (!finisher && !won) errors.push(`${q.id}.completion: no conversation in stage ${c.stage} completes it`);
+  }
+  // an encounter is opened in its own stage (by a conversation in it, or one that moves the quest into it)
+  for (const e of encounters.values()) {
+    const q = quests.get(e.quest);
+    if (!q) continue;
+    let opened = false;
+    for (const t of triggers) {
+      if (t.effects.startEncounter !== e.id) continue;
+      opened = true;
+      const inStage = t.when.quest === q.id && t.when.stageIn?.length === 1 && t.when.stageIn[0] === e.stage;
+      const movesThere = (t.effects.setStage?.quest === q.id && t.effects.setStage.stage === e.stage) || (t.effects.advanceIf?.quest === q.id && t.effects.advanceIf.to === e.stage);
+      if (!inStage && !movesThere) errors.push(`${t.id}: opens ${e.id} outside ${q.id}'s ${e.stage} stage`);
+      if (t.target !== e.target) errors.push(`${t.id}: opens ${e.id} away from its place ${e.target}`);
+    }
+    if (!opened) errors.push(`${e.id}: no conversation opens it`);
+    if (q.completion?.project !== e.id) errors.push(`${e.id}: winning it must finish ${q.id} (completion.project)`);
   }
   const walkers: WalkerDef[] = [];
   for (const [i, w] of (Array.isArray(raw.walkers) ? raw.walkers : []).entries()) {
@@ -389,7 +461,7 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
   }
   return errors.length
     ? { ok: false, errors }
-    : { ok: true, value: { chapter: String(raw.chapter), npcs, inspectables, journal, flags, quests, triggers, events, challenges, walkers } };
+    : { ok: true, value: { chapter: String(raw.chapter), npcs, inspectables, journal, flags, quests, triggers, events, challenges, encounters, walkers } };
 }
 
 const stageIndexIn = (q: QuestDef, stage: string): number => q.stages.findIndex((s) => s.id === stage);
@@ -460,7 +532,7 @@ export function applyEvent(defs: StoryDefs, s: StoryState, eventId: string): Sto
 /** True when talking to this target would change something (drives the "!" marker). */
 export function hasNews(defs: StoryDefs, s: StoryState, target: string): boolean {
   const t = defs.triggers.find((tr) => tr.target === target && matches(tr.when, s));
-  return !!t && (applyEffects(defs, s, t.effects) !== s || t.effects.requestChallenge !== undefined || t.effects.completeQuest !== undefined);
+  return !!t && (applyEffects(defs, s, t.effects) !== s || t.effects.requestChallenge !== undefined || t.effects.completeQuest !== undefined || t.effects.startEncounter !== undefined);
 }
 
 /** Has the quest gone past this stage? (False for an unknown quest or stage.) */

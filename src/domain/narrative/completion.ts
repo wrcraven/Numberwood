@@ -1,6 +1,7 @@
 /**
  * Quest completion as one transaction (SLICE_CONTRACT bridge.completion_requires;
- * the wheel commits only an actual correct allocation).
+ * the wheel commits only an actual correct allocation; the regulator only a
+ * won encounter, in the same step as the winning move).
  *
  * Every requirement is checked against the real state the caller passes in
  * (built cells, the walk grid, the learning token), never a counter. When all
@@ -30,6 +31,8 @@ export interface CompletionFacts {
   readonly energy: { readonly expected: readonly number[]; readonly source: number };
   /** the gates send every stored unit to a branch and each branch gets exactly its share */
   readonly allocation: boolean;
+  /** the encounter this quest is about has just been won (its thump brought to zero) */
+  readonly encounterWon: boolean;
 }
 
 export type Missing = CompletionRequirement | 'wrong_stage';
@@ -58,6 +61,7 @@ export function completeQuest(defs: StoryDefs, questId: string, s: QuestSnapshot
       token !== null && sameNumbers(token.energy, facts.energy.expected) && token.energy.every((n) => Number.isSafeInteger(n) && n >= 0) && token.energy.reduce((a, n) => a + n, 0) === facts.energy.source,
     walkable_connection: facts.walkable,
     allocation_matched: facts.allocation,
+    encounter_won: facts.encounterWon,
   };
   const missing = c.requires.filter((r) => !holds[r]);
   if (missing.length > 0 || !token) return { kind: 'not_ready', state: s, missing };
@@ -106,6 +110,17 @@ export function activeQuest(defs: StoryDefs, s: Pick<QuestSnapshot, 'story' | 'p
     last = q.id;
   }
   return last;
+}
+
+/**
+ * May this encounter be under way? Only while its quest has appeared, stands
+ * in the encounter's stage and is not yet paid (winning pays and ends it in
+ * one step, so a finished quest never keeps a session).
+ */
+export function encounterAllowed(defs: StoryDefs, s: Pick<QuestSnapshot, 'story' | 'progress'>, encounterId: string): boolean {
+  const e = defs.encounters.get(encounterId);
+  if (!e || !questOpen(defs, s.story, e.quest) || s.story.quests[e.quest]?.stage !== e.stage) return false;
+  return !questDone(defs, s, e.quest);
 }
 
 /** Is the quest finished (paid)? */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_PLAN as ctx } from '../../content/challenges.ts';
+import { BRIDGE_PLAN as ctx, REGULATOR_DRAW } from '../../content/challenges.ts';
 import {
-  chooseTier, classify, consumeToken, initialLearning, requestChallenge, readinessForGrade, resolveChallenge, revealSolution, setGrade, setReadiness, showHint, GRADES,
+  chooseTier, classify, consumeToken, initialLearning, KEEP_USED_REPEATABLE_TOKENS, liveToken, requestChallenge, readinessForGrade, resolveChallenge, revealSolution, setGrade, setReadiness, showHint, GRADES,
   submitAnswer, switchQuestion, validateLearningState, type Grade, type LearningState, type Readiness,
 } from './challenge.ts';
 import { toString } from '../math/rational.ts';
@@ -233,5 +233,90 @@ describe('grade sets only the starting tier (D23)', () => {
     const { grade: _g, ...old } = raw;
     expect(validateLearningState(old, [ctx])?.grade).toBeNull();
     expect(validateLearningState({ ...raw, grade: '9' }, [ctx])).toBeNull();
+  });
+});
+
+describe('a repeatable question: the regulator dial, asked for every draw', () => {
+  const dial = REGULATOR_DRAW;
+  /** request, answer with its own answer, resolve: one draw's question */
+  const solveDial = (ls: LearningState, at: number) => {
+    const req = requestChallenge(ls, dial, PID);
+    if (req.kind === 'already_resolved') throw new Error('a token is still waiting');
+    const v = dial.tiers.find((t) => t.skillId === req.pending.skillId)!;
+    const e = submitAnswer(req.state, dial, v.answer.map(toString), `d${at}`, at);
+    if (e.kind !== 'evaluated') throw new Error(e.kind);
+    const r = resolveChallenge(e.state, dial, at);
+    return { state: r.state, token: r.token!, skill: req.pending.skillId, instance: req.pending.instanceId };
+  };
+
+  it.each<[Readiness, string, string]>([
+    ['counting', 'count_objects', '12'], ['adding', 'add_within_20', '12'], ['unsure', 'add_within_20', '12'],
+    ['multiplying', 'divide_equal', '3'], ['fractions_ratios', 'fraction_of_quantity', '3'],
+  ])('%s → %s (answer %s); every one lets out the same section of 3', (r, skill, answer) => {
+    const req = requestChallenge(initialLearning(r), dial, PID);
+    if (req.kind === 'already_resolved') throw new Error();
+    const v = dial.tiers.find((t) => t.skillId === req.pending.skillId)!;
+    expect([v.skillId, v.answer.map(toString).join()]).toEqual([skill, answer]);
+    expect(v.worked).toMatch(/One turn of the dial lets out one section: 3 units of energy\.$/);
+    expect(solveDial(initialLearning(r), 5).token).toMatchObject({ contextId: 'regulator_draw', energy: [3], consumed: false });
+  });
+
+  it('the four questions are about one dial: 12 marks in 4 sections of 3', () => {
+    expect(dial.tiers.map((v) => v.prompt)).toEqual([
+      'The dial has 4 sections, with 3 marks in each. Count all the marks.',
+      '4 sections of 3 marks: 3 + 3 + 3 + 3 = ?',
+      "The dial's 12 marks are in 4 equal sections. How many marks are in one section?",
+      "One section is one quarter of the dial's 12 marks. How many marks is that?",
+    ]);
+    expect(dial.alternates).toEqual([]);
+    const addMisreads = dial.tiers[1]!.misconceptions.map((m) => m.answer);
+    expect(addMisreads).toEqual(['9', '6']);
+  });
+
+  it('an unused token is handed back; once it is used up, the next draw asks a new question with a new seed', () => {
+    const a = solveDial(initialLearning('adding'), 10);
+    expect(requestChallenge(a.state, dial, PID)).toMatchObject({ kind: 'already_resolved', token: { id: a.token.id } });
+    expect(resolveChallenge(a.state, dial, 11).token!.id).toBe(a.token.id); // resolving again changes nothing
+    const used = consumeToken(a.state, a.token.id, dial.id);
+    expect(used.ok).toBe(true);
+    expect(liveToken(used.state, dial)).toBeUndefined();
+    const b = solveDial(used.state, 20);
+    expect(b.instance).not.toBe(a.instance);
+    expect(b.token.id).not.toBe(a.token.id);
+    expect(b.state.resolutions.filter((r) => r.contextId === 'regulator_draw')).toHaveLength(2);
+  });
+
+  it(`a used-up token is no longer needed: only the newest ${KEEP_USED_REPEATABLE_TOKENS} are kept, the evidence is all kept`, () => {
+    let ls = initialLearning('multiplying');
+    for (let i = 0; i < 9; i++) {
+      const r = solveDial(ls, 100 + i);
+      ls = consumeToken(r.state, r.token.id, dial.id).state;
+    }
+    const tokens = ls.tokens.filter((t) => t.contextId === 'regulator_draw');
+    expect(tokens).toHaveLength(KEEP_USED_REPEATABLE_TOKENS);
+    expect(tokens.every((t) => t.consumed)).toBe(true);
+    expect(ls.resolutions).toHaveLength(9);
+    expect(validateLearningState(JSON.parse(JSON.stringify(ls)), [ctx, dial])).toEqual(ls);
+  });
+
+  it('adapts like any question: two independent answers at a step probe the next one', () => {
+    let ls = initialLearning('counting');
+    const skills: string[] = [];
+    for (let i = 0; i < 3; i++) {
+      const r = solveDial(ls, 200 + i);
+      skills.push(r.skill);
+      ls = consumeToken(r.state, r.token.id, dial.id).state;
+    }
+    expect(skills).toEqual(['count_objects', 'count_objects', 'add_within_20']);
+  });
+
+  it('a one-off plan keeps its single token for good, used or not', () => {
+    let ls = open().state;
+    const r = submit(ls, ['12']);
+    if (r.kind !== 'evaluated') throw new Error();
+    ls = resolveChallenge(r.state, ctx, 1).state;
+    const tok = ls.tokens[0]!;
+    ls = consumeToken(ls, tok.id, ctx.id).state;
+    expect(requestChallenge(ls, ctx, PID)).toMatchObject({ kind: 'already_resolved', token: { id: tok.id, consumed: true } });
   });
 });

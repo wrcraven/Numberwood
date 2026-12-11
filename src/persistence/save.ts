@@ -14,7 +14,8 @@ import { initialStory, validateStoryState, type StoryDefs, type StoryState } fro
 
 import { initialLearning, validateLearningState, type ChallengeContext, type LearningState } from '../domain/learning/challenge.ts';
 import { initialProgress, validateProgress, type ProgressState } from '../domain/progress/progress.ts';
-import { completionConsistent, knownReceipts } from '../domain/narrative/completion.ts';
+import { completionConsistent, encounterAllowed, knownReceipts } from '../domain/narrative/completion.ts';
+import { validateSession, type EncounterDef, type EncounterSession } from '../domain/magic/encounter.ts';
 
 /**
  * v1: M0 world edits + checkpoint + settings. v2: adds story. v3: adds learning (readiness, pending question, evidence, tokens).
@@ -23,8 +24,9 @@ import { completionConsistent, knownReceipts } from '../domain/narrative/complet
  * v6: more explorer colours (eyes, bag, markings).
  * v7: building pieces have a shape (slab, stairs, flower...) and an optional paint colour.
  * v8: earned rewards (XP and the receipt for each finished quest).
+ * v9: an encounter in progress (the regulator: where each gauge stands, which try this is).
  */
-export const SAVE_SCHEMA_VERSION = 8;
+export const SAVE_SCHEMA_VERSION = 9;
 
 export interface Settings {
   readonly reducedMotion: boolean;
@@ -37,7 +39,7 @@ export interface Settings {
 export const DEFAULT_SOUND = { readAloud: true, music: 0.6 } as const;
 
 export interface Save {
-  readonly schemaVersion: 8;
+  readonly schemaVersion: 9;
   readonly contentVersion: string;
   readonly profileId: string;
   /** milliseconds since epoch from the injected clock */
@@ -53,6 +55,8 @@ export interface Save {
   readonly learning: LearningState;
   readonly appearance: Appearance;
   readonly progress: ProgressState;
+  /** the encounter being played, kept so a reload (or walking away) resumes it; null when none is under way */
+  readonly encounter: EncounterSession | null;
 }
 
 export type LoadFailure = 'corrupt' | 'unsupported_newer_version' | 'wrong_region' | 'invalid_content';
@@ -70,6 +74,8 @@ export interface ValidationContext {
   readonly challenges: readonly ChallengeContext[];
   /** paint colours a block may carry */
   readonly palette: ReadonlySet<string>;
+  /** encounters whose sessions a save may hold */
+  readonly encounters: readonly EncounterDef[];
 }
 
 /** Parse and validate untrusted stored text. Never throws. */
@@ -125,6 +131,10 @@ export function migrate(raw: Record<string, unknown>, ctx: ValidationContext): R
     // v7 → v8: no quest could be finished before v8, so nothing has been earned yet.
     r = { ...r, schemaVersion: 8, progress: initialProgress() };
   }
+  if (r.schemaVersion === 8) {
+    // v8 → v9: there was no encounter before v9, so none is under way.
+    r = { ...r, schemaVersion: 9, encounter: null };
+  }
   return r.schemaVersion === SAVE_SCHEMA_VERSION ? r : null;
 }
 
@@ -173,10 +183,18 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
   if (!progress) return { ok: false, reason: 'invalid_content', detail: 'progress' };
   // a finished quest, its consumed plan and its reward are written together or not at all
   if (!completionConsistent(ctx.story, { story, learning, progress })) return { ok: false, reason: 'invalid_content', detail: 'completion' };
+  // an encounter under way: whole, possible under its rules, still being played (a win is paid and cleared in the same write)
+  let encounter: EncounterSession | null = null;
+  if (r.encounter !== null) {
+    const raw = r.encounter;
+    const def = isObj(raw) ? ctx.encounters.find((d) => d.id === raw.id) : undefined;
+    encounter = def ? validateSession(raw, def) : null;
+    if (!encounter || encounter.state.outcome === 'won' || !encounterAllowed(ctx.story, { story, progress }, encounter.id)) return { ok: false, reason: 'invalid_content', detail: 'encounter' };
+  }
   return {
     ok: true,
     save: {
-      schemaVersion: 8,
+      schemaVersion: 9,
       contentVersion: ctx.region.contentVersion,
       profileId: r.profileId,
       savedAt: r.savedAt,
@@ -190,6 +208,7 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
       learning,
       appearance,
       progress,
+      encounter,
     },
   };
 }

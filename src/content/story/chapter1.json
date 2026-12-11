@@ -20,7 +20,10 @@
       "facing": 0.6,
       "talk_radius": 2.0,
       "fallback_lines": ["Page forty-one. Or is it fourteen? My notebook is organized by feelings."],
-      "stations": [{ "flag": "crossed", "position": [35.4, 2, 23.6], "facing": 3.1416 }]
+      "stations": [
+        { "flag": "crossed", "position": [35.4, 2, 23.6], "facing": 3.1416 },
+        { "flag": "regulator_found", "position": [41.4, 2, 21.6], "facing": 2.81 }
+      ]
     }
   ],
   "inspectables": [
@@ -28,7 +31,8 @@
     { "id": "poi_plot", "position": [6.9, 2, 5.9], "radius": 4.5, "action_label": "Read the plot sign" },
     { "id": "poi_wheel", "position": [26.6, 2, 19.8], "radius": 2.6, "action_label": "Look at the water wheel" },
     { "id": "poi_troughs", "position": [36.6, 2, 21.8], "radius": 3.0, "action_label": "Look at the garden troughs" },
-    { "id": "poi_tank", "position": [32.0, 2, 21.4], "radius": 2.2, "action_label": "Look at the water tank" }
+    { "id": "poi_tank", "position": [32.0, 2, 21.4], "radius": 2.2, "action_label": "Look at the water tank" },
+    { "id": "poi_regulator", "position": [42.5, 2, 19.9], "radius": 2.4, "action_label": "Look at the old stone box" }
   ],
   "journal_entries": [
     { "id": "j_gap", "kind": "observation", "text": "The crossing is missing two rows of six deck planks. The water underneath is too deep to wade." },
@@ -44,9 +48,13 @@
     { "id": "j_wheel_plan", "kind": "observation", "text": "Our plan: share the tank's 12 units equally, 4 into each of the 3 troughs." },
     { "id": "j_wheel_fixed", "kind": "observation", "text": "The gates are open: all 12 units went to the gardens, 4 in each trough. The spill stopped and the wheel turns with the stream again." },
     { "id": "j_pulse_still", "kind": "observation", "text": "Even with the wheel fixed, the thump comes back every few seconds, always at the same steady beat." },
-    { "id": "j_thrum_nearby", "kind": "theory", "text": "The field mouse thinks the thrum comes from something close by, not from the wheel. 'Frog' is crossed out in the notebook, twice." }
+    { "id": "j_thrum_nearby", "kind": "theory", "text": "The field mouse thinks the thrum comes from something close by, not from the wheel. 'Frog' is crossed out in the notebook, twice." },
+    { "id": "j_regulator_found", "kind": "observation", "text": "The thrum comes from an old regulator standing in the edge of the stream, past the troughs. Every few seconds it thumps, and rings spread across the water." },
+    { "id": "j_regulator_full", "kind": "observation", "text": "Every mark on the regulator's dial is glowing: its store is packed full of energy. One turn of the dial lets out one section." },
+    { "id": "j_regulator_theory", "kind": "theory", "text": "The inventor thinks the wheel, turning backward, may have pushed too much energy into the regulator." },
+    { "id": "j_regulator_steady", "kind": "observation", "text": "The regulator is calm: its thump came down to zero, and no more rings spread across the stream." }
   ],
-  "flags": ["met_inventor", "gap_inspected", "heard_thrum", "plan_requested", "plan_resolved", "deck_laid", "crossing_open", "crossed", "wheel_seen", "troughs_seen", "wheel_plan_requested", "wheel_plan_resolved", "wheel_fixed"],
+  "flags": ["met_inventor", "gap_inspected", "heard_thrum", "plan_requested", "plan_resolved", "deck_laid", "crossing_open", "crossed", "wheel_seen", "troughs_seen", "wheel_plan_requested", "wheel_plan_resolved", "wheel_fixed", "inventor_wheel_heard", "regulator_found", "regulator_steady", "regulator_thanked"],
   "quests": [
     {
       "id": "q_bridge_01",
@@ -99,6 +107,30 @@
         "event": "ev_wheel_fixed",
         "reward_xp": 40,
         "requires": ["learning_resolution", "energy_configuration", "allocation_matched"]
+      }
+    },
+    {
+      "id": "q_regulator_01",
+      "title": "The thump by the stream",
+      "done_title": "The thump has stopped",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "wheel_fixed",
+      "why_the_child_cares": "Every thump makes anyone near the stream wobbly and dizzy, so nobody can tend the gardens for the gathering until it stops.",
+      "stages": [
+        { "id": "find", "objective": "Follow the thump. Something past the garden troughs is sending rings across the water.", "target": "poi_regulator" },
+        { "id": "steady", "objective": "Calm the old regulator: bring its thump down to zero.", "target": "poi_regulator" },
+        { "id": "done", "objective": "The regulator is calm, and the thumping has stopped. Explore, or build on your meadow.", "target": null }
+      ],
+      "initial_stage": "find",
+      "reward_receipt_id": "rcpt_q_regulator_01_v1",
+      "completion": {
+        "stage": "steady",
+        "project": "regulator_01",
+        "challenge": "regulator_draw",
+        "event": "ev_regulator_steady",
+        "reward_xp": 60,
+        "requires": ["learning_resolution", "encounter_won"]
       }
     }
   ],
@@ -183,10 +215,30 @@
     {
       "id": "t_inventor_wheel_done",
       "target": "npc_inventor",
-      "when": { "quest": "q_wheel_01", "stage_in": ["done"] },
+      "when": { "quest": "q_wheel_01", "stage_in": ["done"], "flags_none": ["inventor_wheel_heard"] },
       "lines": [
         { "speaker": "npc_inventor", "text": "You opened all my gates? Hmm. The gardens do look happier." },
         { "speaker": "npc_inventor", "text": "I may need to rethink my improvement. Later. After a snack." }
+      ],
+      "effects": { "add_flags": ["inventor_wheel_heard"] }
+    },
+    {
+      "id": "t_inventor_regulator",
+      "target": "npc_inventor",
+      "when": { "quest": "q_regulator_01", "stage_in": ["find", "steady"], "flags_all": ["wheel_fixed"] },
+      "lines": [
+        { "speaker": "npc_inventor", "text": "A thump by the stream? That must be the old regulator, just past the troughs. It keeps the stream's energy nice and even." },
+        { "speaker": "npc_inventor", "text": "If it thumps, it is far too full. My backward wheel may have overfilled it. A small side effect of efficiency!" }
+      ],
+      "effects": { "add_journal": ["j_regulator_theory"] }
+    },
+    {
+      "id": "t_inventor_regulator_done",
+      "target": "npc_inventor",
+      "when": { "quest": "q_regulator_01", "stage_in": ["done"] },
+      "lines": [
+        { "speaker": "npc_inventor", "text": "The regulator is quiet again? Splendid. My wheel will keep turning the ordinary way." },
+        { "speaker": "npc_inventor", "text": "For now." }
       ],
       "effects": {}
     },
@@ -237,7 +289,7 @@
     {
       "id": "t_mouse_gardens_first",
       "target": "npc_field_mouse",
-      "when": { "quest": "q_wheel_01", "stage_in": ["look"], "flags_all": ["crossed"] },
+      "when": { "quest": "q_wheel_01", "stage_in": ["look"], "flags_all": ["crossing_open", "crossed"] },
       "lines": [
         { "speaker": "npc_field_mouse", "text": "Over here! I crossed right behind you. Look at the water wheel!" },
         { "speaker": "npc_field_mouse", "text": "It is turning the wrong way. And that thump every few seconds? That is my thrum!" }
@@ -256,6 +308,20 @@
       "target": "npc_field_mouse",
       "when": { "quest": "q_wheel_01", "stage_in": ["plan", "share"] },
       "lines": [{ "speaker": "npc_field_mouse", "text": "The tank is the key, I am sure of it. Twelve units, and three troughs to share them with." }],
+      "effects": {}
+    },
+    {
+      "id": "t_mouse_regulator_steady",
+      "target": "npc_field_mouse",
+      "when": { "quest": "q_regulator_01", "stage_in": ["steady"] },
+      "lines": [{ "speaker": "npc_field_mouse", "text": "Your lantern holds only a little energy, but that regulator has plenty to spare. Draw some, then calm it!" }],
+      "effects": {}
+    },
+    {
+      "id": "t_mouse_regulator_done",
+      "target": "npc_field_mouse",
+      "when": { "quest": "q_regulator_01", "stage_in": ["done"] },
+      "lines": [{ "speaker": "npc_field_mouse", "text": "Not one thump! My notebook now says: regulator, not frog. I underlined it twice." }],
       "effects": {}
     },
     {
@@ -300,6 +366,13 @@
       "effects": {}
     },
     {
+      "id": "t_wheel_quiet",
+      "target": "poi_wheel",
+      "when": { "quest": "q_regulator_01", "stage_in": ["done"] },
+      "lines": [{ "speaker": null, "text": "The wheel turns smoothly with the stream. No more shudders." }],
+      "effects": {}
+    },
+    {
       "id": "t_wheel_fixed",
       "target": "poi_wheel",
       "when": { "quest": "q_wheel_01", "stage_in": ["done"] },
@@ -320,7 +393,7 @@
     {
       "id": "t_troughs_again",
       "target": "poi_troughs",
-      "when": { "quest": "q_wheel_01", "stage_in": ["look", "troughs", "plan", "share"], "flags_all": ["troughs_seen"] },
+      "when": { "quest": "q_wheel_01", "stage_in": ["look", "troughs", "plan", "share"], "flags_all": ["crossing_open", "troughs_seen"] },
       "lines": [{ "speaker": null, "text": "Three thirsty troughs, all exactly the same size." }],
       "effects": {}
     },
@@ -376,6 +449,54 @@
       "effects": {}
     },
     {
+      "id": "t_regulator_early",
+      "target": "poi_regulator",
+      "when": { "flags_none": ["wheel_fixed"] },
+      "lines": [{ "speaker": null, "text": "An old stone box stands in the edge of the stream, green with moss. A brass dial on its front glows brightly." }],
+      "effects": {}
+    },
+    {
+      "id": "t_regulator_first",
+      "target": "poi_regulator",
+      "when": { "quest": "q_regulator_01", "stage_in": ["find"], "flags_all": ["wheel_fixed"] },
+      "lines": [
+        { "speaker": null, "text": "Rings spread across the water from an old stone box in the edge of the stream. Moss covers it, and a brass dial glows on its front." },
+        { "speaker": null, "text": "Thump! The box shudders, and for a moment the whole bank feels wobbly." },
+        { "speaker": "npc_field_mouse", "text": "So that is my thrum! It is the old regulator, and it keeps the stream's energy calm and even. Usually." },
+        { "speaker": "npc_field_mouse", "text": "Every mark on its dial is glowing. It is far too full! Can you calm it down?" }
+      ],
+      "effects": {
+        "add_flags": ["regulator_found"],
+        "add_journal": ["j_regulator_found", "j_regulator_full"],
+        "advance_if": { "quest": "q_regulator_01", "from": ["find"], "to": "steady" },
+        "start_encounter": "regulator_01"
+      }
+    },
+    {
+      "id": "t_regulator_steady",
+      "target": "poi_regulator",
+      "when": { "quest": "q_regulator_01", "stage_in": ["steady"] },
+      "lines": [{ "speaker": null, "text": "Thump... The old regulator is still far too full." }],
+      "effects": { "start_encounter": "regulator_01" }
+    },
+    {
+      "id": "t_regulator_calm",
+      "target": "poi_regulator",
+      "when": { "quest": "q_regulator_01", "stage_in": ["done"], "flags_none": ["regulator_thanked"] },
+      "lines": [
+        { "speaker": null, "text": "The rings on the water fade away. The regulator's dial glows with a soft, even light." },
+        { "speaker": "npc_field_mouse", "text": "Listen... nothing! No thrum at all, so everyone can tend the gardens without wobbling." }
+      ],
+      "effects": { "add_flags": ["regulator_thanked"] }
+    },
+    {
+      "id": "t_regulator_done",
+      "target": "poi_regulator",
+      "when": { "quest": "q_regulator_01", "stage_in": ["done"] },
+      "lines": [{ "speaker": null, "text": "The old regulator hums softly. Not a single thump." }],
+      "effects": {}
+    },
+    {
       "id": "t_plot_sign",
       "target": "poi_plot",
       "when": {},
@@ -385,7 +506,11 @@
   ],
   "challenges": [
     { "id": "bridge_plan", "quest": "q_bridge_01", "stage": "plan", "resolved_event": "ev_bridge_plan_resolved" },
-    { "id": "wheel_plan", "quest": "q_wheel_01", "stage": "plan", "resolved_event": "ev_wheel_plan_resolved" }
+    { "id": "wheel_plan", "quest": "q_wheel_01", "stage": "plan", "resolved_event": "ev_wheel_plan_resolved" },
+    { "id": "regulator_draw", "quest": "q_regulator_01", "stage": "steady", "repeatable": true }
+  ],
+  "encounters": [
+    { "id": "regulator_01", "quest": "q_regulator_01", "stage": "steady", "target": "poi_regulator", "action_label": "Calm the regulator", "draw_challenge": "regulator_draw" }
   ],
   "events": [
     { "id": "ev_bridge_plan_resolved", "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "build" }, "add_flags": ["plan_resolved"], "add_journal": ["j_plan"] } },
@@ -393,7 +518,8 @@
     { "id": "ev_bridge_complete", "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "done" }, "add_flags": ["crossing_open"], "add_journal": ["j_crossing_open"] } },
     { "id": "ev_reached_north_bank", "effects": { "add_flags": ["crossed"] } },
     { "id": "ev_wheel_plan_resolved", "effects": { "set_stage": { "quest": "q_wheel_01", "stage": "share" }, "add_flags": ["wheel_plan_resolved"], "add_journal": ["j_wheel_plan"] } },
-    { "id": "ev_wheel_fixed", "effects": { "set_stage": { "quest": "q_wheel_01", "stage": "done" }, "add_flags": ["wheel_fixed"], "add_journal": ["j_wheel_fixed", "j_pulse_still"] } }
+    { "id": "ev_wheel_fixed", "effects": { "set_stage": { "quest": "q_wheel_01", "stage": "done" }, "add_flags": ["wheel_fixed"], "add_journal": ["j_wheel_fixed", "j_pulse_still"] } },
+    { "id": "ev_regulator_steady", "effects": { "set_stage": { "quest": "q_regulator_01", "stage": "done" }, "add_flags": ["regulator_steady"], "add_journal": ["j_regulator_steady"] } }
   ],
   "walkers": [
     {

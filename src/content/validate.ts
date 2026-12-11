@@ -8,7 +8,8 @@ import { checkExplainer, explainerFor } from '../domain/learning/explainer.ts';
 import { validateSkillGraph, type SkillGraph } from '../domain/learning/skillGraph.ts';
 import { bridgeVariants, wheelVariants, type VariantInstance } from '../domain/learning/sliceVariants.ts';
 import { equals, rational, toString } from '../domain/math/rational.ts';
-import { applyEncounterAction, type EncounterAction, type EncounterRules, type EncounterState } from '../domain/magic/encounter.ts';
+import { applyEncounterAction, startSession, takeTurn, type EncounterAction, type EncounterRules, type EncounterSession, type EncounterState } from '../domain/magic/encounter.ts';
+import { encounterLines, ENCOUNTERS, REGULATOR, REGULATOR_DIAL, REGULATOR_TEXT } from './encounters.ts';
 import { blueprintCells, deckMeetsBanks, validateBlueprint } from '../domain/world/blueprint.ts';
 import { canStep, type GuideGrid } from '../domain/world/guide.ts';
 import { routeLength } from '../domain/world/walker.ts';
@@ -17,7 +18,7 @@ import { fits } from '../domain/world/movement.ts';
 import { columnKey, groundHeight, isAuthoredSolid, zoneAt, type Region } from '../domain/world/region.ts';
 import { emptyWorld, isMixedColor, isSolid } from '../domain/world/state.ts';
 import { MATERIAL_IDS, MATERIALS } from './materials.ts';
-import { BRIDGE_ENERGY_CONFIGURATION, BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, WHEEL_PLAN } from './challenges.ts';
+import { BRIDGE_ENERGY_CONFIGURATION, BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, REGULATOR_DRAW, WHEEL_PLAN } from './challenges.ts';
 import { DEVICES, WHEEL_DEVICE } from './devices.ts';
 import { deviceProblems } from '../domain/magic/flow.ts';
 import { validateStory } from '../domain/narrative/story.ts';
@@ -133,6 +134,33 @@ export function validateSliceContract(raw: unknown, graph: SkillGraph | null, re
     errors.push(`encounter: golden path ends ${JSON.stringify(s)}, fixture expects ${JSON.stringify(gr)}`);
   } else facts.push(`encounter golden path wins with vitality ${s.vitality}, energy ${s.energy}, reservoir ${s.reservoir}`);
 
+  // The regulator the game plays is the contract's encounter, number for number, and so is its golden path.
+  const start: EncounterState = { vitality: num(enc.vitality), energy: num(enc.energy), reservoir: num(enc.reservoir), disturbance: num(enc.disturbance), protectedNext: false, outcome: 'active', turn: 0 };
+  if (REGULATOR.id !== enc.id || JSON.stringify(REGULATOR.rules) !== JSON.stringify(rules) || JSON.stringify(REGULATOR.start) !== JSON.stringify(start)) {
+    errors.push(`encounter: the game's ${REGULATOR.id} differs from the contract's ${String(enc.id)}`);
+  } else {
+    let session: EncounterSession = startSession(REGULATOR);
+    for (const a of golden) {
+      const t = takeTurn(REGULATOR, session, a === 'calibrate' ? { type: 'calibrate', challengeResolved: true } : { type: a as 'stabilize' | 'protect' | 'restore' });
+      if (!t.ok) {
+        errors.push(`encounter: the game refuses golden move ${String(a)} (${t.reason})`);
+        break;
+      }
+      session = t.session;
+    }
+    if (session.state.outcome !== 'won') errors.push('encounter: the game does not win the golden path');
+  }
+  // The dial: one mark per unit of the full store, one turn of it lets out exactly the most a draw may move.
+  const section = REGULATOR_DIAL.marks / REGULATOR_DIAL.sections;
+  if (REGULATOR_DIAL.marks !== start.reservoir || !Number.isSafeInteger(section) || section !== rules.calibrateMaxTransfer) {
+    errors.push(`encounter: the dial's ${REGULATOR_DIAL.marks} marks in ${REGULATOR_DIAL.sections} sections do not match a store of ${start.reservoir} drawn ${rules.calibrateMaxTransfer} at a time`);
+  } else if (!REGULATOR_DRAW.repeatable || JSON.stringify(REGULATOR_DRAW.energyConfiguration) !== JSON.stringify([rules.calibrateMaxTransfer])) {
+    errors.push(`encounter: the dial question must be asked for every draw and let out ${rules.calibrateMaxTransfer}`);
+  } else facts.push(`encounter dial: ${REGULATOR_DIAL.marks} marks in ${REGULATOR_DIAL.sections} sections of ${section}; every draw asks its question again`);
+  for (const line of encounterLines(REGULATOR_TEXT)) {
+    if (line.length > 220 || (line.match(/[.!?](\s|$)/g) ?? []).length > 3) errors.push(`encounter: line too long: "${line}"`);
+  }
+
   const xp = [bridge.reward_xp, wheel.reward_xp, enc.reward_xp, habitat.reward_xp].map(num);
   const total = xp.reduce((a, b) => a + b, 0);
   if (total !== num(raw.expected_total_xp)) errors.push(`xp: rewards sum to ${total}, expected ${String(raw.expected_total_xp)}`);
@@ -196,11 +224,14 @@ export function validateStoryContent(raw: unknown, region: Region): ContentRepor
   }
   const q = [...r.value.quests.values()];
   const facts = [`story ${r.value.chapter}: ${q.length} quest(s), ${r.value.triggers.length} conversations, ${r.value.journal.size} journal entries; every stage reachable`];
-  // a quest that finishes a guided project must name the region's real project zone, or a real device
+  // a quest that finishes a guided project must name the region's real project zone, a real device or a real encounter
   for (const quest of q) {
     const c = quest.completion;
-    if (c && !region.zones.some((z) => z.id === c.project && z.kind === 'community_project') && !DEVICES.some((d) => d.id === c.project)) errors.push(`story: ${quest.id} completes unknown project ${c.project}`);
+    const known = region.zones.some((z) => z.id === c?.project && z.kind === 'community_project') || DEVICES.some((d) => d.id === c?.project) || ENCOUNTERS.some((e) => e.id === c?.project);
+    if (c && !known) errors.push(`story: ${quest.id} completes unknown project ${c.project}`);
   }
+  // every story encounter is one the game can play
+  for (const e of r.value.encounters.values()) if (!ENCOUNTERS.some((d) => d.id === e.id)) errors.push(`story: encounter ${e.id} has no rules`);
   for (const d of DEVICES) errors.push(...deviceProblems(d).map((e) => `device: ${e}`));
   // residents' routes: walkable on the finished world (deck laid), never through a resident, and over the crossing
   const deck = region.bridge;
@@ -297,6 +328,17 @@ export function validateCompletionTerms(storyRaw: unknown, sliceRaw: unknown): C
     if (!wc.requires.includes(need)) errors.push(`completion: ${wq.id} must check ${need} (commit only an actual correct allocation)`);
   }
   if (!errors.length) facts.push(`completion: ${wq.id} pays ${wc.rewardXp} XP once, only when the gates share ${WHEEL_DEVICE.source} units as ${WHEEL_DEVICE.shares.join(' + ')}`);
+
+  // the regulator: paid once, only by the winning move of the contract's encounter, after at least one draw's question
+  const enc = isObj(sliceRaw) && isObj(sliceRaw.encounter) ? sliceRaw.encounter : null;
+  const rq = quests.find((q) => q.completion?.project === REGULATOR.id);
+  const rc = rq?.completion;
+  const story = r.value.encounters.get(REGULATOR.id);
+  if (!enc || !rq || !rc || !story) return { errors: [...errors, 'completion: no quest is finished by winning the regulator encounter'], facts: [] };
+  if (rc.rewardXp !== num(enc.reward_xp)) errors.push(`completion: ${rq.id} pays ${rc.rewardXp} XP, the contract says ${String(enc.reward_xp)}`);
+  for (const need of ['encounter_won', 'learning_resolution'] as const) if (!rc.requires.includes(need)) errors.push(`completion: ${rq.id} must check ${need}`);
+  if (rc.challenge !== REGULATOR_DRAW.id || story.drawChallenge !== REGULATOR_DRAW.id) errors.push(`completion: ${rq.id}'s draws must ask ${REGULATOR_DRAW.id}`);
+  if (!errors.length) facts.push(`completion: ${rq.id} pays ${rc.rewardXp} XP once, in the step that wins ${REGULATOR.id}`);
   return { errors, facts: errors.length ? [] : facts };
 }
 

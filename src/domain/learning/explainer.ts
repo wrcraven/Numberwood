@@ -55,7 +55,12 @@ export function explainerFor(v: VariantInstance): Explainer | null {
             ...(rows > 1
               ? [{ kind: 'rows' as const, text: rows > 2 ? `The other ${t.groups} have ${cols} ${t.many} too.` : `The next ${t.group} has ${cols} ${t.many} too.`, rows: range(1, rows), label: String(cols) }]
               : []),
-            { kind: 'say', text: `${sum} means: start at ${cols}, then count on ${cols} more${rows > 2 ? `, and ${cols} more again` : ''}.` },
+            {
+              kind: 'say',
+              text: rows > 3
+                ? `${sum} means: start at ${cols}, then count on ${cols} more for each of the other ${rows - 1} ${t.groups}.`
+                : `${sum} means: start at ${cols}, then count on ${cols} more${rows > 2 ? `, and ${cols} more again` : ''}.`,
+            },
             { kind: 'count', text: `${cols}… then ${range(cols + 1, total).join(', ')}…`, tiles: range(cols, total - 1), labels: range(cols + 1, total).map(String) },
             { kind: 'ask', text: `What number comes on the last ${t.one}? That is ${sum}.` },
           ],
@@ -93,7 +98,7 @@ export function explainerFor(v: VariantInstance): Explainer | null {
   const parts = counts.reduce((a, b) => a + b, 0);
   const equal = counts.every((c) => c === 1);
   const n = rep.parts.length;
-  const third = n === 3 ? 'one third' : `one part in ${n}`;
+  const third = UNIT_FRACTION[n] ?? `one part in ${n}`;
   if (v.skillId === 'ratio_share' && !equal && n === 2) {
     const [la, lb] = rep.labels;
     return {
@@ -143,6 +148,8 @@ export function explainerFor(v: VariantInstance): Explainer | null {
       return null;
   }
 }
+
+const UNIT_FRACTION: Readonly<Record<number, string>> = { 2: 'one half', 3: 'one third', 4: 'one quarter' };
 
 function gcdN(a: number, b: number): number {
   return b === 0 ? a : gcdN(b, a % b);
