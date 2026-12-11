@@ -33,38 +33,42 @@ export function explainerFor(v: VariantInstance): Explainer | null {
   const rep = v.representation;
   if (rep.kind === 'array') {
     const { rows, cols } = rep;
+    const t = rep.things;
     const total = rows * cols;
+    const sum = Array(rows).fill(cols).join(' + ');
     switch (v.skillId) {
       case 'count_objects':
         return {
-          title: 'Counting the deck',
+          title: `Counting ${t.topic}`,
           steps: [
-            { kind: 'say', text: 'Let’s count the deck tiles together. We touch each tile once and say the next number.' },
-            { kind: 'count', text: `Start at the first row: ${range(1, cols + 1).join(', ')}.`, tiles: range(0, cols), labels: range(1, cols + 1).map(String) },
-            { kind: 'count', text: 'Keep going on the next row. Don’t start again at 1!', tiles: range(cols, total - 1), labels: range(cols + 1, total).map(String) },
-            { kind: 'ask', text: 'One tile is left. What number does it get? That number is how many tiles there are.' },
+            { kind: 'say', text: `Let’s count the ${t.all} together. We touch each ${t.one} once and say the next number.` },
+            { kind: 'count', text: `Start at the first ${t.group}: ${range(1, cols + 1).join(', ')}.`, tiles: range(0, cols), labels: range(1, cols + 1).map(String) },
+            { kind: 'count', text: `Keep going on the next ${rows > 2 ? t.groups : t.group}. Don’t start again at 1!`, tiles: range(cols, total - 1), labels: range(cols + 1, total).map(String) },
+            { kind: 'ask', text: `One ${t.one} is left. What number does it get? That number is how many ${t.many} there are.` },
           ],
         };
       case 'add_within_20':
         return {
-          title: 'Adding the rows',
+          title: `Adding the ${t.groups}`,
           steps: [
-            { kind: 'rows', text: `This row has ${cols} tiles.`, rows: [0], label: String(cols) },
-            ...(rows > 1 ? [{ kind: 'rows' as const, text: `The next row has ${cols} tiles too.`, rows: range(1, rows), label: String(cols) }] : []),
-            { kind: 'say', text: `${Array(rows).fill(cols).join(' + ')} means: start at ${cols}, then count on ${cols} more.` },
+            { kind: 'rows', text: `This ${t.group} has ${cols} ${t.many}.`, rows: [0], label: String(cols) },
+            ...(rows > 1
+              ? [{ kind: 'rows' as const, text: rows > 2 ? `The other ${t.groups} have ${cols} ${t.many} too.` : `The next ${t.group} has ${cols} ${t.many} too.`, rows: range(1, rows), label: String(cols) }]
+              : []),
+            { kind: 'say', text: `${sum} means: start at ${cols}, then count on ${cols} more${rows > 2 ? `, and ${cols} more again` : ''}.` },
             { kind: 'count', text: `${cols}… then ${range(cols + 1, total).join(', ')}…`, tiles: range(cols, total - 1), labels: range(cols + 1, total).map(String) },
-            { kind: 'ask', text: `What number comes on the last tile? That is ${Array(rows).fill(cols).join(' + ')}.` },
+            { kind: 'ask', text: `What number comes on the last ${t.one}? That is ${sum}.` },
           ],
         };
       case 'multiply_facts':
         return {
-          title: 'Rows of tiles',
+          title: `${t.groups[0]!.toUpperCase()}${t.groups.slice(1)} of ${t.many}`,
           steps: [
-            { kind: 'say', text: `${rows} rows of ${cols} means ${rows} equal groups, with ${cols} in each group.` },
+            { kind: 'say', text: `${rows} ${t.groups} of ${cols} means ${rows} equal groups, with ${cols} in each group.` },
             { kind: 'rows', text: `Here is one group of ${cols}.`, rows: [0], label: String(cols) },
             ...(rows > 1 ? [{ kind: 'rows' as const, text: `And another group of ${cols}.`, rows: range(1, rows), label: String(cols) }] : []),
-            { kind: 'say', text: `So ${rows} × ${cols} is the same as ${Array(rows).fill(cols).join(' + ')}.` },
-            { kind: 'ask', text: `What is ${rows} × ${cols}? You can add the rows if that helps.` },
+            { kind: 'say', text: `So ${rows} × ${cols} is the same as ${sum}.` },
+            { kind: 'ask', text: `What is ${rows} × ${cols}? You can add the ${t.groups} if that helps.` },
           ],
         };
       case 'fraction_of_quantity': {
@@ -72,10 +76,10 @@ export function explainerFor(v: VariantInstance): Explainer | null {
         return {
           title: 'Equal groups',
           steps: [
-            { kind: 'say', text: `To find one ${groups === 3 ? 'third' : 'part'}, we share all ${total} tiles into ${groups} equal groups.` },
+            { kind: 'say', text: `To find one ${groups === 3 ? 'third' : 'part'}, we share all ${total} ${t.many} into ${groups} equal groups.` },
             { kind: 'deal', text: 'Deal them out like cards: one to each group, again and again, until none are left.', items: total, groups },
-            { kind: 'say', text: 'Every group got the same number of tiles. Count the tiles of one colour.' },
-            { kind: 'ask', text: `How many tiles are in one group? That is one ${groups === 3 ? 'third' : 'part'} of ${total}.` },
+            { kind: 'say', text: `Every group got the same number of ${t.many}. Count the ${t.many} of one colour.` },
+            { kind: 'ask', text: `How many ${t.many} are in one group? That is one ${groups === 3 ? 'third' : 'part'} of ${total}.` },
           ],
         };
       }
@@ -83,22 +87,61 @@ export function explainerFor(v: VariantInstance): Explainer | null {
         return null;
     }
   }
-  if (rep.kind === 'shares' && v.skillId === 'ratio_share') {
-    const unit = rep.parts.reduce((a, b) => (b === 0 ? a : gcdN(a, b)));
-    const counts = rep.parts.map((p) => p / unit);
-    const parts = counts.reduce((a, b) => a + b, 0);
+  const t = rep.things;
+  const unit = rep.parts.reduce((a, b) => (b === 0 ? a : gcdN(a, b)));
+  const counts = rep.parts.map((p) => p / unit);
+  const parts = counts.reduce((a, b) => a + b, 0);
+  const equal = counts.every((c) => c === 1);
+  const n = rep.parts.length;
+  const third = n === 3 ? 'one third' : `one part in ${n}`;
+  if (v.skillId === 'ratio_share' && !equal && n === 2) {
     const [la, lb] = rep.labels;
     return {
       title: 'Sharing in a ratio',
       steps: [
         { kind: 'say', text: `${counts[0]}:${counts[1]} means ${la} gets ${counts[0]} part and ${lb} gets ${counts[1]} parts. That is ${parts} parts, all the same size.` },
-        { kind: 'deal', text: `Share the ${rep.total} units out one at a time: one into each part, round and round.`, items: rep.total, groups: parts },
-        { kind: 'say', text: 'Every part got the same amount. Count the units in one part.' },
-        { kind: 'ask', text: `How many units are in one part? Then ${la} gets ${counts[0]} part, and ${lb} gets ${counts[1]} parts.` },
+        { kind: 'deal', text: `Share the ${rep.total} ${t.many} out one at a time: one into each part, round and round.`, items: rep.total, groups: parts },
+        { kind: 'say', text: `Every part got the same amount. Count the ${t.many} in one part.` },
+        { kind: 'ask', text: `How many ${t.many} are in one part? Then ${la} gets ${counts[0]} part, and ${lb} gets ${counts[1]} parts.` },
       ],
     };
   }
-  return null;
+  if (!equal) return null;
+  // equal shares: every part the same size, so deal the units out one at a time
+  switch (v.skillId) {
+    case 'ratio_share':
+      return {
+        title: 'Sharing equally',
+        steps: [
+          { kind: 'say', text: `${counts.join(':')} means each ${t.group} gets 1 part. That is ${n} parts, all the same size.` },
+          { kind: 'deal', text: `Share the ${rep.total} ${t.many} out one at a time: one into each part, round and round.`, items: rep.total, groups: n },
+          { kind: 'say', text: `Every part got the same amount. Count the ${t.many} in one part.` },
+          { kind: 'ask', text: `How many ${t.many} are in one part? Each ${t.group} gets one part.` },
+        ],
+      };
+    case 'divide_equal':
+      return {
+        title: 'Sharing equally',
+        steps: [
+          { kind: 'say', text: `Sharing equally means every ${t.group} gets the same amount.` },
+          { kind: 'deal', text: `Share the ${rep.total} ${t.many} out one at a time: one to each ${t.group}, round and round.`, items: rep.total, groups: n },
+          { kind: 'say', text: `Every ${t.group} got the same amount. Count the ${t.many} in one ${t.group}.` },
+          { kind: 'ask', text: `How many ${t.many} does one ${t.group} get?` },
+        ],
+      };
+    case 'fraction_of_quantity':
+      return {
+        title: 'Equal parts',
+        steps: [
+          { kind: 'say', text: `${third[0]!.toUpperCase()}${third.slice(1)} means we share all ${rep.total} ${t.many} into ${n} equal parts.` },
+          { kind: 'deal', text: 'Deal them out like cards: one to each part, again and again, until none are left.', items: rep.total, groups: n },
+          { kind: 'say', text: `Every part got the same number of ${t.many}. Count the ${t.many} in one part.` },
+          { kind: 'ask', text: `How many ${t.many} are in one part? That is ${third} of ${rep.total}.` },
+        ],
+      };
+    default:
+      return null;
+  }
 }
 
 function gcdN(a: number, b: number): number {

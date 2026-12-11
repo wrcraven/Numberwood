@@ -1,5 +1,6 @@
 /**
- * Quest completion as one transaction (SLICE_CONTRACT bridge.completion_requires).
+ * Quest completion as one transaction (SLICE_CONTRACT bridge.completion_requires;
+ * the wheel commits only an actual correct allocation).
  *
  * Every requirement is checked against the real state the caller passes in
  * (built cells, the walk grid, the learning token), never a counter. When all
@@ -11,7 +12,7 @@
  */
 import { consumeToken, type LearningState } from '../learning/challenge.ts';
 import { grant, hasReceipt, type ProgressState, type Receipt } from '../progress/progress.ts';
-import { applyEvent, isPastStage, type CompletionRequirement, type StoryDefs, type StoryState } from './story.ts';
+import { applyEvent, isPastStage, questOpen, type CompletionRequirement, type StoryDefs, type StoryState } from './story.ts';
 
 export interface QuestSnapshot {
   readonly story: StoryState;
@@ -27,6 +28,8 @@ export interface CompletionFacts {
   readonly walkable: boolean;
   /** the energy split the project needs, and the size of the source it is drawn from */
   readonly energy: { readonly expected: readonly number[]; readonly source: number };
+  /** the gates send every stored unit to a branch and each branch gets exactly its share */
+  readonly allocation: boolean;
 }
 
 export type Missing = CompletionRequirement | 'wrong_stage';
@@ -54,6 +57,7 @@ export function completeQuest(defs: StoryDefs, questId: string, s: QuestSnapshot
     energy_configuration:
       token !== null && sameNumbers(token.energy, facts.energy.expected) && token.energy.every((n) => Number.isSafeInteger(n) && n >= 0) && token.energy.reduce((a, n) => a + n, 0) === facts.energy.source,
     walkable_connection: facts.walkable,
+    allocation_matched: facts.allocation,
   };
   const missing = c.requires.filter((r) => !holds[r]);
   if (missing.length > 0 || !token) return { kind: 'not_ready', state: s, missing };
@@ -87,6 +91,21 @@ export function completionConsistent(defs: StoryDefs, s: QuestSnapshot): boolean
     if (paid && !s.learning.tokens.some((t) => t.contextId === c.challenge && t.consumed)) return false;
   }
   return true;
+}
+
+/**
+ * The quest the objective card is about: the first quest (in story order)
+ * that has appeared and is not finished; once every open quest is finished,
+ * the last one (its "done" objective lets the story rest).
+ */
+export function activeQuest(defs: StoryDefs, s: Pick<QuestSnapshot, 'story' | 'progress'>): string | null {
+  let last: string | null = null;
+  for (const q of defs.quests.values()) {
+    if (!questOpen(defs, s.story, q.id)) continue;
+    if (!hasReceipt(s.progress, q.rewardReceiptId) || !q.completion) return q.id;
+    last = q.id;
+  }
+  return last;
 }
 
 /** Is the quest finished (paid)? */

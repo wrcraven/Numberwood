@@ -1,18 +1,22 @@
 import { describe, expect, it } from 'vitest';
-import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY } from '../../content/challenges.ts';
+import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, WHEEL_PLAN } from '../../content/challenges.ts';
+import { WHEEL_DEVICE } from '../../content/devices.ts';
 import { BRIDGE_QUEST, STORY } from '../../content/story.ts';
 import { initialLearning, requestChallenge, resolveChallenge, revealSolution, submitAnswer, type LearningState, type Readiness } from '../learning/challenge.ts';
 import { toString } from '../math/rational.ts';
 import { grant, initialProgress, validateProgress } from '../progress/progress.ts';
-import { completeQuest, completionConsistent, knownReceipts, questDone, type CompletionFacts, type QuestSnapshot } from './completion.ts';
+import { activeQuest, completeQuest, completionConsistent, knownReceipts, questDone, type CompletionFacts, type QuestSnapshot } from './completion.ts';
 import { applyEvent, hasNews, initialStory, interact } from './story.ts';
 
 const PID = 'local-test0001';
-const facts: CompletionFacts = { matched: true, walkable: true, energy: { expected: BRIDGE_PLAN.energyConfiguration, source: BRIDGE_SOURCE_ENERGY } };
-const answerOf = (ls: LearningState) => {
-  const v = [...BRIDGE_PLAN.tiers, ...BRIDGE_PLAN.alternates].find((t) => t.skillId === ls.pending!.skillId)!;
+const facts: CompletionFacts = { matched: true, walkable: true, energy: { expected: BRIDGE_PLAN.energyConfiguration, source: BRIDGE_SOURCE_ENERGY }, allocation: false };
+const answerOf = (ls: LearningState, ctx = BRIDGE_PLAN) => {
+  const v = [...ctx.tiers, ...ctx.alternates].find((t) => t.skillId === ls.pending!.skillId)!;
   return v.answer.map(toString);
 };
+const WHEEL_QUEST = 'q_wheel_01';
+/** the wheel: no deck or walk to check, but the gates must share all 12 units, 4 to each trough */
+const wheelFacts: CompletionFacts = { matched: false, walkable: false, energy: { expected: WHEEL_DEVICE.shares, source: WHEEL_DEVICE.source }, allocation: true };
 
 /** Story at "tell the inventor" (deck laid), with the plan solved (or shown after two wrong tries). */
 function readyToFinish(readiness: Readiness, how: 'solve' | 'reveal' = 'solve'): QuestSnapshot {
@@ -124,8 +128,8 @@ describe('finishing the bridge quest (one transaction)', () => {
 
 describe('stored rewards', () => {
   const known = knownReceipts(STORY);
-  it('knows the bridge receipt and its XP', () => {
-    expect([...known]).toEqual([['rcpt_q_bridge_01_v1', { source: BRIDGE_QUEST, xp: 40 }]]);
+  it('knows each quest receipt and its XP', () => {
+    expect([...known]).toEqual([['rcpt_q_bridge_01_v1', { source: BRIDGE_QUEST, xp: 40 }], ['rcpt_q_wheel_01_v1', { source: WHEEL_QUEST, xp: 40 }]]);
   });
   it('accepts exactly what was paid and refuses anything else', () => {
     const paid = { xp: 40, receipts: [{ id: 'rcpt_q_bridge_01_v1', source: BRIDGE_QUEST, xp: 40, at: 1 }] };
@@ -136,5 +140,75 @@ describe('stored rewards', () => {
     expect(validateProgress({ xp: 99, receipts: [{ ...paid.receipts[0], xp: 99 }] }, known)).toBeNull(); // changed amount
     expect(validateProgress({ xp: 5, receipts: [{ id: 'rcpt_made_up', source: 'x', xp: 5, at: 1 }] }, known)).toBeNull();
     expect(validateProgress({ xp: 0 }, known)).toBeNull();
+  });
+});
+
+/** The bridge finished, then the wheel quest walked to "share the water" with its plan solved (or shown). */
+function readyToShare(readiness: Readiness, how: 'solve' | 'reveal' = 'solve'): QuestSnapshot {
+  const bridge = completeQuest(STORY, BRIDGE_QUEST, readyToFinish(readiness), facts, 100);
+  if (bridge.kind !== 'completed') throw new Error(bridge.kind);
+  let story = bridge.state.story;
+  expect(activeQuest(STORY, { story, progress: bridge.state.progress })).toBe(WHEEL_QUEST);
+  for (const t of ['poi_wheel', 'poi_troughs', 'poi_tank']) story = interact(STORY, story, t).state;
+  expect(story.quests[WHEEL_QUEST]!.stage).toBe('plan');
+  const req = requestChallenge(bridge.state.learning, WHEEL_PLAN, PID);
+  if (req.kind === 'already_resolved') throw new Error('unexpected');
+  let ls = req.state;
+  if (how === 'solve') {
+    const e = submitAnswer(ls, WHEEL_PLAN, answerOf(ls, WHEEL_PLAN), 'ws1', 110);
+    if (e.kind !== 'evaluated') throw new Error(e.kind);
+    ls = e.state;
+  } else {
+    for (const id of ['ww1', 'ww2']) {
+      const e = submitAnswer(ls, WHEEL_PLAN, answerOf(ls, WHEEL_PLAN).map(() => '999'), id, 110);
+      if (e.kind !== 'evaluated') throw new Error(e.kind);
+      ls = e.state;
+    }
+    ls = revealSolution(ls, WHEEL_PLAN).state;
+  }
+  ls = resolveChallenge(ls, WHEEL_PLAN, 120).state;
+  story = applyEvent(STORY, story, 'ev_wheel_plan_resolved');
+  expect(story.quests[WHEEL_QUEST]!.stage).toBe('share');
+  return { story, learning: ls, progress: bridge.state.progress };
+}
+
+describe('finishing the wheel quest (one transaction)', () => {
+  it('opens only after the crossing, then pays 40 XP once for an actual correct share', () => {
+    const fresh = { story: initialStory(STORY), progress: initialProgress() };
+    expect(activeQuest(STORY, fresh)).toBe(BRIDGE_QUEST);
+    const s = readyToShare('adding');
+    const r = completeQuest(STORY, WHEEL_QUEST, s, wheelFacts, 9_000);
+    expect(r.kind).toBe('completed');
+    if (r.kind !== 'completed') return;
+    expect(r.receipt).toEqual({ id: 'rcpt_q_wheel_01_v1', source: WHEEL_QUEST, xp: 40, at: 9_000 });
+    expect(r.state.progress.xp).toBe(80);
+    expect(r.state.story.quests[WHEEL_QUEST]!.stage).toBe('done');
+    expect(r.state.story.flags).toContain('wheel_fixed');
+    expect(r.state.story.journal.slice(-2)).toEqual(['j_wheel_fixed', 'j_pulse_still']);
+    expect(r.state.learning.tokens.find((t) => t.contextId === 'wheel_plan')).toMatchObject({ consumed: true, energy: [4, 4, 4] });
+    expect(completionConsistent(STORY, r.state)).toBe(true);
+    // both quests finished: the objective rests on the last one
+    expect(activeQuest(STORY, r.state)).toBe(WHEEL_QUEST);
+    expect(completeQuest(STORY, WHEEL_QUEST, r.state, wheelFacts, 9_001).kind).toBe('already_completed');
+  });
+
+  it('a plan answer alone is not enough: gates that do not share 4, 4, 4 change nothing', () => {
+    const s = readyToShare('counting');
+    const r = completeQuest(STORY, WHEEL_QUEST, s, { ...wheelFacts, allocation: false }, 1);
+    expect(r).toMatchObject({ kind: 'not_ready', missing: ['allocation_matched'] });
+    expect(r.state).toBe(s);
+    const unequal = completeQuest(STORY, WHEEL_QUEST, s, { ...wheelFacts, energy: { expected: [6, 3, 3], source: 12 } }, 1);
+    expect(unequal).toMatchObject({ kind: 'not_ready', missing: ['energy_configuration'] });
+  });
+
+  it('the same reward and world at every readiness, and when the plan was shown', () => {
+    const all = (['counting', 'adding', 'multiplying', 'fractions_ratios', 'unsure'] as Readiness[]).map((r) => completeQuest(STORY, WHEEL_QUEST, readyToShare(r), wheelFacts, 9));
+    const shown = completeQuest(STORY, WHEEL_QUEST, readyToShare('counting', 'reveal'), wheelFacts, 9);
+    for (const r of [...all, shown]) {
+      if (r.kind !== 'completed') throw new Error(r.kind);
+      expect(r.state.progress.xp).toBe(80);
+      expect([...r.state.story.flags].sort()).toEqual([...(all[0] as { state: QuestSnapshot }).state.story.flags].sort());
+    }
+    if (shown.kind === 'completed') expect(shown.state.learning.tokens.find((t) => t.contextId === 'wheel_plan')!.result).toBe('revealed');
   });
 });

@@ -17,7 +17,9 @@ import { fits } from '../domain/world/movement.ts';
 import { columnKey, groundHeight, isAuthoredSolid, zoneAt, type Region } from '../domain/world/region.ts';
 import { emptyWorld, isMixedColor, isSolid } from '../domain/world/state.ts';
 import { MATERIAL_IDS, MATERIALS } from './materials.ts';
-import { BRIDGE_ENERGY_CONFIGURATION, BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY } from './challenges.ts';
+import { BRIDGE_ENERGY_CONFIGURATION, BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, WHEEL_PLAN } from './challenges.ts';
+import { DEVICES, WHEEL_DEVICE } from './devices.ts';
+import { deviceProblems } from '../domain/magic/flow.ts';
 import { validateStory } from '../domain/narrative/story.ts';
 import { inBoundsXZ } from '../domain/world/region.ts';
 import { catalogProblems, PIECES } from './catalog.ts';
@@ -182,7 +184,11 @@ export function validateStoryContent(raw: unknown, region: Region): ContentRepor
   const r = validateStory(raw);
   if (!r.ok) return { errors: r.errors.map((e) => `story: ${e}`), facts: [] };
   const errors: string[] = [];
-  for (const p of [...r.value.npcs.map((n) => ({ id: n.id, at: n.position })), ...r.value.inspectables.map((i) => ({ id: i.id, at: i.position }))]) {
+  const places = [
+    ...r.value.npcs.flatMap((n) => [{ id: n.id, at: n.position }, ...n.stations.map((st) => ({ id: `${n.id} (from ${st.flag})`, at: st.position }))]),
+    ...r.value.inspectables.map((i) => ({ id: i.id, at: i.position })),
+  ];
+  for (const p of places) {
     const x = Math.floor(p.at[0]), z = Math.floor(p.at[2]);
     if (!inBoundsXZ(region, x, z)) errors.push(`story: ${p.id} is outside the region`);
     else if (groundHeight(region, x, z) !== p.at[1]) errors.push(`story: ${p.id} is not standing on the ground (y ${p.at[1]} vs ${groundHeight(region, x, z)})`);
@@ -190,11 +196,12 @@ export function validateStoryContent(raw: unknown, region: Region): ContentRepor
   }
   const q = [...r.value.quests.values()];
   const facts = [`story ${r.value.chapter}: ${q.length} quest(s), ${r.value.triggers.length} conversations, ${r.value.journal.size} journal entries; every stage reachable`];
-  // a quest that finishes a guided project must name the region's real project zone
+  // a quest that finishes a guided project must name the region's real project zone, or a real device
   for (const quest of q) {
     const c = quest.completion;
-    if (c && !region.zones.some((z) => z.id === c.project && z.kind === 'community_project')) errors.push(`story: ${quest.id} completes unknown project ${c.project}`);
+    if (c && !region.zones.some((z) => z.id === c.project && z.kind === 'community_project') && !DEVICES.some((d) => d.id === c.project)) errors.push(`story: ${quest.id} completes unknown project ${c.project}`);
   }
+  for (const d of DEVICES) errors.push(...deviceProblems(d).map((e) => `device: ${e}`));
   // residents' routes: walkable on the finished world (deck laid), never through a resident, and over the crossing
   const deck = region.bridge;
   const finished = emptyWorld();
@@ -205,7 +212,8 @@ export function validateStoryContent(raw: unknown, region: Region): ContentRepor
     deckColumns.add(`${cell[0]},${cell[2]}`);
   }
   const world = { ...finished, edits };
-  const npcCells = new Set(r.value.npcs.map((n) => cellKey([Math.floor(n.position[0]), Math.floor(n.position[1]), Math.floor(n.position[2])])));
+  // a walker never passes through a resident, wherever the story has them standing
+  const npcCells = new Set(r.value.npcs.flatMap((n) => [n.position, ...n.stations.map((st) => st.position)]).map((at) => cellKey([Math.floor(at[0]), Math.floor(at[1]), Math.floor(at[2])])));
   const solid = (c: Vec3i) => isSolid(region, world, c) || npcCells.has(cellKey(c));
   const grid: GuideGrid = {
     minX: region.origin[0], minZ: region.origin[1], maxX: region.origin[0] + region.size[0] - 1, maxZ: region.origin[1] + region.size[2] - 1,
@@ -255,19 +263,41 @@ export function validateAll(skillsRaw: unknown, sliceRaw: unknown, region: Regio
   };
 }
 
-/** The story's bridge completion pays exactly the contract's reward and checks exactly the contract's requirements. */
+/**
+ * The story's completions pay exactly the contract's rewards: the bridge after
+ * exactly the contract's checks; the wheel only for an actual correct share of
+ * the contract's source into its branches (the plan answer alone is not enough).
+ */
 export function validateCompletionTerms(storyRaw: unknown, sliceRaw: unknown): ContentReport {
   const r = validateStory(storyRaw);
   const bridge = isObj(sliceRaw) && isObj(sliceRaw.bridge) ? sliceRaw.bridge : null;
-  if (!r.ok || !bridge) return { errors: [], facts: [] };
+  const wheel = isObj(sliceRaw) && isObj(sliceRaw.wheel) ? sliceRaw.wheel : null;
+  if (!r.ok || !bridge || !wheel) return { errors: [], facts: [] };
   const errors: string[] = [];
-  const quest = [...r.value.quests.values()].find((q) => q.completion?.challenge === BRIDGE_PLAN.id);
+  const facts: string[] = [];
+  const quests = [...r.value.quests.values()];
+  const quest = quests.find((q) => q.completion?.challenge === BRIDGE_PLAN.id);
   const c = quest?.completion;
   if (!quest || !c) return { errors: ['completion: no quest finishes the bridge repair'], facts: [] };
   if (c.rewardXp !== num(bridge.reward_xp)) errors.push(`completion: ${quest.id} pays ${c.rewardXp} XP, the contract says ${String(bridge.reward_xp)}`);
   const want = Array.isArray(bridge.completion_requires) ? [...bridge.completion_requires].map(String).sort() : [];
   if (JSON.stringify([...c.requires].sort()) !== JSON.stringify(want)) errors.push(`completion: ${quest.id} checks ${c.requires.join(', ')}, the contract requires ${want.join(', ')}`);
-  return errors.length ? { errors, facts: [] } : { errors, facts: [`completion: ${quest.id} pays ${c.rewardXp} XP once after ${c.requires.length} checks (${c.requires.join(', ')})`] };
+  else facts.push(`completion: ${quest.id} pays ${c.rewardXp} XP once after ${c.requires.length} checks (${c.requires.join(', ')})`);
+
+  const wq = quests.find((q) => q.completion?.challenge === WHEEL_PLAN.id);
+  const wc = wq?.completion;
+  if (!wq || !wc) return { errors: [...errors, 'completion: no quest finishes the water wheel'], facts };
+  const branches = Array.isArray(wheel.branches) ? wheel.branches.map(num) : [];
+  if (wc.rewardXp !== num(wheel.reward_xp)) errors.push(`completion: ${wq.id} pays ${wc.rewardXp} XP, the contract says ${String(wheel.reward_xp)}`);
+  if (wc.project !== WHEEL_DEVICE.id) errors.push(`completion: ${wq.id} is about ${wc.project}, not the wheel's tank ${WHEEL_DEVICE.id}`);
+  if (WHEEL_DEVICE.source !== num(wheel.source_energy) || JSON.stringify(WHEEL_DEVICE.shares) !== JSON.stringify(branches))
+    errors.push(`completion: the tank shares ${WHEEL_DEVICE.source} as ${WHEEL_DEVICE.shares.join(', ')}, the contract says ${String(wheel.source_energy)} as ${branches.join(', ')}`);
+  if (JSON.stringify(WHEEL_PLAN.energyConfiguration) !== JSON.stringify(branches)) errors.push(`completion: the wheel plan records ${WHEEL_PLAN.energyConfiguration.join(', ')}, the contract shares ${branches.join(', ')}`);
+  for (const need of ['learning_resolution', 'energy_configuration', 'allocation_matched'] as const) {
+    if (!wc.requires.includes(need)) errors.push(`completion: ${wq.id} must check ${need} (commit only an actual correct allocation)`);
+  }
+  if (!errors.length) facts.push(`completion: ${wq.id} pays ${wc.rewardXp} XP once, only when the gates share ${WHEEL_DEVICE.source} units as ${WHEEL_DEVICE.shares.join(' + ')}`);
+  return { errors, facts: errors.length ? [] : facts };
 }
 
 /** Every piece is in the kit once, every material and paint colour is unique and named, colours are real colours. */

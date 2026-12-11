@@ -85,7 +85,8 @@ const NOT_READY_TEXT: Readonly<Record<Missing, string>> = {
   learning_resolution: 'The repair needs its plan first.',
   energy_configuration: 'The stabilizer is not set up yet.',
   walkable_connection: 'Something is in the way on the crossing.',
-  wrong_stage: 'The crossing is not ready yet.',
+  allocation_matched: 'Set the three gates first, so every unit goes to a trough.',
+  wrong_stage: 'That is not ready yet.',
 };
 
 /** Where the guide arrow leads: a person, a place, the plank stack or the next deck spot. */
@@ -619,6 +620,7 @@ export class Game {
       matched: this.projectProgress().complete,
       walkable: this.crossingWalkable(),
       energy: { expected: BRIDGE_PLAN.energyConfiguration, source: BRIDGE_SOURCE_ENERGY },
+      allocation: false,
     }, this.clock.now());
     if (r.kind !== 'completed') return r;
     this.story = r.state.story;

@@ -19,12 +19,16 @@
       "position": [14.6, 2, 11.3],
       "facing": 0.6,
       "talk_radius": 2.0,
-      "fallback_lines": ["Page forty-one. Or is it fourteen? My notebook is organized by feelings."]
+      "fallback_lines": ["Page forty-one. Or is it fourteen? My notebook is organized by feelings."],
+      "stations": [{ "flag": "crossed", "position": [35.4, 2, 23.6], "facing": 3.1416 }]
     }
   ],
   "inspectables": [
     { "id": "poi_crossing", "position": [17.9, 2, 11.5], "radius": 2.6, "action_label": "Look at the crossing" },
-    { "id": "poi_plot", "position": [6.9, 2, 5.9], "radius": 4.5, "action_label": "Read the plot sign" }
+    { "id": "poi_plot", "position": [6.9, 2, 5.9], "radius": 4.5, "action_label": "Read the plot sign" },
+    { "id": "poi_wheel", "position": [26.6, 2, 19.8], "radius": 2.6, "action_label": "Look at the water wheel" },
+    { "id": "poi_troughs", "position": [36.6, 2, 21.8], "radius": 3.0, "action_label": "Look at the garden troughs" },
+    { "id": "poi_tank", "position": [32.0, 2, 21.4], "radius": 2.2, "action_label": "Look at the water tank" }
   ],
   "journal_entries": [
     { "id": "j_gap", "kind": "observation", "text": "The crossing is missing two rows of six deck planks. The water underneath is too deep to wade." },
@@ -32,9 +36,17 @@
     { "id": "j_thrum_frog", "kind": "theory", "text": "The field mouse thinks it might be a very large frog. Nobody has seen the frog." },
     { "id": "j_flood", "kind": "report", "text": "The inventor says the deck washed away in the spring flood." },
     { "id": "j_plan", "kind": "observation", "text": "Our plan: 12 deck planks in 2 rows of 6. The stabilizer's 12 units go 4 to channel A and 8 to channel B." },
-    { "id": "j_crossing_open", "kind": "observation", "text": "The crossing is open again: 12 deck planks in 2 rows of 6, and the stabilizer set to 4 units in channel A and 8 in channel B. An otter was the first across, before anyone could test it." }
+    { "id": "j_crossing_open", "kind": "observation", "text": "The crossing is open again: 12 deck planks in 2 rows of 6, and the stabilizer set to 4 units in channel A and 8 in channel B. An otter was the first across, before anyone could test it." },
+    { "id": "j_wheel_backward", "kind": "observation", "text": "The water wheel is turning backward, against the stream. Every few seconds it shudders: thump." },
+    { "id": "j_troughs_dry", "kind": "observation", "text": "The three garden troughs are dry, and they are exactly the same size." },
+    { "id": "j_tank_note", "kind": "report", "text": "A note from the inventor says every gate on the tank was shut on purpose, so no water is wasted." },
+    { "id": "j_spill_theory", "kind": "theory", "text": "The field mouse thinks the water spilling out of the full tank is pushing the wheel backward." },
+    { "id": "j_wheel_plan", "kind": "observation", "text": "Our plan: share the tank's 12 units equally, 4 into each of the 3 troughs." },
+    { "id": "j_wheel_fixed", "kind": "observation", "text": "The gates are open: all 12 units went to the gardens, 4 in each trough. The spill stopped and the wheel turns with the stream again." },
+    { "id": "j_pulse_still", "kind": "observation", "text": "Even with the wheel fixed, the thump comes back every few seconds, always at the same steady beat." },
+    { "id": "j_thrum_nearby", "kind": "theory", "text": "The field mouse thinks the thrum comes from something close by, not from the wheel. She has crossed out 'frog'." }
   ],
-  "flags": ["met_inventor", "gap_inspected", "heard_thrum", "plan_requested", "plan_resolved", "deck_laid", "crossing_open"],
+  "flags": ["met_inventor", "gap_inspected", "heard_thrum", "plan_requested", "plan_resolved", "deck_laid", "crossing_open", "crossed", "wheel_seen", "troughs_seen", "wheel_plan_requested", "wheel_plan_resolved", "wheel_fixed"],
   "quests": [
     {
       "id": "q_bridge_01",
@@ -61,6 +73,32 @@
         "event": "ev_bridge_complete",
         "reward_xp": 40,
         "requires": ["matched_components", "learning_resolution", "energy_configuration", "walkable_connection"]
+      }
+    },
+    {
+      "id": "q_wheel_01",
+      "title": "The backwards wheel",
+      "done_title": "The wheel turns the right way",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "crossing_open",
+      "why_the_child_cares": "The gardens across the stream grow food for the gathering, and their troughs have gone dry since the water wheel started turning backward.",
+      "stages": [
+        { "id": "look", "objective": "The water wheel downstream is turning the wrong way. Cross the stream and take a look.", "target": "poi_wheel" },
+        { "id": "troughs", "objective": "Look at the three garden troughs beside the wheel.", "target": "poi_troughs" },
+        { "id": "plan", "objective": "Look at the water tank. Why is no water reaching the gardens?", "target": "poi_tank" },
+        { "id": "share", "objective": "Share the water: by the tank, set the three gates, then open them.", "target": "poi_tank" },
+        { "id": "done", "objective": "The wheel turns the right way! But the thump is still there. Explore, or build on your meadow.", "target": null }
+      ],
+      "initial_stage": "look",
+      "reward_receipt_id": "rcpt_q_wheel_01_v1",
+      "completion": {
+        "stage": "share",
+        "project": "wheel_01",
+        "challenge": "wheel_plan",
+        "event": "ev_wheel_fixed",
+        "reward_xp": 40,
+        "requires": ["learning_resolution", "energy_configuration", "allocation_matched"]
       }
     }
   ],
@@ -133,6 +171,26 @@
       "effects": { "complete_quest": "q_bridge_01" }
     },
     {
+      "id": "t_inventor_wheel",
+      "target": "npc_inventor",
+      "when": { "quest": "q_wheel_01", "stage_in": ["troughs", "plan", "share"] },
+      "lines": [
+        { "speaker": "npc_inventor", "text": "My water wheel? It turns backward now, on purpose. It is an efficiency improvement!" },
+        { "speaker": "npc_inventor", "text": "Not one drop leaves that tank. I am sure the gardens are fine. Fairly sure." }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_inventor_wheel_done",
+      "target": "npc_inventor",
+      "when": { "quest": "q_wheel_01", "stage_in": ["done"] },
+      "lines": [
+        { "speaker": "npc_inventor", "text": "You opened all my gates? Hmm. The gardens do look happier." },
+        { "speaker": "npc_inventor", "text": "I may need to rethink my improvement. Later. After a snack." }
+      ],
+      "effects": {}
+    },
+    {
       "id": "t_inventor_done",
       "target": "npc_inventor",
       "when": { "quest": "q_bridge_01", "stage_in": ["done"] },
@@ -167,6 +225,157 @@
       "effects": { "add_flags": ["heard_thrum"], "add_journal": ["j_thrum_heard", "j_thrum_frog"] }
     },
     {
+      "id": "t_mouse_after_bridge",
+      "target": "npc_field_mouse",
+      "when": { "quest": "q_wheel_01", "stage_in": ["look"], "flags_all": ["crossing_open"], "flags_none": ["crossed"] },
+      "lines": [
+        { "speaker": "npc_field_mouse", "text": "Listen! The thrum is louder now, and it comes from downstream." },
+        { "speaker": "npc_field_mouse", "text": "You go across first. I will be right behind you, with my notebook!" }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_mouse_gardens_first",
+      "target": "npc_field_mouse",
+      "when": { "quest": "q_wheel_01", "stage_in": ["look"], "flags_all": ["crossed"] },
+      "lines": [
+        { "speaker": "npc_field_mouse", "text": "Over here! I crossed right behind you. Look at the water wheel!" },
+        { "speaker": "npc_field_mouse", "text": "It is turning the wrong way. And that thump every few seconds? That is my thrum!" }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_mouse_troughs",
+      "target": "npc_field_mouse",
+      "when": { "quest": "q_wheel_01", "stage_in": ["troughs"] },
+      "lines": [{ "speaker": "npc_field_mouse", "text": "Have a look at the garden troughs. Something is wrong with the water." }],
+      "effects": {}
+    },
+    {
+      "id": "t_mouse_plan",
+      "target": "npc_field_mouse",
+      "when": { "quest": "q_wheel_01", "stage_in": ["plan", "share"] },
+      "lines": [{ "speaker": "npc_field_mouse", "text": "The tank is the key, I am sure of it. Twelve units, and three troughs to share them with." }],
+      "effects": {}
+    },
+    {
+      "id": "t_mouse_wheel_done",
+      "target": "npc_field_mouse",
+      "when": { "quest": "q_wheel_01", "stage_in": ["done"] },
+      "lines": [
+        { "speaker": "npc_field_mouse", "text": "Thump... thump... Always the same beat, like a slow heart." },
+        { "speaker": "npc_field_mouse", "text": "It comes from somewhere close by. I have crossed out frog in my notebook. Twice." }
+      ],
+      "effects": { "add_journal": ["j_thrum_nearby"] }
+    },
+    {
+      "id": "t_wheel_first",
+      "target": "poi_wheel",
+      "when": { "quest": "q_wheel_01", "stage_in": ["look"], "flags_all": ["crossing_open"], "flags_none": ["troughs_seen"] },
+      "lines": [
+        { "speaker": null, "text": "The wheel is turning backward, against the stream. Water slops off its paddles the wrong way." },
+        { "speaker": null, "text": "Thump... thump... Every few seconds, the whole wheel shudders." },
+        { "speaker": "npc_field_mouse", "text": "That thump is my thrum! I knew it was not a frog. Well, I hoped." },
+        { "speaker": "npc_field_mouse", "text": "And look at the gardens. Every trough is bone dry!" }
+      ],
+      "effects": { "add_flags": ["wheel_seen"], "add_journal": ["j_wheel_backward"], "advance_if": { "quest": "q_wheel_01", "from": ["look"], "to": "troughs" } }
+    },
+    {
+      "id": "t_wheel_first_after_troughs",
+      "target": "poi_wheel",
+      "when": { "quest": "q_wheel_01", "stage_in": ["look"], "flags_all": ["crossing_open", "troughs_seen"] },
+      "lines": [
+        { "speaker": null, "text": "The wheel is turning backward, against the stream. Water slops off its paddles the wrong way." },
+        { "speaker": null, "text": "Thump... thump... Every few seconds, the whole wheel shudders." },
+        { "speaker": "npc_field_mouse", "text": "That thump is my thrum! I knew it was not a frog. Well, I hoped." },
+        { "speaker": "npc_field_mouse", "text": "And look at the gardens. Every trough is bone dry!" }
+      ],
+      "effects": { "add_flags": ["wheel_seen"], "add_journal": ["j_wheel_backward"], "advance_if": { "quest": "q_wheel_01", "from": ["look"], "to": "plan" } }
+    },
+    {
+      "id": "t_wheel_backward",
+      "target": "poi_wheel",
+      "when": { "quest": "q_wheel_01", "stage_in": ["troughs", "plan", "share"] },
+      "lines": [{ "speaker": null, "text": "Still turning backward, with that thump every few seconds." }],
+      "effects": {}
+    },
+    {
+      "id": "t_wheel_fixed",
+      "target": "poi_wheel",
+      "when": { "quest": "q_wheel_01", "stage_in": ["done"] },
+      "lines": [{ "speaker": null, "text": "The wheel turns with the stream now, but every few seconds... thump. Still there." }],
+      "effects": {}
+    },
+    {
+      "id": "t_troughs_first",
+      "target": "poi_troughs",
+      "when": { "quest": "q_wheel_01", "stage_in": ["look", "troughs"], "flags_all": ["crossing_open"], "flags_none": ["troughs_seen"] },
+      "lines": [
+        { "speaker": null, "text": "Three garden troughs, for carrots, cabbages and sunflowers. All three are dry, and the plants are drooping." },
+        { "speaker": null, "text": "The troughs are exactly the same size. Each one gets its water through its own gate on the channel." },
+        { "speaker": "npc_field_mouse", "text": "Same size, all three. I am writing that down. I have a feeling it matters." }
+      ],
+      "effects": { "add_flags": ["troughs_seen"], "add_journal": ["j_troughs_dry"], "advance_if": { "quest": "q_wheel_01", "from": ["troughs"], "to": "plan" } }
+    },
+    {
+      "id": "t_troughs_again",
+      "target": "poi_troughs",
+      "when": { "quest": "q_wheel_01", "stage_in": ["look", "troughs", "plan", "share"], "flags_all": ["troughs_seen"] },
+      "lines": [{ "speaker": null, "text": "Three thirsty troughs, all exactly the same size." }],
+      "effects": {}
+    },
+    {
+      "id": "t_troughs_done",
+      "target": "poi_troughs",
+      "when": { "quest": "q_wheel_01", "stage_in": ["done"] },
+      "lines": [{ "speaker": null, "text": "Four units in every trough, and the gardens are perking up." }],
+      "effects": {}
+    },
+    {
+      "id": "t_tank_early",
+      "target": "poi_tank",
+      "when": { "quest": "q_wheel_01", "stage_in": ["look", "troughs"], "flags_all": ["crossing_open"] },
+      "lines": [{ "speaker": null, "text": "A big water tank, so full that it spills over onto the wheel. There is a note pinned to it." }],
+      "effects": {}
+    },
+    {
+      "id": "t_tank_plan",
+      "target": "poi_tank",
+      "when": { "quest": "q_wheel_01", "stage_in": ["plan"], "flags_none": ["wheel_plan_requested"] },
+      "lines": [
+        { "speaker": null, "text": "A note on the tank says: Efficiency improvement! All gates shut, so not one drop is wasted. Signed, the inventor." },
+        { "speaker": null, "text": "The tank holds 12 units of water. It is so full that it spills over, straight onto the wheel." },
+        { "speaker": "npc_field_mouse", "text": "That spill is pushing the wheel backward! If we share the 12 units out between the three troughs, it should stop." }
+      ],
+      "effects": { "add_flags": ["wheel_plan_requested"], "add_journal": ["j_tank_note", "j_spill_theory"], "request_challenge": "wheel_plan" }
+    },
+    {
+      "id": "t_tank_plan_again",
+      "target": "poi_tank",
+      "when": { "quest": "q_wheel_01", "stage_in": ["plan"] },
+      "lines": [{ "speaker": null, "text": "Twelve units in the tank, and three troughs to share them with." }],
+      "effects": { "request_challenge": "wheel_plan" }
+    },
+    {
+      "id": "t_tank_share",
+      "target": "poi_tank",
+      "when": { "quest": "q_wheel_01", "stage_in": ["share"] },
+      "lines": [
+        { "speaker": null, "text": "The gates open. Water rushes along the channel, and four units drop into every trough." },
+        { "speaker": null, "text": "The spill stops. The wheel slows... and turns the right way, with the stream!" },
+        { "speaker": "npc_field_mouse", "text": "It worked! And the gardens are drinking it all up!" },
+        { "speaker": "npc_field_mouse", "text": "But listen: thump... thump. The thrum is still there, so it is not coming from the wheel at all." }
+      ],
+      "effects": { "complete_quest": "q_wheel_01" }
+    },
+    {
+      "id": "t_tank_done",
+      "target": "poi_tank",
+      "when": { "quest": "q_wheel_01", "stage_in": ["done"] },
+      "lines": [{ "speaker": null, "text": "The tank shares its water fairly now. Not a drop spills onto the wheel." }],
+      "effects": {}
+    },
+    {
       "id": "t_plot_sign",
       "target": "poi_plot",
       "when": {},
@@ -174,11 +383,14 @@
       "effects": {}
     }
   ],
-  "challenges": [{ "id": "bridge_plan", "quest": "q_bridge_01" }],
+  "challenges": [{ "id": "bridge_plan", "quest": "q_bridge_01" }, { "id": "wheel_plan", "quest": "q_wheel_01" }],
   "events": [
     { "id": "ev_bridge_plan_resolved", "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "build" }, "add_flags": ["plan_resolved"], "add_journal": ["j_plan"] } },
     { "id": "ev_bridge_deck_laid", "effects": { "advance_if": { "quest": "q_bridge_01", "from": ["build"], "to": "finish" }, "add_flags": ["deck_laid"] } },
-    { "id": "ev_bridge_complete", "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "done" }, "add_flags": ["crossing_open"], "add_journal": ["j_crossing_open"] } }
+    { "id": "ev_bridge_complete", "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "done" }, "add_flags": ["crossing_open"], "add_journal": ["j_crossing_open"] } },
+    { "id": "ev_reached_north_bank", "effects": { "add_flags": ["crossed"] } },
+    { "id": "ev_wheel_plan_resolved", "effects": { "set_stage": { "quest": "q_wheel_01", "stage": "share" }, "add_flags": ["wheel_plan_resolved"], "add_journal": ["j_wheel_plan"] } },
+    { "id": "ev_wheel_fixed", "effects": { "set_stage": { "quest": "q_wheel_01", "stage": "done" }, "add_flags": ["wheel_fixed"], "add_journal": ["j_wheel_fixed", "j_pulse_still"] } }
   ],
   "walkers": [
     {

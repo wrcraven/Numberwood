@@ -33,6 +33,8 @@ export type ResultType = 'independent' | 'assisted' | 'revealed' | 'abandoned';
 export interface ChallengeContext {
   readonly id: string;
   readonly version: number;
+  /** the question panel's heading ("The deck plan") */
+  readonly title: string;
   /** variants in increasing tier order; index = tier */
   readonly tiers: readonly VariantInstance[];
   /** optional same-tier alternatives (e.g. fraction instead of ratio) */

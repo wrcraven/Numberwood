@@ -11,14 +11,24 @@ export interface Line {
   readonly text: string;
 }
 
+/** Where a resident stands once a story flag is set (e.g. the field mouse follows the thrum across the stream). */
+export interface NpcStation {
+  readonly flag: string;
+  readonly position: readonly [number, number, number];
+  readonly facing: number;
+}
+
 export interface NpcDef {
   readonly id: string;
   readonly roleLabel: string;
   readonly species: string;
+  /** where the resident stands before any station applies */
   readonly position: readonly [number, number, number];
   readonly facing: number;
   readonly talkRadius: number;
   readonly fallbackLines: readonly string[];
+  /** later places, in story order: the last one whose flag is set wins */
+  readonly stations: readonly NpcStation[];
 }
 
 export interface InspectableDef {
@@ -34,15 +44,19 @@ export interface JournalDef {
   readonly text: string;
 }
 
-/** What a guided repair must have before it counts as done (SLICE_CONTRACT completion_requires). */
-export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection';
-export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection'];
+/**
+ * What a guided repair must have before it counts as done (SLICE_CONTRACT
+ * bridge.completion_requires, plus the wheel's "commit only actual correct
+ * allocation": every stored unit reaches a branch, each branch gets its share).
+ */
+export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection' | 'allocation_matched';
+export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection', 'allocation_matched'];
 
 /** How a quest is finished: one atomic transaction, run when the player talks to the quest giver in `stage`. */
 export interface CompletionDef {
   /** the stage in which talking completes the quest */
   readonly stage: string;
-  /** zone id of the guided project whose cells must all be built */
+  /** what the work is about: the zone of a guided build (the bridge deck) or a device (the wheel's tank) */
   readonly project: string;
   /** learning context whose single-use token the completion consumes */
   readonly challenge: string;
@@ -64,6 +78,8 @@ export interface QuestDef {
   readonly initialStage: string;
   readonly rewardReceiptId: string;
   readonly completion: CompletionDef | null;
+  /** the quest only appears once this flag is set (null: from the start) */
+  readonly opensWith: string | null;
 }
 
 /**
@@ -165,9 +181,18 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
     const fb = strArr(n.fallback_lines) ? n.fallback_lines : [];
     if (fb.length === 0) errors.push(`${n.id}: needs at least one fallback line`);
     fb.forEach((l, j) => text(l, `${n.id}.fallback_lines[${j}]`));
+    const stations: NpcStation[] = [];
+    for (const [j, st] of (Array.isArray(n.stations) ? n.stations : []).entries()) {
+      if (!isObj(st) || !vec3(st.position) || typeof st.flag !== 'string') {
+        errors.push(`${n.id}.stations[${j}]: needs a flag and a position`);
+        continue;
+      }
+      stations.push({ flag: st.flag, position: st.position, facing: typeof st.facing === 'number' ? st.facing : 0 });
+    }
+    if (n.stations !== undefined && !Array.isArray(n.stations)) errors.push(`${n.id}: stations must be a list`);
     npcs.push({
       id: n.id, roleLabel: String(n.role_label), species: String(n.species), position: vec3(n.position) ? n.position : [0, 0, 0],
-      facing: typeof n.facing === 'number' ? n.facing : 0, talkRadius: Number(n.talk_radius), fallbackLines: fb,
+      facing: typeof n.facing === 'number' ? n.facing : 0, talkRadius: Number(n.talk_radius), fallbackLines: fb, stations,
     });
   }
   const inspectables: InspectableDef[] = [];
@@ -184,6 +209,7 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
   }
   const flags = new Set<string>();
   for (const f of strArr(raw.flags) ? raw.flags : []) if (claim(f, 'flags')) flags.add(f);
+  for (const n of npcs) for (const st of n.stations) if (!flags.has(st.flag)) errors.push(`${n.id}: station flag ${st.flag} is not a flag`);
   const quests = new Map<string, QuestDef>();
   for (const [i, q] of (Array.isArray(raw.quests) ? raw.quests : []).entries()) {
     if (!isObj(q) || !claim(q.id, `quests[${i}]`)) continue;
@@ -211,9 +237,18 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
     }
     const title = text(q.title, `${q.id}.title`);
     const doneTitle = q.done_title === undefined ? title : text(q.done_title, `${q.id}.done_title`);
-    quests.set(q.id, { id: q.id, title, doneTitle, version: Number(q.version), stages, initialStage: String(q.initial_stage), rewardReceiptId: String(q.reward_receipt_id), completion });
+    let opensWith: string | null = null;
+    if (q.opens_with !== undefined && q.opens_with !== null) {
+      if (typeof q.opens_with !== 'string' || !flags.has(q.opens_with)) errors.push(`${q.id}: opens_with ${String(q.opens_with)} is not a flag`);
+      else opensWith = q.opens_with;
+    }
+    quests.set(q.id, {
+      id: q.id, title, doneTitle, version: Number(q.version), stages, initialStage: String(q.initial_stage), rewardReceiptId: String(q.reward_receipt_id), completion, opensWith,
+    });
   }
 
+  const receiptIds = [...quests.values()].map((q) => q.rewardReceiptId);
+  if (new Set(receiptIds).size !== receiptIds.length) errors.push('quests: every quest needs its own reward_receipt_id');
   const targets = new Set([...npcs.map((n) => n.id), ...inspectables.map((p) => p.id)]);
   const speakers = new Set(npcs.map((n) => n.id));
   for (const q of quests.values()) for (const st of q.stages) if (st.target !== null && !targets.has(st.target)) errors.push(`${q.id}.${st.id}: guide target ${st.target} is not a resident or place`);
@@ -408,6 +443,21 @@ export function isPastStage(defs: StoryDefs, s: StoryState, quest: string, stage
   const at = s.quests[quest]?.stage;
   const i = stageIndex(defs, quest, stage);
   return at !== undefined && i >= 0 && stageIndex(defs, quest, at) > i;
+}
+
+/** Where a resident stands right now: the last station whose flag is set, else where they started. */
+export function npcPlace(npc: NpcDef, s: Pick<StoryState, 'flags'>): { position: readonly [number, number, number]; facing: number } {
+  for (let i = npc.stations.length - 1; i >= 0; i--) {
+    const st = npc.stations[i]!;
+    if (s.flags.includes(st.flag)) return { position: st.position, facing: st.facing };
+  }
+  return { position: npc.position, facing: npc.facing };
+}
+
+/** Has the quest appeared yet (no opening flag, or the flag is set)? */
+export function questOpen(defs: StoryDefs, s: Pick<StoryState, 'flags'>, quest: string): boolean {
+  const q = defs.quests.get(quest);
+  return !!q && (q.opensWith === null || s.flags.includes(q.opensWith));
 }
 
 export function currentObjective(defs: StoryDefs, s: StoryState, quest: string): string {

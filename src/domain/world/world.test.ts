@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { BASIC_MATERIAL_IDS } from '../../content/materials.ts';
-import { BANK, CORE, ORIGIN_X, PLANK_STACK, PLOT, RIM, TREES, WOODLAND, isMeadowColumn } from '../../content/woodland.ts';
+import { BANK, CORE, ORIGIN_X, PLANK_STACK, PLOT, RIM, STREAM_MAX_Z, TREES, WOODLAND, isMeadowColumn } from '../../content/woodland.ts';
 import { STORY } from '../../content/story.ts';
 import { BRIDGE_PROJECT } from '../../content/projects.ts';
 import { blueprintCells, deckMeetsBanks } from './blueprint.ts';
@@ -372,15 +372,22 @@ describe('the bigger woodland: open to look at, linear to play', () => {
     expect([...after].filter((k) => Number(k.split(',')[1]) > 18).length).toBeGreaterThan(1500);
   });
 
-  it('every story place and the plank stack can be walked to from spawn', () => {
-    const r = reachable(emptyWorld());
-    const near = (x: number, z: number, radius: number) => [...r].some((k) => {
+  it('every story place and the plank stack can be walked to from spawn (across the stream once the deck is laid)', () => {
+    const before = reachable(emptyWorld());
+    const after = reachable(withDeck());
+    const near = (r: ReadonlySet<string>, x: number, z: number, radius: number) => [...r].some((k) => {
       const [cx, cz] = k.split(',').map(Number) as [number, number];
       return Math.hypot(cx + 0.5 - x, cz + 0.5 - z) <= radius;
     });
-    for (const n of STORY.npcs) expect(near(n.position[0], n.position[2], n.talkRadius), n.id).toBe(true);
-    for (const p of STORY.inspectables) expect(near(p.position[0], p.position[2], p.radius), p.id).toBe(true);
-    expect(near(PLANK_STACK.x + 0.5, PLANK_STACK.z + 0.5, 1.3)).toBe(true);
+    // the wheel, its gardens and tank are across the stream: the second quest waits for the crossing
+    const across = (z: number) => z > STREAM_MAX_Z;
+    const check = (id: string, at: readonly number[], radius: number) => expect(near(across(at[2]!) ? after : before, at[0]!, at[2]!, radius), id).toBe(true);
+    for (const n of STORY.npcs) {
+      check(n.id, n.position, n.talkRadius);
+      for (const st of n.stations) check(`${n.id} from ${st.flag}`, st.position, n.talkRadius);
+    }
+    for (const p of STORY.inspectables) check(p.id, p.position, p.radius);
+    expect(near(before, PLANK_STACK.x + 0.5, PLANK_STACK.z + 0.5, 1.3)).toBe(true);
   });
 
   it('the rim of cliffs closes the world: it can be seen but never climbed', () => {

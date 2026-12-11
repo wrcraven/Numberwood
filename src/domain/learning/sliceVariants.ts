@@ -14,10 +14,31 @@ export type SliceSkillId =
   | 'fraction_of_quantity'
   | 'ratio_share';
 
+/** What the pictured things are called, so captions and explainers talk about the real thing (deck tiles, water containers). */
+export interface Things {
+  /** 'tile', 'container', 'unit' */
+  readonly one: string;
+  readonly many: string;
+  /** how the whole set is named in a sentence: 'deck tiles', 'energy units' */
+  readonly all: string;
+  /** what one row of the picture is: 'row', 'group', 'part' */
+  readonly group: string;
+  readonly groups: string;
+  /** what is being worked on, for an explainer's title: 'the deck' */
+  readonly topic: string;
+  /** the picture's style: deck tiles, water jars, energy or water dots */
+  readonly look: 'tiles' | 'jars' | 'energy' | 'water';
+}
+
+export const DECK_TILES: Things = { one: 'tile', many: 'tiles', all: 'deck tiles', group: 'row', groups: 'rows', topic: 'the deck', look: 'tiles' };
+export const ENERGY_UNITS: Things = { one: 'unit', many: 'units', all: 'energy units', group: 'part', groups: 'parts', topic: 'the energy', look: 'energy' };
+export const WATER_CONTAINERS: Things = { one: 'container', many: 'containers', all: 'containers', group: 'group', groups: 'groups', topic: 'the containers', look: 'jars' };
+export const WATER_UNITS: Things = { one: 'unit', many: 'units', all: 'units of water', group: 'garden', groups: 'gardens', topic: 'the water', look: 'water' };
+
 /** What the question panel draws. Counts come from the same parameters as the answer. */
 export type Representation =
-  | { readonly kind: 'array'; readonly rows: number; readonly cols: number; readonly groupsOf?: number }
-  | { readonly kind: 'shares'; readonly total: number; readonly parts: readonly number[]; readonly labels: readonly string[] };
+  | { readonly kind: 'array'; readonly rows: number; readonly cols: number; readonly groupsOf?: number; readonly things: Things }
+  | { readonly kind: 'shares'; readonly total: number; readonly parts: readonly number[]; readonly labels: readonly string[]; readonly things: Things };
 
 export interface Misconception {
   /** normalized submitted answer, e.g. "6" or "6, 6" */
@@ -72,7 +93,7 @@ export function bridgeVariants(p: BridgePlanParams): VariantInstance[] {
   const [a, b] = [unit * p.ratio[0], unit * p.ratio[1]];
   const rowsSum = repeat(p.rows, p.length).join(' + ');
   const third = exactDiv(total, p.fractionDenominator, 'fraction of deck');
-  const deck: Representation = { kind: 'array', rows: p.rows, cols: p.length };
+  const deck: Representation = { kind: 'array', rows: p.rows, cols: p.length, things: DECK_TILES };
   return [
     {
       skillId: 'count_objects',
@@ -119,7 +140,7 @@ export function bridgeVariants(p: BridgePlanParams): VariantInstance[] {
       fieldLabels: ['Tiles'],
       hints: [`${fractionWord[0]!.toUpperCase()}${fractionWord.slice(1)} means split the tiles into ${p.fractionDenominator} equal groups.`, `${total} tiles in ${p.fractionDenominator} equal groups. How many in each group?`],
       worked: `${total} ÷ ${p.fractionDenominator} = ${third}, so ${fractionWord} of ${total} is ${third}.`,
-      representation: { kind: 'array', rows: p.rows, cols: p.length, groupsOf: third },
+      representation: { kind: 'array', rows: p.rows, cols: p.length, groupsOf: third, things: DECK_TILES },
       misconceptions: [
         { answer: String(total * p.fractionDenominator), tag: 'multiplied_not_divided', feedback: `One ${fractionWord.split(' ')[1]} is a smaller part of the deck, so the answer is less than ${total}.` },
         { answer: String(total - p.fractionDenominator), tag: 'subtracted_denominator', feedback: `Not quite. Split all ${total} tiles into ${p.fractionDenominator} equal groups instead.` },
@@ -137,7 +158,7 @@ export function bridgeVariants(p: BridgePlanParams): VariantInstance[] {
         `${p.sourceEnergy} units ÷ ${parts} parts = ${unit} units in each part.`,
       ],
       worked: `A gets ${p.ratio[0]} part = ${a} units. B gets ${p.ratio[1]} parts = ${b} units. ${a} + ${b} = ${p.sourceEnergy}, so no energy is lost or made up.`,
-      representation: { kind: 'shares', total: p.sourceEnergy, parts: [a, b], labels: ['A', 'B'] },
+      representation: { kind: 'shares', total: p.sourceEnergy, parts: [a, b], labels: ['A', 'B'], things: ENERGY_UNITS },
       misconceptions: [
         { answer: `${b}, ${a}`, tag: 'ratio_reversed', feedback: 'Close! Check which channel should get more. B gets the bigger share.' },
         { answer: `${p.sourceEnergy / 2}, ${p.sourceEnergy / 2}`, tag: 'equal_split', feedback: `Those shares are equal. In ${p.ratio[0]}:${p.ratio[1]}, B gets ${p.ratio[1]} times as much as A.` },
@@ -158,8 +179,8 @@ export function wheelVariants(p: WheelParams): VariantInstance[] {
   const countWord = NUMBER_WORD[p.gardens];
   if (!fractionWord || !countWord) throw new RangeError('unsupported garden count');
   const sum = repeat(p.gardens, share).join(' + ');
-  const groups: Representation = { kind: 'array', rows: p.gardens, cols: share };
-  const sharesRep: Representation = { kind: 'shares', total: p.sourceEnergy, parts: repeat(p.gardens, share), labels: ['1', '2', '3', '4'].slice(0, p.gardens) };
+  const groups: Representation = { kind: 'array', rows: p.gardens, cols: share, things: WATER_CONTAINERS };
+  const sharesRep: Representation = { kind: 'shares', total: p.sourceEnergy, parts: repeat(p.gardens, share), labels: ['1', '2', '3', '4'].slice(0, p.gardens), things: WATER_UNITS };
   const total = share * p.gardens;
   return [
     {
