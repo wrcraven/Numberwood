@@ -73,6 +73,12 @@ export interface ChallengeView {
 
 const CHECKPOINT_INTERVAL_MS = 5000;
 
+/** guide grid markers: not worked out yet / no standing room */
+const UNKNOWN = -32767;
+const BLOCKED = -32768;
+/** the route search gives up after this many columns (the story's places are close together) */
+const GUIDE_SEARCH_LIMIT = 8000;
+
 /** Every cell the deck rail could ever occupy (the empty-world rail), for a quick bounds check. */
 const RAIL_BOUNDS = (() => {
   const cells = [...railCells(BRIDGE_PROJECT, emptyWorld())].map((k) => k.split(',').map(Number) as [number, number, number]);
@@ -530,33 +536,33 @@ export class Game {
     return null;
   }
 
-  /** Columns the explorer can stand in, for the guide (cached per world revision). */
+  /**
+   * Columns the explorer can stand in, for the guide. Worked out lazily, one
+   * column at a time as the route search asks, and forgotten when the world
+   * changes (so a big region costs only what the search actually visits).
+   */
   private guideGrid(): GuideGrid {
     const r = this.region;
-    const [ox, oz] = [0, 0];
-    const [w, h] = [r.size[0], r.size[2]];
+    const [ox, oz] = r.origin;
+    const [w, , h] = r.size;
     const key = `${this.world.revision}|${this.stackSolid}|${this.railSolid}`;
-    if (this.heightCache?.key !== key) {
-      const ys = new Int16Array(w * h);
-      for (let z = 0; z < h; z++) {
-        for (let x = 0; x < w; x++) {
-          const cx = x + ox, cz = z + oz;
-          // feet height: one above the highest solid cell in the column
-          let y = r.size[1] + 1;
-          while (y > -1 && !this.moveWorld.isSolid([cx, y - 1, cz])) y--;
-          const water = r.waterColumns.has(columnKey(cx, cz));
-          const blocked = this.moveWorld.isSolid([cx, y, cz]) || (water && y <= r.waterSurfaceY);
-          ys[x + z * w] = blocked ? -32768 : y;
-        }
-      }
-      this.heightCache = { key, ys };
-    }
+    if (this.heightCache?.key !== key) this.heightCache = { key, ys: new Int16Array(w * h).fill(UNKNOWN) };
     const ys = this.heightCache.ys;
+    const standAt = (cx: number, cz: number): number => {
+      // feet height: one above the highest solid cell in the column
+      let y = r.size[1] + 1;
+      while (y > -1 && !this.moveWorld.isSolid([cx, y - 1, cz])) y--;
+      const water = r.waterColumns.has(columnKey(cx, cz));
+      return this.moveWorld.isSolid([cx, y, cz]) || (water && y <= r.waterSurfaceY) ? BLOCKED : y;
+    };
     return {
       minX: ox, minZ: oz, maxX: ox + w - 1, maxZ: oz + h - 1,
       standY: (x, z) => {
-        const v = ys[x - ox + (z - oz) * w];
-        return v === undefined || v === -32768 ? null : v;
+        if (x < ox || z < oz || x >= ox + w || z >= oz + h) return null;
+        const i = x - ox + (z - oz) * w;
+        let v = ys[i]!;
+        if (v === UNKNOWN) v = ys[i] = standAt(x, z);
+        return v === BLOCKED ? null : v;
       },
     };
   }
@@ -569,7 +575,7 @@ export class Game {
     const key = `${cx},${cz}|${goal.id}|${goal.x},${goal.z}|${this.world.revision}|${this.stackSolid}|${this.railSolid}`;
     if (this.guideCache?.key === key) return this.guideCache.route;
     const g = this.guideGrid();
-    const path = findPath(g, [cx, cz], goal, goal.reach) ?? [];
+    const path = findPath(g, [cx, cz], goal, goal.reach, GUIDE_SEARCH_LIMIT) ?? [];
     const route: GuideRoute = { path, aim: path.length > 1 ? aimPoint(g, path) : null };
     this.guideCache = { key, route };
     return route;

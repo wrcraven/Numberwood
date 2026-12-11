@@ -37,9 +37,13 @@ export interface Blueprint {
 export interface Region {
   readonly id: string;
   readonly contentVersion: string;
+  /** earlier content versions of this region whose saves still mean the same places (the region only grew) */
+  readonly olderContent?: readonly string[];
   /** cells in x and z; y limit for edits */
   readonly size: readonly [number, number, number];
-  /** ground height per column, index x + z*sizeX; cells y < h are solid terrain */
+  /** the lowest x and z column: the region spans origin .. origin + size - 1 (so it can reach below 0) */
+  readonly origin: readonly [number, number];
+  /** ground height per column, index columnIndex(r, x, z); cells y < h are solid terrain */
   readonly heights: readonly number[];
   readonly waterColumns: ReadonlySet<string>;
   readonly waterSurfaceY: number;
@@ -55,12 +59,25 @@ export interface Region {
 export const columnKey = (x: number, z: number): string => `${x},${z}`;
 
 export function inBoundsXZ(r: Region, x: number, z: number): boolean {
-  return x >= 0 && z >= 0 && x < r.size[0] && z < r.size[2];
+  const [ox, oz] = r.origin;
+  return x >= ox && z >= oz && x < ox + r.size[0] && z < oz + r.size[2];
 }
+
+/** Index of a column in per-column arrays such as heights (only for columns in bounds). */
+export const columnIndex = (r: Region, x: number, z: number): number => x - r.origin[0] + (z - r.origin[1]) * r.size[0];
+
+/** Every column of the region, row by row. */
+export function forEachColumn(r: Region, fn: (x: number, z: number) => void): void {
+  const [ox, oz] = r.origin;
+  for (let z = oz; z < oz + r.size[2]; z++) for (let x = ox; x < ox + r.size[0]; x++) fn(x, z);
+}
+
+/** The middle of the region on the ground plane. */
+export const regionCentre = (r: Region): [number, number] => [r.origin[0] + r.size[0] / 2, r.origin[1] + r.size[2] / 2];
 
 export function groundHeight(r: Region, x: number, z: number): number {
   if (!inBoundsXZ(r, x, z)) return Number.POSITIVE_INFINITY;
-  return r.heights[x + z * r.size[0]]!;
+  return r.heights[columnIndex(r, x, z)]!;
 }
 
 /** Terrain + authored scenery only (no player edits). */

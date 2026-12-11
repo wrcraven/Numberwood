@@ -11,7 +11,7 @@ import { blueprintCells } from '../domain/world/blueprint.ts';
 import type { StoryDefs } from '../domain/narrative/story.ts';
 import { cellNoise } from '../domain/math/rng.ts';
 import { parseCellKey, type Vec3i } from '../domain/world/grid.ts';
-import type { Region } from '../domain/world/region.ts';
+import { groundHeight, regionCentre, type Region } from '../domain/world/region.ts';
 import type { WorldState } from '../domain/world/state.ts';
 import { populateAvatar } from './avatar.ts';
 import type { Appearance } from '../domain/avatar/appearance.ts';
@@ -60,7 +60,7 @@ export interface Pick {
   readonly planCell?: Vec3i;
 }
 
-export const CAMERA_LIMITS = { minPitch: 0.15, maxPitch: 1.25, minDistance: 4, maxDistance: 16 } as const;
+export const CAMERA_LIMITS = { minPitch: 0.15, maxPitch: 1.25, minDistance: 4, maxDistance: 26 } as const;
 
 class BlockLayer {
   private readonly meshes = new Map<string, THREE.InstancedMesh>();
@@ -173,6 +173,9 @@ export class WorldView {
   private readonly carriedPlanks: THREE.Group;
   private readonly deckRope: THREE.Group;
   private carryBounce = 0;
+  private viewChecks = 0;
+  private readonly sun: THREE.DirectionalLight;
+  private readonly dome: THREE.Mesh;
   private readonly ghostFill: THREE.Mesh;
   private readonly ghostEdges: THREE.LineSegments;
   private readonly plotGrid: THREE.LineSegments;
@@ -193,17 +196,21 @@ export class WorldView {
     this.renderer.shadowMap.enabled = quality.shadows;
     this.renderer.shadowMap.type = THREE.PCFShadowMap;
 
-    this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 140);
+    this.camera = new THREE.PerspectiveCamera(55, 1, 0.1, 160);
     const sky = new THREE.Color(0xbfe3f2);
     this.scene.background = sky;
-    this.scene.fog = new THREE.Fog(0xe9e4cf, 30, 75);
-    this.scene.add(this.skyDome());
+    this.scene.fog = new THREE.Fog(0xe9e4cf, 34, 96);
+    this.dome = this.skyDome();
+    this.scene.add(this.dome);
 
     const hemi = new THREE.HemisphereLight(0xdff1ff, 0x6b5a3a, 1.5);
     this.scene.add(hemi);
     const sun = new THREE.DirectionalLight(0xfff0d2, 2.6);
-    sun.position.set(region.size[0] / 2 - 14, 28, region.size[2] / 2 - 12);
-    sun.target.position.set(region.size[0] / 2, 0, region.size[2] / 2);
+    // the sun's shadow box follows the explorer (see followSun), so a big region keeps crisp shadows nearby
+    const [cx, cz] = regionCentre(region);
+    sun.position.set(cx + SUN_OFFSET[0], SUN_OFFSET[1], cz + SUN_OFFSET[2]);
+    sun.target.position.set(cx, 0, cz);
+    this.sun = sun;
     sun.castShadow = quality.shadows;
     sun.shadow.mapSize.set(quality.shadowSize, quality.shadowSize);
     const sc = sun.shadow.camera;
@@ -256,7 +263,8 @@ export class WorldView {
     }
     geo.setAttribute('color', new THREE.Float32BufferAttribute(colors, 3));
     const dome = new THREE.Mesh(geo, new THREE.MeshBasicMaterial({ vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false }));
-    dome.position.set(this.region.size[0] / 2, 0, this.region.size[2] / 2);
+    const [cx, cz] = regionCentre(this.region);
+    dome.position.set(cx, 0, cz);
     dome.renderOrder = -1;
     return dome;
   }
@@ -298,8 +306,8 @@ export class WorldView {
   }
 
   /** Test aid: is the guide arrow showing, and which way does it point (radians, 0 = +z)? */
-  guideState(): { visible: boolean; angle: number; trail: number; rope: boolean } {
-    return { visible: this.guideArrow.visible, angle: this.guideArrow.rotation.y, trail: this.guideTrail.visible ? this.guideTrail.count : 0, rope: this.deckRope.visible };
+  guideState(): { visible: boolean; angle: number; trail: number; rope: boolean; hiddenTrees: number } {
+    return { visible: this.guideArrow.visible, angle: this.guideArrow.rotation.y, trail: this.guideTrail.visible ? this.guideTrail.count : 0, rope: this.deckRope.visible, hiddenTrees: this.scenery.forest.hidden() };
   }
 
   /** A plank was picked up or laid (the laid one drops in via the block layer). */
@@ -373,6 +381,10 @@ export class WorldView {
     );
     this.camera.position.copy(camPos);
     this.camera.lookAt(this.camTarget);
+    this.dome.position.set(camPos.x, 0, camPos.z); // the sky is always all round, however far the explorer goes
+    this.followSun(this.camTarget);
+    // trees between the camera and the explorer step out of the way (the explorer is never lost in the woods)
+    if (++this.viewChecks % 3 === 0 || f.portrait) this.scenery.forest.clearView(this.camTarget, camPos);
 
     // ambient life
     const t = f.time;
@@ -447,6 +459,20 @@ export class WorldView {
     this.renderer.render(this.scene, this.camera);
   }
 
+  /**
+   * Keep the sun's shadow box centred on what the camera looks at. The centre
+   * snaps to whole shadow-map texels so shadow edges do not shimmer as the
+   * explorer walks.
+   */
+  private followSun(at: THREE.Vector3): void {
+    const cam = this.sun.shadow.camera;
+    const texel = (cam.right - cam.left) / Math.max(1, this.sun.shadow.mapSize.x);
+    const snap = (v: number) => Math.round(v / texel) * texel;
+    const x = snap(at.x), z = snap(at.z);
+    this.sun.target.position.set(x, 0, z);
+    this.sun.position.set(x + SUN_OFFSET[0], SUN_OFFSET[1], z + SUN_OFFSET[2]);
+  }
+
   /** A short trail of glowing dots along the route ahead (skipping the explorer's own column). */
   private updateTrail(f: FrameInput, x: number, z: number, t: number): void {
     const path = f.guidePath ?? null;
@@ -474,7 +500,8 @@ export class WorldView {
     // the trail only runs where the explorer can walk: ground level, or a laid deck plank over the water
     const r = this.region;
     if (r.waterColumns.has(`${x},${z}`)) return BANK;
-    return Math.max(0, r.heights[x + z * r.size[0]] ?? BANK);
+    const h = groundHeight(r, x, z);
+    return Number.isFinite(h) ? Math.max(0, h) : BANK;
   }
 
   /** Screen point (CSS px relative to canvas) → build target. */
@@ -539,6 +566,8 @@ export class WorldView {
 }
 
 const TRAIL_DOTS = 9;
+/** where the sun sits relative to the point it lights (the shadow box follows the explorer) */
+const SUN_OFFSET = [-14, 28, -12] as const;
 
 /** Glowing stepping-stone dots for the guide trail (instanced; only a few are visible). */
 function buildGuideTrail(): THREE.InstancedMesh {

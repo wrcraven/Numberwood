@@ -104,6 +104,19 @@ describe('save validation', () => {
     expect(parseSave(text(over), ctx)).toMatchObject({ ok: false, reason });
   });
 
+  it('a save from the smaller first woodland still loads: the world only grew around it', () => {
+    const r = parseSave(text({ contentVersion: 'woodland-m0-1', edits: [{ cell: [5, 2, 5], material: 'timber', rotation: 0 }] }), ctx);
+    expect(r.ok).toBe(true);
+    if (!r.ok) return;
+    expect(r.save.contentVersion).toBe(WOODLAND.contentVersion);
+    expect(r.save.edits).toHaveLength(1);
+  });
+
+  it('blocks on the new parts of the meadow are fine; outside it they are not', () => {
+    expect(parseSave(text({ edits: [{ cell: [-15, 2, -15], material: 'timber', rotation: 0 }] }), ctx).ok).toBe(true);
+    expect(parseSave(text({ edits: [{ cell: [-16, 2, -15], material: 'timber', rotation: 0 }] }), ctx)).toMatchObject({ ok: false, reason: 'invalid_content' });
+  });
+
   it('keeps deck planks placed in the outline', () => {
     const edits = BRIDGE_PROJECT.ordered.slice(0, 3).map((p) => ({ cell: [...p.cell], material: 'timber_deck', rotation: 0 }));
     const r = parseSave(text({ edits }), ctx);
@@ -114,7 +127,7 @@ describe('save validation', () => {
 describe('save migration', () => {
   // exactly what an M0 build wrote (schema 1, no story)
   const m0 = JSON.stringify({
-    contentVersion: WOODLAND.contentVersion, profileId: 'local-1a2b3c4d', savedAt: 5, writeCount: 3, worldRevision: 2,
+    contentVersion: 'woodland-m0-1', profileId: 'local-1a2b3c4d', savedAt: 5, writeCount: 3, worldRevision: 2,
     edits: [{ cell: [5, 2, 5], material: 'timber', rotation: 0 }, { cell: [5, 3, 5], material: 'moss', rotation: 0 }],
     checkpoint: [6.5, 2, 6.5], heading: 1, settings: { reducedMotion: true }, schemaVersion: 1,
   });

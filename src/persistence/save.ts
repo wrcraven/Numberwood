@@ -113,7 +113,9 @@ export function migrate(raw: Record<string, unknown>, ctx: ValidationContext): R
 
 function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Loaded {
   const bad = (detail: string): Loaded => ({ ok: false, reason: 'corrupt', detail });
-  if (r.contentVersion !== ctx.region.contentVersion) {
+  // a save from an earlier version of this region still loads when the region only grew around it
+  const contentOk = r.contentVersion === ctx.region.contentVersion || ctx.region.olderContent?.includes(String(r.contentVersion));
+  if (!contentOk) {
     return { ok: false, reason: 'wrong_region', detail: `content ${String(r.contentVersion)}` };
   }
   if (typeof r.profileId !== 'string' || !/^[a-z0-9-]{8,64}$/.test(r.profileId)) return bad('profileId');
@@ -151,7 +153,7 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
     ok: true,
     save: {
       schemaVersion: 6,
-      contentVersion: r.contentVersion,
+      contentVersion: ctx.region.contentVersion,
       profileId: r.profileId,
       savedAt: r.savedAt,
       writeCount: r.writeCount as number,

@@ -1,11 +1,13 @@
 import { describe, expect, it } from 'vitest';
 import { BASIC_MATERIAL_IDS } from '../../content/materials.ts';
-import { PLOT, WOODLAND } from '../../content/woodland.ts';
+import { BANK, CORE, ORIGIN_X, PLANK_STACK, PLOT, RIM, TREES, WOODLAND, isMeadowColumn } from '../../content/woodland.ts';
+import { STORY } from '../../content/story.ts';
+import { BRIDGE_PROJECT } from '../../content/projects.ts';
 import { blueprintCells, deckMeetsBanks } from './blueprint.ts';
 import { cellKey, chunkOf, parseCellKey, rotateOffset, ROTATIONS, type Vec3i } from './grid.ts';
 import { terrainFaces } from './mesher.ts';
 import { avatarBox, initialAvatar, stepAvatar, type MoveWorld } from './movement.ts';
-import { columnKey, zoneAt, type Region } from './region.ts';
+import { columnKey, forEachColumn, groundHeight, inBoundsXZ, zoneAt, type Region } from './region.ts';
 import { applyEdit, emptyWorld, isSolid, REJECT_TEXT, type EditCommand, type WorldState } from './state.ts';
 
 const farAway = avatarBox([30.5, 2, 28.5]);
@@ -39,7 +41,7 @@ describe('woodland region and permissions', () => {
     expect(zoneAt(WOODLAND, [17, 1, 15]).permission).toBe('community_project');
     expect(zoneAt(WOODLAND, [5, 1, 15]).permission).toBe('protected');
     expect(zoneAt(WOODLAND, [14, 2, 5]).permission).toBe('wilderness');
-    expect(zoneAt(WOODLAND, [-1, 2, 5]).permission).toBe('out_of_bounds');
+    expect(zoneAt(WOODLAND, [ORIGIN_X - 1, 2, 5]).permission).toBe('out_of_bounds');
     expect(zoneAt(WOODLAND, [5, 99, 5]).permission).toBe('out_of_bounds');
     const overlap: Region = { ...WOODLAND, zones: [...WOODLAND.zones, { id: 'x', kind: 'protected', min: [3, 2, 2], max: [3, 2, 2] }] };
     expect(zoneAt(overlap, [3, 2, 2]).permission).toBe('protected');
@@ -66,19 +68,23 @@ describe('edit commands', () => {
   });
   it('allows stacking and floating fantasy blocks within the plot height', () => {
     let s = emptyWorld();
-    for (const y of [2, 3, 9]) {
+    for (const y of [2, 3, 9, 23]) {
       const r = applyEdit(s, place(s, [4, y, 4]), ctx);
       expect(r.kind).toBe('applied');
       if (r.kind === 'applied') s = r.state;
     }
-    expect(applyEdit(s, place(s, [4, 10, 4]), ctx)).toMatchObject({ kind: 'rejected', reason: 'not_buildable' });
+    // tall builds reach the top of the world, and no further
+    expect(applyEdit(s, place(s, [4, 24, 4]), ctx)).toMatchObject({ kind: 'rejected', reason: 'out_of_bounds' });
+    // the far corner of the builder's meadow is buildable too
+    expect(applyEdit(s, place(s, [-15, 2, -15]), ctx).kind).toBe('applied');
   });
   it.each<[Vec3i, string]>([
     [[17, 1, 15], 'project_not_active'],
     [[5, 1, 15], 'protected'],
     [[22, 2, 7], 'protected'],
     [[14, 2, 5], 'not_buildable'],
-    [[-1, 2, 5], 'out_of_bounds'],
+    [[ORIGIN_X - 1, 2, 5], 'out_of_bounds'],
+    [[-16, 2, 5], 'not_buildable'],
     [[5, 1, 5], 'not_buildable'],
   ])('rejects %j as %s without changing state', (cell, reason) => {
     const s = emptyWorld();
@@ -112,9 +118,9 @@ describe('edit commands', () => {
 
 describe('terrain visible faces', () => {
   const tiny = (heights: number[]): Region => ({
-    ...WOODLAND, size: [2, 8, 1], heights, waterColumns: new Set(), scenerySolids: new Set(), zones: [],
+    ...WOODLAND, size: [2, 8, 1], origin: [0, 0], heights, waterColumns: new Set(), scenerySolids: new Set(), zones: [],
   });
-  const rules = { isPlot: () => false, isPath: () => false };
+  const rules = { top: () => 'grass' as const };
   it('a single column of height 1 shows top + 4 sides per layer (bedrock + 1), no bottoms', () => {
     const r: Region = { ...tiny([1]), size: [1, 8, 1] };
     const faces = terrainFaces(r, rules);
@@ -132,10 +138,10 @@ describe('terrain visible faces', () => {
     expect(faces.some((f) => f.cell[0] === 1 && f.cell[1] === 1 && f.dir === 'nx')).toBe(true);
   });
   it('woodland meshes without hidden interior faces', () => {
-    const faces = terrainFaces(WOODLAND, { isPlot: (x, z) => x >= PLOT.min[0] && x <= PLOT.max[0] && z >= PLOT.min[2] && z <= PLOT.max[2], isPath: () => false });
+    const faces = terrainFaces(WOODLAND, { top: (x, z) => (isMeadowColumn(x, z) ? 'meadow' : 'grass') });
     const keys = new Set(faces.map((f) => `${cellKey(f.cell)}:${f.dir}`));
     expect(keys.size).toBe(faces.length);
-    expect(faces.filter((f) => f.surface === 'plot')).toHaveLength(64);
+    expect(faces.filter((f) => f.surface === 'meadow')).toHaveLength(26 * 25);
   });
 });
 
@@ -219,5 +225,132 @@ describe('avatar movement and collision', () => {
     const { events, maxZ } = walk(worldFor(emptyWorld()), [17.5, 2, 11.5], [0, 1], 4, 'repeat');
     expect(events).toContain('rescued');
     expect(maxZ).toBeLessThan(19);
+  });
+});
+
+describe('the bigger woodland: open to look at, linear to play', () => {
+  /** the first prototype's ground, as it was (the core must not change) */
+  const oldHeight = (x: number, z: number): number => {
+    if (z >= 13 && z <= 18) return 0;
+    if (x >= 27 && x <= 30 && z >= 3 && z <= 6) return x >= 28 && x <= 29 && z >= 4 && z <= 5 ? 4 : 3;
+    if (z >= 29) return 4;
+    if (z >= 26) return 3;
+    return 2;
+  };
+
+  /** where the explorer can stand in each column (null: no standing room or deep water) */
+  const standY = (s: WorldState, x: number, z: number): number | null => {
+    if (!inBoundsXZ(WOODLAND, x, z)) return null;
+    let y = WOODLAND.size[1] + 1;
+    while (y > -1 && !isSolid(WOODLAND, s, [x, y - 1, z])) y--;
+    if (isSolid(WOODLAND, s, [x, y, z])) return null;
+    if (WOODLAND.waterColumns.has(columnKey(x, z)) && y <= WOODLAND.waterSurfaceY) return null;
+    return y;
+  };
+  /** every column reachable on foot from spawn (steps up of at most one cell, any drop) */
+  const reachable = (s: WorldState): Set<string> => {
+    const start: [number, number] = [Math.floor(WOODLAND.spawn[0]), Math.floor(WOODLAND.spawn[2])];
+    const seen = new Set([columnKey(...start)]);
+    const queue = [start];
+    while (queue.length) {
+      const [x, z] = queue.pop()!;
+      const y = standY(s, x, z)!;
+      for (const [nx, nz] of [[x + 1, z], [x - 1, z], [x, z + 1], [x, z - 1]] as const) {
+        const k = columnKey(nx, nz);
+        if (seen.has(k)) continue;
+        const ny = standY(s, nx, nz);
+        if (ny === null || ny - y > 1) continue;
+        seen.add(k);
+        queue.push([nx, nz]);
+      }
+    }
+    return seen;
+  };
+  const withDeck = (): WorldState => {
+    let s = emptyWorld();
+    for (const c of blueprintCells(WOODLAND.bridge)) {
+      const r = applyEdit(s, { type: 'place', commandId: `deck${c.join()}`, expectedRevision: s.revision, cell: c, material: 'timber_deck', rotation: 0 }, { ...ctx, activeProjects: [BRIDGE_PROJECT] });
+      if (r.kind !== 'applied') throw new Error(`deck ${r.kind}`);
+      s = r.state;
+    }
+    return s;
+  };
+
+  it('is about ten times the first map', () => {
+    const area = WOODLAND.size[0] * WOODLAND.size[2];
+    expect(area / (36 * 32)).toBeGreaterThanOrEqual(10);
+  });
+
+  it('keeps the first map exactly: same ground everywhere in the core', () => {
+    for (let z = CORE.min[1]; z <= CORE.max[1]; z++) for (let x = CORE.min[0]; x <= CORE.max[0]; x++) expect(groundHeight(WOODLAND, x, z)).toBe(oldHeight(x, z));
+  });
+
+  it('the stream crosses the whole region: before the deck is built, nothing north of it can be reached', () => {
+    // (it runs into the rock at the very edge of the world)
+    for (let x = WOODLAND.origin[0] + 2; x < WOODLAND.origin[0] + WOODLAND.size[0] - 2; x++) {
+      for (let z = 13; z <= 18; z++) expect(WOODLAND.waterColumns.has(columnKey(x, z))).toBe(true);
+    }
+    const before = reachable(emptyWorld());
+    expect([...before].some((k) => Number(k.split(',')[1]) > 18)).toBe(false);
+    // with the deck in, the far bank opens up (the crossing is the one way over)
+    const after = reachable(withDeck());
+    expect(after.has(columnKey(17, 20))).toBe(true);
+    expect([...after].filter((k) => Number(k.split(',')[1]) > 18).length).toBeGreaterThan(1500);
+  });
+
+  it('every story place and the plank stack can be walked to from spawn', () => {
+    const r = reachable(emptyWorld());
+    const near = (x: number, z: number, radius: number) => [...r].some((k) => {
+      const [cx, cz] = k.split(',').map(Number) as [number, number];
+      return Math.hypot(cx + 0.5 - x, cz + 0.5 - z) <= radius;
+    });
+    for (const n of STORY.npcs) expect(near(n.position[0], n.position[2], n.talkRadius), n.id).toBe(true);
+    for (const p of STORY.inspectables) expect(near(p.position[0], p.position[2], p.radius), p.id).toBe(true);
+    expect(near(PLANK_STACK.x + 0.5, PLANK_STACK.z + 0.5, 1.3)).toBe(true);
+  });
+
+  it('the rim of cliffs closes the world: it can be seen but never climbed', () => {
+    const r = reachable(withDeck());
+    const edge = (x: number, z: number) => Math.min(x - WOODLAND.origin[0], WOODLAND.origin[0] + WOODLAND.size[0] - 1 - x, z - WOODLAND.origin[1], WOODLAND.origin[1] + WOODLAND.size[2] - 1 - z);
+    expect([...r].some((k) => edge(...(k.split(',').map(Number) as [number, number])) < RIM)).toBe(false);
+    // and there is a lot to walk around in: several times the first map
+    expect(r.size).toBeGreaterThan(5 * 36 * 32);
+  });
+
+  it('new ground never steps more than one cell, so every hill can be climbed', () => {
+    forEachColumn(WOODLAND, (x, z) => {
+      const e = Math.min(x - WOODLAND.origin[0], WOODLAND.origin[0] + WOODLAND.size[0] - 1 - x, z - WOODLAND.origin[1], WOODLAND.origin[1] + WOODLAND.size[2] - 1 - z);
+      if (e < RIM || WOODLAND.waterColumns.has(columnKey(x, z))) return;
+      for (const [nx, nz] of [[x + 1, z], [x, z + 1]] as const) {
+        const ne = Math.min(nx - WOODLAND.origin[0], WOODLAND.origin[0] + WOODLAND.size[0] - 1 - nx, nz - WOODLAND.origin[1], WOODLAND.origin[1] + WOODLAND.size[2] - 1 - nz);
+        if (ne < RIM || WOODLAND.waterColumns.has(columnKey(nx, nz))) continue;
+        expect(Math.abs(groundHeight(WOODLAND, x, z) - groundHeight(WOODLAND, nx, nz)), `${x},${z} → ${nx},${nz}`).toBeLessThanOrEqual(1);
+      }
+    });
+  });
+
+  it("the builder's meadow is ten times the old plot, flat, open, and holds the old plot", () => {
+    const cols = (PLOT.max[0] - PLOT.min[0] + 1) * (PLOT.max[2] - PLOT.min[2] + 1);
+    expect(cols).toBeGreaterThanOrEqual(640);
+    for (let x = 3; x <= 10; x++) for (let z = 2; z <= 9; z++) expect(isMeadowColumn(x, z)).toBe(true);
+    for (let x = PLOT.min[0]; x <= PLOT.max[0]; x++) {
+      for (let z = PLOT.min[2]; z <= PLOT.max[2]; z++) {
+        expect(groundHeight(WOODLAND, x, z)).toBe(BANK);
+        for (let y = BANK; y < BANK + 4; y++) expect(isSolid(WOODLAND, emptyWorld(), [x, y, z])).toBe(false);
+      }
+    }
+  });
+
+  it('trees stand on dry land, off the paths and the meadow, and the core keeps only its own', () => {
+    const cols = new Set<string>();
+    for (const [x, z] of TREES) {
+      const k = columnKey(x, z);
+      expect(cols.has(k)).toBe(false);
+      cols.add(k);
+      expect(WOODLAND.waterColumns.has(k)).toBe(false);
+      expect(isMeadowColumn(x, z)).toBe(false);
+    }
+    expect(TREES.length).toBeGreaterThan(250);
+    expect(TREES.filter(([x, z]) => x >= CORE.min[0] && x <= CORE.max[0] && z >= CORE.min[1] && z <= CORE.max[1])).toHaveLength(21);
   });
 });

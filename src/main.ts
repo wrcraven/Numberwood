@@ -662,8 +662,12 @@ async function boot(): Promise<void> {
       flush: () => game.flush(),
       /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
       placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),
-      /** test setup only: turn the camera so "forward" is a known compass direction */
-      setCameraYaw: (yaw: number) => { v.rig.yaw = yaw; },
+      /** test setup only: turn the camera so "forward" is a known compass direction (and optionally tilt and pull back) */
+      setCameraYaw: (yaw: number, pitch?: number, distance?: number) => {
+        v.rig.yaw = yaw;
+        if (pitch !== undefined) v.rig.pitch = pitch;
+        if (distance !== undefined) v.rig.distance = distance;
+      },
     };
   }
 }

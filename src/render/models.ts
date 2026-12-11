@@ -10,10 +10,10 @@ import { populateAvatar } from './avatar.ts';
 import type { Appearance } from '../domain/avatar/appearance.ts';
 import { cellNoise } from '../domain/math/rng.ts';
 import { DIRS, terrainFaces, type Face, type Surface } from '../domain/world/mesher.ts';
-import { columnKey, groundHeight, type Region } from '../domain/world/region.ts';
+import { columnKey, forEachColumn, groundHeight, type Region } from '../domain/world/region.ts';
 import type { NpcDef, StoryDefs } from '../domain/narrative/story.ts';
 import {
-  BANK, BRIDGE_POSTS, PATH_COLUMNS, PLOT, STREAM_MAX_Z, STREAM_MIN_Z, TREES, WHEEL, WORKSHOP, isPlotColumn,
+  BANK, BRIDGE_POSTS, PATH_COLUMNS, PLOT, PLOT_SIGN, POND, STREAM_MAX_Z, STREAM_MIN_Z, TREES, WHEEL, WORKSHOP, isMeadowColumn, surfaceAt, treeScale,
 } from '../content/woodland.ts';
 
 const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
@@ -25,8 +25,12 @@ const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters>
 const SURFACE_COLORS: Record<Surface, readonly [number, number]> = {
   grass: [0x86b955, 0x9cc860],
   plot: [0x9b7a4e, 0xa98757],
+  meadow: [0x9ccc62, 0xa8d46c],
   path: [0xcdb184, 0xd8bd90],
+  sand: [0xe2cf9c, 0xd6c18c],
+  forest: [0x6f9e45, 0x7aa94d],
   soil: [0x8a6a46, 0x7c5d3c],
+  rock: [0x9a9286, 0x8a8377],
   stone: [0x8f8b80, 0x7f7b71],
   streambed: [0xbfae86, 0xa99a76],
 };
@@ -42,7 +46,7 @@ const FACE_CORNERS: Record<Face['dir'], readonly (readonly [number, number, numb
 };
 
 export function buildTerrain(region: Region): THREE.Mesh {
-  const faces = terrainFaces(region, { isPlot: isPlotColumn, isPath: (x, z) => PATH_COLUMNS.has(columnKey(x, z)) && !isPlotColumn(x, z) });
+  const faces = terrainFaces(region, { top: (x, z) => surfaceAt(x, z) });
   const pos = new Float32Array(faces.length * 4 * 3);
   const nor = new Float32Array(faces.length * 4 * 3);
   const col = new Float32Array(faces.length * 4 * 3);
@@ -55,6 +59,7 @@ export function buildTerrain(region: Region): THREE.Mesh {
     const n = cellNoise(x, y, z, 7);
     c.setHex(a).lerp(c2.setHex(b), n);
     if (f.surface === 'plot' && (x + z) % 2 === 0) c.multiplyScalar(0.94); // tilled rows
+    if (f.surface === 'meadow' && f.dir === 'py' && Math.floor(z / 2) % 2 === 0) c.multiplyScalar(0.93); // mown stripes mark the builder's meadow
     if (f.dir !== 'py') c.multiplyScalar(f.dir === 'ny' ? 0.6 : 0.82 + 0.05 * y);
     const d = DIRS[f.dir];
     FACE_CORNERS[f.dir].forEach((k, j) => {
@@ -84,32 +89,47 @@ export function buildTerrain(region: Region): THREE.Mesh {
 // Water
 
 export interface Water {
-  mesh: THREE.Mesh;
+  mesh: THREE.Object3D;
   update(t: number, animate: boolean): void;
 }
 
+/**
+ * The stream (across the whole region) and the pond: rippling planes at the
+ * water surface. The banks stand above them, so a plane can be a simple
+ * rectangle; whatever lies under the banks is hidden.
+ */
 export function buildWater(region: Region): Water {
-  const w = region.size[0];
-  const d = STREAM_MAX_Z - STREAM_MIN_Z + 1;
-  const geo = new THREE.PlaneGeometry(w, d, w * 2, d * 2);
-  geo.rotateX(-Math.PI / 2);
-  geo.translate(w / 2, region.waterSurfaceY, STREAM_MIN_Z + d / 2);
-  const base = Float32Array.from(geo.attributes.position!.array as Float32Array);
+  const group = new THREE.Group();
+  group.name = 'water';
   const mat = std(0x4aa3c9, { transparent: true, opacity: 0.82, roughness: 0.15, metalness: 0.05 });
-  const mesh = new THREE.Mesh(geo, mat);
-  mesh.name = 'water';
-  mesh.receiveShadow = true;
-  const p = geo.attributes.position as THREE.BufferAttribute;
+  const ripples: { geo: THREE.BufferGeometry; base: Float32Array; stream: boolean }[] = [];
+  const plane = (x0: number, z0: number, w: number, d: number, perCell: number, stream: boolean) => {
+    const geo = new THREE.PlaneGeometry(w, d, Math.ceil(w * perCell), Math.ceil(d * perCell));
+    geo.rotateX(-Math.PI / 2);
+    geo.translate(x0 + w / 2, region.waterSurfaceY, z0 + d / 2);
+    const mesh = new THREE.Mesh(geo, mat);
+    mesh.receiveShadow = true;
+    group.add(mesh);
+    ripples.push({ geo, base: Float32Array.from(geo.attributes.position!.array as Float32Array), stream });
+  };
+  plane(region.origin[0], STREAM_MIN_Z, region.size[0], STREAM_MAX_Z - STREAM_MIN_Z + 1, 2, true);
+  const r = Math.ceil(POND.radius) + 1;
+  plane(Math.floor(POND.x) - r, Math.floor(POND.z) - r, 2 * r, 2 * r, 2, false);
   return {
-    mesh,
+    mesh: group,
     update(t, animate) {
       if (!animate) return;
-      for (let i = 0; i < p.count; i++) {
-        const x = base[i * 3]!, z = base[i * 3 + 2]!;
-        p.setY(i, base[i * 3 + 1]! + 0.05 * Math.sin(x * 1.3 - t * 1.6) + 0.03 * Math.sin(z * 2.1 + t * 1.1 + x * 0.4));
+      for (const { geo, base, stream } of ripples) {
+        const p = geo.attributes.position as THREE.BufferAttribute;
+        for (let i = 0; i < p.count; i++) {
+          const x = base[i * 3]!, z = base[i * 3 + 2]!;
+          // the stream flows; the pond only breathes
+          const y = stream ? 0.05 * Math.sin(x * 1.3 - t * 1.6) + 0.03 * Math.sin(z * 2.1 + t * 1.1 + x * 0.4) : 0.02 * Math.sin(x * 1.7 + z * 1.3 + t * 0.8);
+          p.setY(i, base[i * 3 + 1]! + y);
+        }
+        p.needsUpdate = true;
+        geo.computeVertexNormals();
       }
-      p.needsUpdate = true;
-      geo.computeVertexNormals();
     },
   };
 }
@@ -119,26 +139,115 @@ export function buildWater(region: Region): Water {
 
 const leafColors = [0x4f8f3a, 0x5d9c3f, 0x6aa647, 0x3f7d36, 0x77b04c];
 
-function tree(x: number, z: number, ground: number, scale = 1): THREE.Group {
+/** All the trees, drawn as two instanced meshes, with a way to keep them out of the camera's view of the explorer. */
+export interface Forest {
+  group: THREE.Group;
+  /** Hide the trees between the explorer and the camera, or right up against the camera (and bring back the rest). */
+  clearView(target: THREE.Vector3, camera: THREE.Vector3): void;
+  /** how many trees are hidden right now (a test aid) */
+  hidden(): number;
+}
+
+/**
+ * Every tree in two instanced meshes (trunks, leaf clumps), so hundreds of
+ * trees cost two draw calls. Each tree keeps the shape the first hand-made
+ * trees had: a tapering trunk and three to five leafy clumps around its top.
+ */
+function buildForest(region: Region): Forest {
   const g = new THREE.Group();
-  const n = cellNoise(x, 0, z, 3);
-  const trunkH = (2.6 + n) * scale;
-  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.22 * scale, 0.34 * scale, trunkH, 7), std(0x6d4a2e));
-  trunk.position.y = trunkH / 2;
-  trunk.castShadow = true;
-  g.add(trunk);
-  const blobs = 3 + Math.floor(n * 3);
-  for (let i = 0; i < blobs; i++) {
-    const r = (0.9 + cellNoise(x, i, z, 9) * 0.6) * scale;
-    const leaf = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), std(leafColors[(i + Math.floor(n * 5)) % leafColors.length]!, { flatShading: true }));
-    const a = (i / blobs) * Math.PI * 2 + n * 6;
-    leaf.position.set(Math.cos(a) * 0.6 * scale, trunkH + (i % 2) * 0.5 * scale - 0.2, Math.sin(a) * 0.6 * scale);
-    leaf.castShadow = true;
-    g.add(leaf);
+  g.name = 'forest';
+  const trunkGeo = new THREE.CylinderGeometry(0.22, 0.34, 1, 7);
+  trunkGeo.translate(0, 0.5, 0);
+  const leafGeo = new THREE.IcosahedronGeometry(1, 1);
+  const clumps = TREES.reduce((sum, [x, z]) => sum + 3 + Math.floor(cellNoise(x, 0, z, 3) * 3), 0);
+  const trunks = new THREE.InstancedMesh(trunkGeo, std(0xffffff), TREES.length);
+  const leaves = new THREE.InstancedMesh(leafGeo, std(0xffffff, { flatShading: true }), clumps);
+  trunks.castShadow = leaves.castShadow = true;
+  trunks.name = 'tree-trunks';
+  leaves.name = 'tree-leaves';
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const c = new THREE.Color();
+  const up = new THREE.Vector3(0, 1, 0);
+  /** each tree's crown (a sphere round its leaves) and which leaf instances are its own */
+  const crowns: { x: number; y: number; z: number; r: number; first: number; count: number }[] = [];
+  const BUCKET = 8;
+  const buckets = new Map<string, number[]>();
+  let k = 0;
+  TREES.forEach(([x, z], i) => {
+    const ground = groundHeight(region, x, z);
+    const scale = treeScale(x, z);
+    const n = cellNoise(x, 0, z, 3);
+    const trunkH = (2.6 + n) * scale;
+    const turn = n * Math.PI * 2;
+    m.compose(new THREE.Vector3(x + 0.5, ground, z + 0.5), q.setFromAxisAngle(up, turn), new THREE.Vector3(scale, trunkH, scale));
+    trunks.setMatrixAt(i, m);
+    trunks.setColorAt(i, c.setHex(0x6d4a2e).multiplyScalar(0.9 + cellNoise(x, 7, z, 3) * 0.2));
+    const blobs = 3 + Math.floor(n * 3);
+    crowns.push({ x: x + 0.5, y: ground + trunkH + 0.25 * scale, z: z + 0.5, r: 1.75 * scale, first: k, count: blobs });
+    const key = `${Math.floor(x / BUCKET)},${Math.floor(z / BUCKET)}`;
+    buckets.set(key, [...(buckets.get(key) ?? []), i]);
+    for (let j = 0; j < blobs; j++) {
+      const r = (0.9 + cellNoise(x, j, z, 9) * 0.6) * scale;
+      const a = (j / blobs) * Math.PI * 2 + n * 6 + turn;
+      const p = new THREE.Vector3(x + 0.5 + Math.cos(a) * 0.6 * scale, ground + trunkH + (j % 2) * 0.5 * scale - 0.2, z + 0.5 - Math.sin(a) * 0.6 * scale);
+      m.compose(p, q.setFromAxisAngle(up, a), new THREE.Vector3(r, r, r));
+      leaves.setMatrixAt(k, m);
+      leaves.setColorAt(k++, c.setHex(leafColors[(j + Math.floor(n * 5)) % leafColors.length]!));
+    }
+  });
+  for (const mesh of [trunks, leaves]) {
+    mesh.instanceMatrix.needsUpdate = true;
+    if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+    mesh.computeBoundingSphere();
   }
-  g.position.set(x + 0.5, ground, z + 0.5);
-  g.rotation.y = n * Math.PI * 2;
-  return g;
+  g.add(trunks, leaves);
+
+  const base = Float32Array.from(leaves.instanceMatrix.array as Float32Array);
+  const trunkBase = Float32Array.from(trunks.instanceMatrix.array as Float32Array);
+  const hidden = new Set<number>();
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  const a = new THREE.Vector3(), b = new THREE.Vector3(), p = new THREE.Vector3(), closest = new THREE.Vector3();
+  const seg = new THREE.Line3(a, b);
+  return {
+    group: g,
+    hidden: () => hidden.size,
+    clearView(target, camera) {
+      a.copy(target);
+      b.copy(camera);
+      const now = new Set<number>();
+      const bx0 = Math.floor((Math.min(a.x, b.x) - 3) / BUCKET), bx1 = Math.floor((Math.max(a.x, b.x) + 3) / BUCKET);
+      const bz0 = Math.floor((Math.min(a.z, b.z) - 3) / BUCKET), bz1 = Math.floor((Math.max(a.z, b.z) + 3) / BUCKET);
+      for (let bx = bx0; bx <= bx1; bx++) {
+        for (let bz = bz0; bz <= bz1; bz++) {
+          for (const i of buckets.get(`${bx},${bz}`) ?? []) {
+            const t = crowns[i]!;
+            seg.closestPointToPoint(p.set(t.x, t.y, t.z), true, closest);
+            // in the way of the explorer, or so close to the camera that it would fill the screen
+            if (closest.distanceTo(p) < t.r || p.distanceTo(b) < t.r + 1.2) now.add(i);
+          }
+        }
+      }
+      let changed = false;
+      for (const i of hidden) {
+        if (now.has(i)) continue;
+        const t = crowns[i]!;
+        for (let j = t.first; j < t.first + t.count; j++) leaves.setMatrixAt(j, m.fromArray(base, j * 16));
+        trunks.setMatrixAt(i, m.fromArray(trunkBase, i * 16));
+        hidden.delete(i);
+        changed = true;
+      }
+      for (const i of now) {
+        if (hidden.has(i)) continue;
+        const t = crowns[i]!;
+        for (let j = t.first; j < t.first + t.count; j++) leaves.setMatrixAt(j, zero);
+        trunks.setMatrixAt(i, zero);
+        hidden.add(i);
+        changed = true;
+      }
+      if (changed) leaves.instanceMatrix.needsUpdate = trunks.instanceMatrix.needsUpdate = true;
+    },
+  };
 }
 
 function workshop(): THREE.Group {
@@ -287,30 +396,40 @@ function waterWheel(): Wheel {
   return { group, rotor };
 }
 
+/** Stakes with little flags around the builder's meadow (corners and every few steps), and the sign beside it. */
 function plotMarkers(): THREE.Group {
   const g = new THREE.Group();
   const stake = std(0xc69a62);
   const flag = std(0xe8b04b);
   const [x0, , z0] = PLOT.min;
   const [x1, , z1] = PLOT.max;
-  for (const [x, z] of [[x0, z0], [x1 + 1, z0], [x0, z1 + 1], [x1 + 1, z1 + 1]] as const) {
-    const s = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.08, 0.9, 6), stake);
+  const spots: [number, number, boolean][] = [];
+  for (let x = x0; x <= x1 + 1; x += 1) {
+    const corner = x === x0 || x === x1 + 1;
+    if (corner || (x - x0) % 5 === 0) spots.push([x, z0, corner], [x, z1 + 1, corner]);
+  }
+  for (let z = z0 + 5; z <= z1; z += 5) spots.push([x0, z, false], [x1 + 1, z, false]);
+  const stakeGeo = new THREE.CylinderGeometry(0.06, 0.08, 0.9, 6);
+  const flagGeo = new THREE.ConeGeometry(0.16, 0.34, 3);
+  for (const [x, z, corner] of spots) {
+    const s = new THREE.Mesh(stakeGeo, stake);
     s.position.set(x, BANK + 0.45, z);
     g.add(s);
-    const f = new THREE.Mesh(new THREE.ConeGeometry(0.16, 0.34, 3), flag);
+    if (!corner) continue;
+    const f = new THREE.Mesh(flagGeo, flag);
     f.position.set(x + 0.12, BANK + 0.8, z);
     f.rotation.z = -Math.PI / 2;
     g.add(f);
   }
-  // sign beside the plot
+  // sign beside the meadow
   const post = new THREE.Mesh(new THREE.BoxGeometry(0.12, 1.1, 0.12), stake);
-  post.position.set(x1 + 1.6, BANK + 0.55, z0 + 3.5);
+  post.position.set(PLOT_SIGN.x, BANK + 0.55, PLOT_SIGN.z);
   g.add(post);
   const board = new THREE.Mesh(new THREE.BoxGeometry(0.08, 0.5, 0.9), std(0xd4a96f));
-  board.position.set(x1 + 1.6, BANK + 1.0, z0 + 3.5);
+  board.position.set(PLOT_SIGN.x, BANK + 1.0, PLOT_SIGN.z);
   g.add(board);
   const leaf = new THREE.Mesh(new THREE.CircleGeometry(0.16, 6), std(0x4f8f3a));
-  leaf.position.set(x1 + 1.55, BANK + 1.0, z0 + 3.5);
+  leaf.position.set(PLOT_SIGN.x - 0.05, BANK + 1.0, PLOT_SIGN.z);
   leaf.rotation.y = -Math.PI / 2;
   g.add(leaf);
   return g;
@@ -323,35 +442,36 @@ function groundDetails(region: Region): THREE.Group {
   const capGeo = new THREE.SphereGeometry(0.16, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2);
   const stemGeo = new THREE.CylinderGeometry(0.05, 0.06, 0.18, 6);
   const flowerColors = [0xf4d35e, 0xf28482, 0xffffff, 0xb8a1f7];
-  const flowers = flowerColors.map((c) => new THREE.InstancedMesh(flowerGeo, std(c), 160));
-  const stones = new THREE.InstancedMesh(stoneGeo, std(0x9a978e, { flatShading: true }), 80);
-  const caps = new THREE.InstancedMesh(capGeo, std(0xc4553a), 40);
-  const stems = new THREE.InstancedMesh(stemGeo, std(0xf2ead6), 40);
+  const FLOWERS = 1800, STONES = 900, MUSHROOMS = 450;
+  const flowers = flowerColors.map((c) => new THREE.InstancedMesh(flowerGeo, std(c), FLOWERS));
+  const stones = new THREE.InstancedMesh(stoneGeo, std(0x9a978e, { flatShading: true }), STONES);
+  const caps = new THREE.InstancedMesh(capGeo, std(0xc4553a), MUSHROOMS);
+  const stems = new THREE.InstancedMesh(stemGeo, std(0xf2ead6), MUSHROOMS);
   const counts = { f: [0, 0, 0, 0], s: 0, m: 0 };
   const m = new THREE.Matrix4();
   const treeCols = new Set(TREES.map(([x, z]) => columnKey(x, z)));
-  for (let z = 0; z < region.size[2]; z++) for (let x = 0; x < region.size[0]; x++) {
+  forEachColumn(region, (x, z) => {
     const h = groundHeight(region, x, z);
-    if (h <= 0 || isPlotColumn(x, z) || PATH_COLUMNS.has(columnKey(x, z)) || treeCols.has(columnKey(x, z))) continue;
-    if (x >= WORKSHOP.min[0] && x <= WORKSHOP.max[0] && z >= WORKSHOP.min[1] && z <= WORKSHOP.max[1]) continue;
+    if (h <= 0 || isMeadowColumn(x, z) || PATH_COLUMNS.has(columnKey(x, z)) || treeCols.has(columnKey(x, z))) return;
+    if (x >= WORKSHOP.min[0] && x <= WORKSHOP.max[0] && z >= WORKSHOP.min[1] && z <= WORKSHOP.max[1]) return;
     const n = cellNoise(x, h, z, 11);
     const ox = 0.2 + cellNoise(x, 1, z, 12) * 0.6, oz = 0.2 + cellNoise(x, 2, z, 13) * 0.6;
     if (n < 0.16) {
       const k = Math.floor(cellNoise(x, 3, z, 14) * 4);
-      for (let j = 0; j < 3 && counts.f[k]! < 160; j++) {
+      for (let j = 0; j < 3 && counts.f[k]! < FLOWERS; j++) {
         m.makeTranslation(x + ox + j * 0.12, h + 0.12, z + oz - j * 0.1);
         flowers[k]!.setMatrixAt(counts.f[k]!++, m);
       }
-    } else if (n > 0.95 && counts.s < 80) {
+    } else if (n > 0.95 && counts.s < STONES) {
       m.makeTranslation(x + ox, h + 0.08, z + oz);
       stones.setMatrixAt(counts.s++, m);
-    } else if (n > 0.9 && n <= 0.95 && counts.m < 40) {
+    } else if (n > 0.9 && n <= 0.95 && counts.m < MUSHROOMS) {
       m.makeTranslation(x + ox, h + 0.18, z + oz);
       caps.setMatrixAt(counts.m, m);
       m.makeTranslation(x + ox, h + 0.09, z + oz);
       stems.setMatrixAt(counts.m++, m);
     }
-  }
+  });
   flowers.forEach((f, i) => { f.count = counts.f[i]!; g.add(f); });
   stones.count = counts.s;
   caps.count = stems.count = counts.m;
@@ -361,6 +481,7 @@ function groundDetails(region: Region): THREE.Group {
 
 export interface Scenery {
   group: THREE.Group;
+  forest: Forest;
   wheel: Wheel;
   gear: THREE.Object3D | undefined;
   poiMarkers: Map<string, THREE.Object3D>;
@@ -369,7 +490,8 @@ export interface Scenery {
 export function buildScenery(region: Region, story: StoryDefs): Scenery {
   const group = new THREE.Group();
   group.name = 'scenery';
-  for (const [x, z] of TREES) group.add(tree(x, z, groundHeight(region, x, z), z > 20 ? 1.15 : 1));
+  const forest = buildForest(region);
+  group.add(forest.group);
   const ws = workshop();
   group.add(ws, brokenCrossing(), plotMarkers(), groundDetails(region));
   const wheel = waterWheel();
@@ -384,7 +506,7 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
     poiMarkers.set(p.id, m);
     group.add(m);
   }
-  return { group, wheel, gear: ws.getObjectByName('workshop-gear'), poiMarkers };
+  return { group, forest, wheel, gear: ws.getObjectByName('workshop-gear'), poiMarkers };
 }
 
 // ---------------------------------------------------------------------------

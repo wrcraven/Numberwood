@@ -7,7 +7,7 @@ import { inBoundsXZ, groundHeight, type Region } from './region.ts';
 import type { Vec3i } from './grid.ts';
 
 export type FaceDir = 'px' | 'nx' | 'py' | 'ny' | 'pz' | 'nz';
-export type Surface = 'grass' | 'plot' | 'soil' | 'stone' | 'streambed' | 'path';
+export type Surface = 'grass' | 'plot' | 'meadow' | 'soil' | 'stone' | 'rock' | 'streambed' | 'path' | 'sand' | 'forest';
 
 export interface Face {
   readonly cell: Vec3i;
@@ -29,14 +29,15 @@ function terrainSolid(r: Region, x: number, y: number, z: number): boolean {
 }
 
 export interface SurfaceRules {
-  isPlot(x: number, z: number): boolean;
-  isPath(x: number, z: number): boolean;
+  /** what the top of a land column looks like (grass, path, meadow...) */
+  top(x: number, z: number, height: number): Surface;
 }
 
 export function terrainFaces(r: Region, rules: SurfaceRules): Face[] {
   const faces: Face[] = [];
-  for (let z = 0; z < r.size[2]; z++) {
-    for (let x = 0; x < r.size[0]; x++) {
+  const [ox, oz] = r.origin;
+  for (let z = oz; z < oz + r.size[2]; z++) {
+    for (let x = ox; x < ox + r.size[0]; x++) {
       const top = Math.max(groundHeight(r, x, z), 0);
       for (let y = BEDROCK_Y; y < top; y++) {
         for (const dir of Object.keys(DIRS) as FaceDir[]) {
@@ -44,14 +45,8 @@ export function terrainFaces(r: Region, rules: SurfaceRules): Face[] {
           if (terrainSolid(r, x + d[0], y + d[1], z + d[2])) continue;
           if (dir === 'ny') continue;
           let surface: Surface;
-          if (dir === 'py') {
-            if (y === BEDROCK_Y) surface = 'streambed';
-            else if (rules.isPlot(x, z)) surface = 'plot';
-            else if (rules.isPath(x, z)) surface = 'path';
-            else surface = 'grass';
-          } else {
-            surface = y === BEDROCK_Y ? 'stone' : 'soil';
-          }
+          if (dir === 'py') surface = y === BEDROCK_Y ? 'streambed' : rules.top(x, z, top);
+          else surface = y === BEDROCK_Y ? 'stone' : y >= 5 ? 'rock' : 'soil'; // high cliffs show bare rock
           faces.push({ cell: [x, y, z], dir, surface });
         }
       }
