@@ -321,3 +321,19 @@ body.creating #hud > *:not(.top-right) { visibility: hidden; }
   .dot-swatch { width: 40px; height: 40px; }
   .creator .action { min-height: 46px; }
 }
+
+/* ---------------------------------------------------------------- movable boxes */
+.card.movable { padding-top: 26px; }
+.drag-grip {
+  position: absolute; top: 0; left: 50%; transform: translateX(-50%); z-index: 3;
+  width: 132px; height: 26px; padding: 0; border: 0; background: transparent; border-radius: 12px;
+  display: grid; place-items: center; cursor: grab; touch-action: none;
+}
+.drag-grip span { display: block; width: 46px; height: 6px; border-radius: 3px; background: #c9b48a; box-shadow: inset 0 1px 0 #00000014; }
+.drag-grip:hover span, .drag-grip:focus-visible span { background: #a3864f; }
+.drag-grip:focus-visible { outline: 3px solid #1d5fd1; outline-offset: -2px; }
+.drag-title { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
+.movable.dragging, .movable.dragging .drag-grip, .movable.dragging .drag-title { cursor: grabbing; }
+.movable.dragging { box-shadow: 0 6px 0 rgba(90, 64, 30, 0.25), 0 16px 36px rgba(40, 30, 10, 0.28); }
+.objective.movable { padding-top: 22px; }
+.objective .drag-grip { height: 22px; }

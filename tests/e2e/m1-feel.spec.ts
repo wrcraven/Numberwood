@@ -30,14 +30,17 @@ test.describe('Playtest round: explorer, guide arrow, bump to act, explainer, so
     await page.locator('#btn-intro-ok').click();
 
     let s = await snap(page);
-    expect(s.appearance).toEqual({ name: 'Maple', species: 'fox', fur: 'snow', cloth: 'plum', hat: 'knit_beanie', hatColor: 'sun', pack: 'lantern', marking: 'freckles' });
-    // the guide arrow shows and points at the inventor's workshop
+    expect(s.appearance).toEqual({ name: 'Maple', species: 'fox', fur: 'snow', cloth: 'plum', hat: 'knit_beanie', hatColor: 'sun', pack: 'lantern', marking: 'freckles', eyes: 'dark', packColor: 'leather', markColor: 'shade' });
+    // the guide arrow shows and points along the walking route to the inventor's workshop
     await page.waitForTimeout(300);
     s = await snap(page);
     expect(s.goal?.id).toBe('npc_inventor');
     expect(s.guide.visible).toBe(true);
-    const want = Math.atan2(s.goal!.x - s.avatar[0], s.goal!.z - s.avatar[2]);
-    expect(Math.abs(Math.atan2(Math.sin(s.guide.angle - want), Math.cos(s.guide.angle - want)))).toBeLessThan(0.05);
+    const diff = (a: number, b: number) => Math.abs(Math.atan2(Math.sin(a - b), Math.cos(a - b)));
+    const aim = s.route?.aim ? [s.route.aim[0] + 0.5, s.route.aim[1] + 0.5] : [s.goal!.x, s.goal!.z];
+    expect(diff(s.guide.angle, Math.atan2(aim[0]! - s.avatar[0], aim[1]! - s.avatar[2]))).toBeLessThan(0.05);
+    // nothing stands in the way here, so that is (nearly) straight at the inventor
+    expect(diff(s.guide.angle, Math.atan2(s.goal!.x - s.avatar[0], s.goal!.z - s.avatar[2]))).toBeLessThan(0.2);
     await page.screenshot({ path: `artifacts/screens/${info.project.name}-arrow.png` });
 
     await flush(page);

@@ -8,10 +8,14 @@ export type Snapshot = {
   saveStatus: string;
   build: { active: boolean; mode: string; tool: string; material: string; cursor: [number, number, number] | null };
   project: { placed: number; total: number; complete: boolean; matched: string[] };
-  appearance: { name: string; species: string; fur: string; cloth: string; hat: string; hatColor: string; pack: string; marking: string };
+  appearance: { name: string; species: string; fur: string; cloth: string; hat: string; hatColor: string; pack: string; marking: string; eyes: string; packColor: string; markColor: string };
   settings: { reducedMotion: boolean; readAloud: boolean; music: number };
-  guide: { visible: boolean; angle: number };
-  goal: { id: string; x: number; z: number } | null;
+  guide: { visible: boolean; angle: number; trail: number; rope: boolean };
+  goal: { id: string; x: number; z: number; reach: number } | null;
+  carried: number;
+  stack: number;
+  rail: boolean;
+  route: { length: number; aim: [number, number] | null; end: [number, number] | null } | null;
   musicPlaying: boolean;
   voice: { available: boolean; loadedSeconds: number; played: { key: string; start: number; duration: number }[] };
   yaw: number;
@@ -52,6 +56,32 @@ export async function start(page: Page, errors: string[], grade = 'unsure') {
 }
 
 export const isTouch = (name: string) => name.startsWith('phone');
+
+/** camera yaw for each compass direction, so "forward" walks that way (forward = (-sin yaw, -cos yaw)) */
+const YAW = { north: Math.PI, south: 0, east: -Math.PI / 2, west: Math.PI / 2 } as const;
+export type Compass = keyof typeof YAW;
+
+/**
+ * Walk forward for a while in a compass direction, the way a player does:
+ * W on a keyboard, or the on-screen joystick pushed up with a real touch.
+ */
+export async function walk(page: Page, touch: boolean, dir: Compass, ms: number) {
+  await page.evaluate((y) => (window as unknown as { __nw: { setCameraYaw(y: number): void } }).__nw.setCameraYaw(y), YAW[dir]);
+  if (touch) {
+    const j = (await page.locator('#joystick').boundingBox())!;
+    const cx = j.x + j.width / 2, cy = j.y + j.height / 2;
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: cx, y: cy }] });
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: cx, y: cy - j.height / 2 }] });
+    await page.waitForTimeout(ms);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+  } else {
+    await page.keyboard.down('KeyW');
+    await page.waitForTimeout(ms);
+    await page.keyboard.up('KeyW');
+  }
+}
 
 
 export const place = (page: Page, x: number, z: number) =>

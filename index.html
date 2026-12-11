@@ -18,6 +18,7 @@
       </section>
 
       <div class="top-right">
+        <span class="pill carry" id="carry-status" role="status" hidden><span aria-hidden="true">🪵 ×</span> <b id="carry-count">0</b></span>
         <span class="pill" id="save-status" role="status" aria-live="polite">Saved</span>
         <button class="icon-btn" id="btn-journal" aria-haspopup="dialog" aria-controls="journal" title="Journal"><span aria-hidden="true">📔</span><span class="sr-only">Journal</span></button>
         <button class="icon-btn" id="btn-settings" aria-haspopup="dialog" aria-controls="settings" title="Settings and help"><span aria-hidden="true">⚙</span><span class="sr-only">Settings and help</span></button>
@@ -41,10 +42,6 @@
       </div>
 
       <section class="build-panel card" id="build-panel" aria-label="Building" hidden>
-        <div class="project-info" id="project-info" hidden>
-          <p id="project-progress-text" aria-live="polite"></p>
-          <progress id="project-progress" max="12" value="0" aria-labelledby="project-progress-text"></progress>
-        </div>
         <div class="row materials" role="radiogroup" aria-label="Material" id="materials"></div>
         <div class="row tools" role="radiogroup" aria-label="Tool">
           <button class="chip" role="radio" id="tool-place" aria-checked="true"><span aria-hidden="true">➕</span> Place</button>
@@ -53,7 +50,6 @@
         <p class="target" id="build-target" aria-live="polite">Tap a spot on your plot.</p>
         <div class="row">
           <button class="action primary" id="btn-confirm">Place here</button>
-          <button class="action" id="btn-next-spot" hidden>Next spot</button>
           <button class="action" id="btn-exit-build">Done</button>
         </div>
         <details class="nudge">

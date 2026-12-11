@@ -3,8 +3,8 @@
  * close-up of the real 3D explorer behind the card. Cosmetic only.
  */
 import {
-  CLOTH, FUR, HATS, NAMES, HAT_LABEL, MARKINGS, MARKING_LABEL, PACKS, PACK_LABEL, SPECIES, SPECIES_LABEL, surpriseAppearance,
-  type Appearance, type Swatch,
+  CLOTH, EYES, FUR, HATS, MARK_COLORS, NAMES, HAT_LABEL, MARKINGS, MARKING_LABEL, PACKS, PACK_COLORS, PACK_LABEL, SPECIES, SPECIES_LABEL,
+  surpriseAppearance, type Appearance, type Swatch,
 } from '../domain/avatar/appearance.ts';
 
 export interface CreatorDeps {
@@ -24,32 +24,46 @@ const ROWS: readonly Row[] = [
   { key: 'name', label: 'Pick a name', options: NAMES.map((id) => ({ id, label: id })) },
   { key: 'species', label: 'Animal', options: SPECIES.map((id) => ({ id, label: SPECIES_LABEL[id] })) },
   { key: 'fur', label: 'Fur or feathers', options: swatches(FUR) },
+  { key: 'eyes', label: 'Eye colour', options: swatches(EYES) },
   { key: 'cloth', label: 'Scarf', options: swatches(CLOTH) },
   { key: 'hat', label: 'Hat', options: HATS.map((id) => ({ id, label: HAT_LABEL[id] })) },
   { key: 'hatColor', label: 'Hat colour', options: swatches(CLOTH) },
   { key: 'pack', label: 'Carry', options: PACKS.map((id) => ({ id, label: PACK_LABEL[id] })) },
+  { key: 'packColor', label: 'Bag colour', options: swatches(PACK_COLORS) },
   { key: 'marking', label: 'Markings', options: MARKINGS.map((id) => ({ id, label: MARKING_LABEL[id] })) },
+  { key: 'markColor', label: 'Marking colour', options: swatches(MARK_COLORS) },
 ];
 
 const NAME_PAGE = 10;
+const SWATCH_PAGE = 11;
+const pageSize = (row: Row): number => (row.key === 'name' ? NAME_PAGE : row.options[0]?.color !== undefined ? SWATCH_PAGE : 99);
 
 /** One tab per kind of choice keeps the card short on phones (no scrolling card). */
 const TABS: readonly { id: string; label: string; rows: readonly (keyof Appearance)[] }[] = [
   { id: 'name', label: 'Name', rows: ['name'] },
   { id: 'animal', label: 'Animal', rows: ['species'] },
   { id: 'fur', label: 'Fur', rows: ['fur'] },
+  { id: 'eyes', label: 'Eyes', rows: ['eyes'] },
   { id: 'scarf', label: 'Scarf', rows: ['cloth'] },
   { id: 'hat', label: 'Hat', rows: ['hat', 'hatColor'] },
-  { id: 'carry', label: 'Carry', rows: ['pack'] },
-  { id: 'marks', label: 'Markings', rows: ['marking'] },
+  { id: 'carry', label: 'Carry', rows: ['pack', 'packColor'] },
+  { id: 'marks', label: 'Markings', rows: ['marking', 'markColor'] },
 ];
+
+/** A row only shows when it changes something you can see. */
+function rowShown(key: keyof Appearance, a: Appearance): boolean {
+  if (key === 'hatColor') return ['mushroom_cap', 'knit_beanie', 'star_hood', 'flower_crown'].includes(a.hat);
+  if (key === 'packColor') return a.pack === 'satchel' || a.pack === 'backpack';
+  if (key === 'markColor') return a.marking !== 'plain';
+  return true;
+}
 
 export class Creator {
   readonly el = document.getElementById('creator')!;
   private current: Appearance;
   private tab = 'animal';
-  /** names are shown 10 at a time so the card never needs to scroll */
-  private namePage = 0;
+  /** long lists are shown a page at a time so the card never needs to scroll */
+  private pages = new Map<keyof Appearance, number>();
   private readonly deps: CreatorDeps;
 
   constructor(deps: CreatorDeps) {
@@ -74,7 +88,11 @@ export class Creator {
   show(): void {
     this.current = this.deps.get();
     this.tab = 'animal';
-    this.namePage = Math.floor(NAMES.indexOf(this.current.name) / NAME_PAGE);
+    this.pages.clear();
+    for (const row of ROWS) {
+      const i = row.options.findIndex((o) => o.id === this.current[row.key]);
+      this.pages.set(row.key, Math.max(0, Math.floor(i / pageSize(row))));
+    }
     this.render();
     this.el.hidden = false;
     document.body.classList.add('creating');
@@ -103,7 +121,7 @@ export class Creator {
     const want = TABS.find((t) => t.id === this.tab)!.rows;
     const host = document.getElementById('creator-rows')!;
     host.replaceChildren(
-      ...ROWS.filter((r) => want.includes(r.key)).filter((r) => r.key !== 'hatColor' || ['mushroom_cap', 'knit_beanie', 'star_hood', 'flower_crown'].includes(this.current.hat)).map((row) => {
+      ...ROWS.filter((r) => want.includes(r.key) && rowShown(r.key, this.current)).map((row) => {
         const fs = document.createElement('fieldset');
         fs.className = 'creator-row';
         const lg = document.createElement('legend');
@@ -111,7 +129,10 @@ export class Creator {
         fs.append(lg);
         const list = document.createElement('div');
         list.className = 'creator-options';
-        const shown = row.key === 'name' ? row.options.slice(this.namePage * NAME_PAGE, (this.namePage + 1) * NAME_PAGE) : row.options;
+        const size = pageSize(row);
+        const page = this.pages.get(row.key) ?? 0;
+        const paged = row.options.length > size;
+        const shown = paged ? row.options.slice(page * size, (page + 1) * size) : row.options;
         for (const o of shown) {
           const label = document.createElement('label');
           label.className = o.color !== undefined ? 'swatch-choice' : 'chip-choice';
@@ -122,7 +143,7 @@ export class Creator {
           input.checked = this.current[row.key] === o.id;
           input.addEventListener('change', () => {
             this.current = { ...this.current, [row.key]: o.id };
-            if (row.key === 'hat') this.render(); // hat colour row appears or hides
+            if (row.key === 'hat' || row.key === 'pack' || row.key === 'marking') this.render(); // a colour row appears or hides
             this.deps.preview(this.current);
           });
           const face = document.createElement('span');
@@ -140,16 +161,17 @@ export class Creator {
           }
           list.append(label);
         }
-        if (row.key === 'name') {
+        if (paged) {
+          const pages = Math.ceil(row.options.length / size);
           const more = document.createElement('button');
           more.type = 'button';
-          more.id = 'btn-creator-more-names';
+          more.id = row.key === 'name' ? 'btn-creator-more-names' : `btn-creator-more-${row.key}`;
           more.className = 'chip-more';
-          more.textContent = 'More names';
+          more.textContent = row.key === 'name' ? 'More names' : `More colours (${page + 1}/${pages})`;
           more.addEventListener('click', () => {
-            this.namePage = (this.namePage + 1) % Math.ceil(NAMES.length / NAME_PAGE);
+            this.pages.set(row.key, (page + 1) % pages);
             this.render();
-            document.getElementById('btn-creator-more-names')?.focus({ preventScroll: true });
+            document.getElementById(more.id)?.focus({ preventScroll: true });
           });
           list.append(more);
         }

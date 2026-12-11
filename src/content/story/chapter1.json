@@ -45,7 +45,7 @@
         { "id": "inspect", "objective": "Look closely at the broken crossing by the stream.", "target": "poi_crossing" },
         { "id": "report", "objective": "Tell the inventor what is missing from the crossing.", "target": "npc_inventor" },
         { "id": "plan", "objective": "Plan the repair with the inventor.", "target": "npc_inventor" },
-        { "id": "build", "objective": "Build the new deck: 12 planks over the gap, following the outline.", "target": "poi_crossing" }
+        { "id": "build", "objective": "Carry the 12 planks from the stack and lay them over the gap, one row at a time.", "target": "poi_crossing" }
       ],
       "initial_stage": "meet",
       "reward_receipt_id": "rcpt_q_bridge_01_v1"
