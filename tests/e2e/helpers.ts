@@ -22,6 +22,12 @@ export type Snapshot = {
   voice: { available: boolean; loadedSeconds: number; played: { key: string; start: number; duration: number }[] };
   yaw: number;
   story: { quests: Record<string, { stage: string }>; flags: string[]; journal: string[] };
+  progress: { xp: number; receipts: { id: string; source: string; xp: number }[] };
+  crossingOpen: boolean;
+  walkers: { id: string; species: string; x: number; y: number; z: number; heading: number; moving: boolean; waiting: boolean }[];
+  look: boolean;
+  reward: string | null;
+  objectiveTitle: string;
   learning: {
     readiness: string;
     grade: string | null;
@@ -135,4 +141,28 @@ export async function reachBuild(page: Page) {
 export async function talk(page: Page) {
   await page.waitForTimeout(600);
   if (!(await page.locator('#speech').isVisible()) && !(await page.locator('#challenge').isVisible())) await page.locator('#btn-interact').click();
+}
+
+/** Answer the open plan question correctly, whatever the variant (count, add, multiply, fraction or ratio). */
+export async function solvePlan(page: Page) {
+  const boxes = page.locator('#challenge-answers input');
+  const prompt = (await page.locator('#challenge-prompt').textContent()) ?? '';
+  const values = (await boxes.count()) === 2 ? ['4', '8'] : /one third/i.test(prompt) ? ['4'] : ['12'];
+  for (const [i, v] of values.entries()) await boxes.nth(i).fill(v);
+  await page.locator('#btn-check').click();
+  await expect(page.locator('#challenge-feedback')).toContainText('Yes!');
+  await page.locator('#btn-use-plan').click();
+  await expect(page.locator('#challenge')).toBeHidden();
+}
+
+/** Carry all 12 planks from the stack and walk them out over the gap, one row per trip, the way a player does. */
+export async function carryAllPlanks(page: Page, touch: boolean) {
+  for (const [x, placed] of [[17.5, 6], [18.5, 12]] as const) {
+    await place(page, 20.5, 9.5);
+    await walk(page, touch, 'north', 900);
+    await expect.poll(async () => (await snap(page)).carried).toBe(6);
+    await place(page, x, 11.5);
+    await walk(page, touch, 'north', 4200);
+    await expect.poll(async () => (await snap(page)).project.placed).toBe(placed);
+  }
 }

@@ -4,12 +4,13 @@
  */
 import { createFixedStep } from './app/loop.ts';
 import { FrameBudget } from './app/quality.ts';
+import type { Receipt } from './domain/progress/progress.ts';
 import { Game, type BuildTool, type SaveStatus } from './app/game.ts';
 import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECES, PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
 import { PLOT, WOODLAND } from './content/woodland.ts';
-import { STORY } from './content/story.ts';
+import { BRIDGE_QUEST, STORY } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { PROJECTS } from './content/projects.ts';
 import { groundHeight } from './domain/world/region.ts';
@@ -107,6 +108,21 @@ async function boot(): Promise<void> {
     toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2600);
   };
 
+  // quest finished: a banner with the XP (it never takes taps), and the first crossing once the lines close
+  const rewardEl = $('reward');
+  let rewardTimer = 0;
+  let firstCrossingPending = false;
+  const showReward = (r: Receipt) => {
+    $('reward-quest').textContent = STORY.quests.get(r.source)?.title ?? '';
+    $('reward-xp').textContent = `+${r.xp} XP`;
+    rewardEl.hidden = false;
+    rewardEl.classList.remove('pop');
+    void rewardEl.offsetWidth; // restart the pop
+    rewardEl.classList.add('pop');
+    window.clearTimeout(rewardTimer);
+    rewardTimer = window.setTimeout(() => { rewardEl.hidden = true; }, 7000);
+  };
+
   const saveEl = $('save-status');
   let view: WorldView | null = null;
   const voice = new ReadAloud();
@@ -129,6 +145,10 @@ async function boot(): Promise<void> {
       message: say,
       moveEvents: () => undefined,
       carry: (kind, cell) => view?.carryEvent(kind, cell),
+      rewarded: (r) => {
+        showReward(r);
+        firstCrossingPending = true; // when the inventor's lines close, the otter sets off and the camera looks
+      },
     },
   });
   if (savingOff) window.setTimeout(() => say('Saving is not available on this page, so progress lasts until you close it.', 'warn'), 1500);
@@ -261,6 +281,16 @@ async function boot(): Promise<void> {
   let queue: Line[] = [];
   let challengeAfterSpeech: string | null = null;
   const speakerName = (id: string | null) => (id ? (STORY.npcs.find((n) => n.id === id)?.roleLabel ?? '') : '');
+  /** the camera's short look at a resident (the first crossing); any move, tap or key ends it */
+  let look: { walker: string; until: number } | null = null;
+  const startFirstCrossing = () => {
+    firstCrossingPending = false;
+    game.releaseWalkers();
+    const w = game.walkers()[0];
+    if (!w) return;
+    say('Look! The otter is the first across your crossing.');
+    if (!game.settings.reducedMotion) look = { walker: w.id, until: time + 7 };
+  };
   const showLine = () => {
     const l = queue.shift();
     if (!l) {
@@ -268,6 +298,7 @@ async function boot(): Promise<void> {
       voice.stop();
       const ask = challengeAfterSpeech;
       challengeAfterSpeech = null;
+      if (firstCrossingPending) startFirstCrossing();
       if (ask && panel.show(ask)) return;
       canvas.focus({ preventScroll: true });
       return;
@@ -287,7 +318,11 @@ async function boot(): Promise<void> {
     refreshObjective();
   };
   const objectiveEl = $('objective-text');
+  const objectiveTitleEl = $('objective-title');
   const refreshObjective = () => {
+    const quest = STORY.quests.get(BRIDGE_QUEST);
+    const title = quest ? (game.crossingOpen() ? quest.doneTitle : quest.title) : '';
+    if (title && objectiveTitleEl.textContent !== title) objectiveTitleEl.textContent = title;
     const prog = game.projectActive() ? game.projectProgress() : null;
     const text = prog && !prog.complete ? `${game.objective()} ${prog.placed} of ${prog.total} laid.` : prog?.complete ? `All ${prog.total} planks are in! Go and tell the inventor.` : game.objective();
     if (objectiveEl.textContent !== text) objectiveEl.textContent = text;
@@ -309,6 +344,13 @@ async function boot(): Promise<void> {
       return li;
     }));
     $('journal-empty').hidden = game.story.journal.length > 0;
+    $('journal-done').hidden = game.progress.receipts.length === 0;
+    $('journal-xp').textContent = String(game.progress.xp);
+    $('journal-quests').replaceChildren(...game.progress.receipts.map((r) => {
+      const li = document.createElement('li');
+      li.textContent = `✔ ${STORY.quests.get(r.source)?.doneTitle ?? r.source}: +${r.xp} XP`;
+      return li;
+    }));
     journal.hidden = false;
     $('btn-journal-close').focus();
   };
@@ -461,6 +503,7 @@ async function boot(): Promise<void> {
   };
 
   const handleAction = (a: Action) => {
+    look = null;
     const modal = !settings.hidden || !journal.hidden || panel.open || !welcome.hidden || !intro.hidden || creator.open;
     if (modal && a !== 'escape') return;
     switch (a) {
@@ -508,6 +551,7 @@ async function boot(): Promise<void> {
     },
     onZoom: (d) => handleAction(d > 0 ? 'zoomOut' : 'zoomIn'),
     onTap: (x, y) => {
+      look = null;
       if (!game.build.active) return;
       const p = v.pick(x, y);
       if (!p) return;
@@ -625,6 +669,14 @@ async function boot(): Promise<void> {
       carryEl.setAttribute('aria-label', `Carrying ${shownCarry} plank${shownCarry === 1 ? '' : 's'}`);
     }
     refreshObjective();
+    let focus: [number, number, number] | null = null;
+    if (look) {
+      const w = game.walkers().find((x) => x.id === look!.walker);
+      const moving = Math.hypot(input.moveIntent().forward, input.moveIntent().right) > 0.1;
+      // follow it until it has crossed (past the far bank), a few seconds, or the player moves
+      if (!w || time > look.until || moving || blocked || game.build.active || w.z > 20.5) look = null;
+      else focus = [w.x, w.y, w.z];
+    }
     const route = game.guideRoute();
     const news = new Set<string>();
     for (const n of STORY.npcs) if (game.hasNews(n.id)) news.add(n.id);
@@ -653,6 +705,9 @@ async function boot(): Promise<void> {
       stack: game.stackCount(),
       rope: game.railActive(),
       portrait: creator.open,
+      crossingOpen: game.crossingOpen(),
+      walkers: game.walkers(),
+      focus,
     }, sec);
   };
 
@@ -682,6 +737,12 @@ async function boot(): Promise<void> {
         carried: game.carried,
         stack: game.stackCount(),
         rail: game.railActive(),
+        progress: game.progress,
+        crossingOpen: game.crossingOpen(),
+        walkers: game.walkers(),
+        look: look !== null,
+        reward: rewardEl.hidden ? null : $('reward').textContent?.replace(/\s+/g, ' ').trim(),
+        objectiveTitle: objectiveTitleEl.textContent,
         route: (() => { const r = game.guideRoute(); return r ? { length: r.path.length, aim: r.aim, end: r.path.at(-1) ?? null } : null; })(),
         musicPlaying: music.isPlaying,
         voice: { available: voice.available, loadedSeconds: voice.loadedSeconds, played: voice.played.map((p) => ({ ...p })) },
@@ -694,6 +755,11 @@ async function boot(): Promise<void> {
       census: () => v.census(),
       renderInfo: () => ({ ...v.renderer.info.render, geometries: v.renderer.info.memory.geometries, programs: v.renderer.info.programs?.length ?? 0 }),
       flush: () => game.flush(),
+      /** test only: try a world edit with the game's own rules (shows the finished deck refuses changes) */
+      tryEdit: (cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }) => {
+        const r = game.tryEditForTest(cmd);
+        return r.kind === 'rejected' ? r.reason : r.kind;
+      },
       /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
       placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),
       /** test setup only: turn the camera so "forward" is a known compass direction (and optionally tilt and pull back) */

@@ -357,25 +357,47 @@ function workshop(): THREE.Group {
   return g;
 }
 
-function brokenCrossing(): THREE.Group {
-  const g = new THREE.Group();
+export interface Crossing {
+  readonly group: THREE.Group;
+  /** snapped ropes and planks hanging off the banks: shown until the repair is accepted */
+  readonly broken: THREE.Group;
+  /** hand ropes and the stabilizer's lit channels: shown once the crossing is open */
+  readonly finished: THREE.Group;
+}
+
+/**
+ * The crossing: four posts on the banks and the old supports in the stream.
+ * Broken, ropes dangle and planks hang off the banks. Finished, hand ropes
+ * run along both sides and the stabilizer's channels glow on the posts:
+ * 4 lights on the channel A side (west), 8 on the channel B side (east),
+ * exactly the plan's 12 units split 4 and 8.
+ */
+function crossing(): Crossing {
+  const group = new THREE.Group();
+  group.name = 'crossing';
+  const broken = new THREE.Group();
+  broken.name = 'crossing-broken';
+  const finished = new THREE.Group();
+  finished.name = 'crossing-finished';
+  finished.visible = false;
+  group.add(broken, finished);
   const timber = std(0x8c6239);
   const rope = std(0xcbb68b);
   for (const [x, y, z] of BRIDGE_POSTS) {
     const post = new THREE.Mesh(new THREE.BoxGeometry(0.34, 1.5, 0.34), timber);
     post.position.set(x + 0.5, y + 0.75, z + 0.5);
     post.castShadow = true;
-    g.add(post);
+    group.add(post);
     const cap = new THREE.Mesh(new THREE.SphereGeometry(0.2, 8, 6), timber);
     cap.position.set(x + 0.5, y + 1.55, z + 0.5);
-    g.add(cap);
+    group.add(cap);
   }
   // snapped hand ropes dangling toward the water
   for (const [x, z, dir] of [[16.5, 12.5, 1], [19.5, 12.5, 1], [16.5, 19.5, -1], [19.5, 19.5, -1]] as const) {
     const r = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.6, 5), rope);
     r.position.set(x, BANK + 0.85, z + dir * 0.7);
     r.rotation.x = dir * 0.9;
-    g.add(r);
+    broken.add(r);
   }
   // two broken planks hanging off the south bank, one off the north bank
   const plank = std(0x9c6b3c);
@@ -384,15 +406,106 @@ function brokenCrossing(): THREE.Group {
     p.position.set(x, BANK - 0.35, z);
     p.rotation.x = tilt;
     p.castShadow = true;
-    g.add(p);
+    broken.add(p);
   }
   // support beams still standing in the stream
   for (const z of [15, 17]) {
     for (const x of [16.85, 19.15]) {
       const beam = new THREE.Mesh(new THREE.BoxGeometry(0.22, 1.6, 0.22), std(0x5e4229));
       beam.position.set(x, 0.8, z);
-      g.add(beam);
+      group.add(beam);
     }
+  }
+  // finished: a hand rope on each side, sagging gently between the posts, tied to the old supports on the way
+  for (const x of [16.5, 19.5]) {
+    const curve = new THREE.CatmullRomCurve3([
+      new THREE.Vector3(x, BANK + 1.25, 12.5), new THREE.Vector3(x, BANK + 0.98, 14.5), new THREE.Vector3(x, BANK + 0.92, 16), new THREE.Vector3(x, BANK + 0.98, 17.5), new THREE.Vector3(x, BANK + 1.25, 19.5),
+    ]);
+    const handRope = new THREE.Mesh(new THREE.TubeGeometry(curve, 28, 0.04, 6, false), std(0xd8c08e, { roughness: 0.95 }));
+    handRope.castShadow = true;
+    finished.add(handRope);
+    for (const z of [15, 17]) {
+      const stanchion = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.0, 6), timber);
+      stanchion.position.set(x, BANK + 0.45, z);
+      finished.add(stanchion);
+    }
+  }
+  // the stabilizer's channels: small lights set into the posts, 4 on the west (A), 8 on the east (B)
+  const glow = std(0xfff1b8, { emissive: 0xffc94a, emissiveIntensity: 1.3, roughness: 0.4 });
+  const lights = new THREE.InstancedMesh(new THREE.SphereGeometry(0.055, 8, 6), glow, 12);
+  lights.name = 'stabilizer-lights';
+  const m = new THREE.Matrix4();
+  let n = 0;
+  for (const [x, , z] of BRIDGE_POSTS) {
+    const perPost = x < 18 ? 2 : 4; // two west posts × 2 = 4 (channel A), two east posts × 4 = 8 (channel B)
+    const face = z < 16 ? 0.18 : -0.18; // on the side that faces the deck's ends, where a walker sees them
+    for (let i = 0; i < perPost; i++) {
+      m.makeTranslation(x + 0.5, BANK + 0.35 + i * 0.27, z + 0.5 + face);
+      lights.setMatrixAt(n++, m);
+    }
+  }
+  lights.count = n;
+  finished.add(lights);
+  return { group, broken, finished };
+}
+
+/**
+ * Things the residents bring across for the gathering once they can cross:
+ * a picnic blanket, baskets and a string of little flags. Only there once
+ * the crossing is open (the otter's route ends beside it).
+ */
+function gatheringSpot(): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'gathering';
+  g.visible = false;
+  const cx = 21.6, cz = 24.6;
+  const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.04, 1.3), std(0xe9e1cf, { roughness: 1 }));
+  blanket.position.set(cx, BANK + 0.02, cz);
+  blanket.rotation.y = 0.15;
+  blanket.receiveShadow = true;
+  g.add(blanket);
+  // a woven check: red squares on the cream blanket
+  const check = std(0xc8493f, { roughness: 1 });
+  for (let i = 0; i < 4; i++) {
+    for (let k = 0; k < 3; k++) {
+      if ((i + k) % 2) continue;
+      const sq = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.045, 0.38), check);
+      sq.position.set(-0.71 + i * 0.47, 0, -0.42 + k * 0.42);
+      blanket.add(sq);
+    }
+  }
+  const wicker = std(0xb98a4b, { roughness: 0.95 });
+  for (const [dx, dz, s] of [[-0.55, 0.25, 1], [0.45, -0.2, 0.8], [0.9, 0.35, 0.7]] as const) {
+    const basket = new THREE.Mesh(new THREE.CylinderGeometry(0.2 * s, 0.16 * s, 0.22 * s, 12, 1, true), wicker);
+    basket.position.set(cx + dx, BANK + 0.12 * s, cz + dz);
+    basket.castShadow = true;
+    g.add(basket);
+    const handle = new THREE.Mesh(new THREE.TorusGeometry(0.15 * s, 0.018, 5, 12, Math.PI), wicker);
+    handle.position.set(cx + dx, BANK + 0.22 * s, cz + dz);
+    g.add(handle);
+    const apples = new THREE.Mesh(new THREE.SphereGeometry(0.15 * s, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), std(0xd2553b, { roughness: 0.6 }));
+    apples.position.set(cx + dx, BANK + 0.17 * s, cz + dz);
+    apples.scale.y = 0.5;
+    g.add(apples);
+  }
+  // bunting between two poles behind the blanket
+  const poleMat = std(0x8c6239);
+  const ends = [new THREE.Vector3(cx - 1.3, BANK + 1.7, cz + 1.0), new THREE.Vector3(cx + 1.4, BANK + 1.7, cz + 0.8)];
+  for (const e of ends) {
+    const pole = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.06, 1.75, 6), poleMat);
+    pole.position.set(e.x, BANK + 0.87, e.z);
+    pole.castShadow = true;
+    g.add(pole);
+  }
+  const sag = new THREE.QuadraticBezierCurve3(ends[0]!, new THREE.Vector3(cx, BANK + 1.25, cz + 0.9), ends[1]!);
+  g.add(new THREE.Mesh(new THREE.TubeGeometry(sag, 16, 0.015, 4, false), std(0xe8dcc0)));
+  const flagColors = [0xe0574f, 0xf2c14e, 0x5fa8d3, 0x7cc46a, 0xb07cc6];
+  for (let i = 1; i < 9; i++) {
+    const p = sag.getPoint(i / 9);
+    const flag = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.22, 3), std(flagColors[i % flagColors.length]!, { side: THREE.DoubleSide }));
+    flag.position.set(p.x, p.y - 0.12, p.z);
+    flag.rotation.x = Math.PI;
+    g.add(flag);
   }
   return g;
 }
@@ -576,6 +689,9 @@ export interface Scenery {
   wheel: Wheel;
   gear: THREE.Object3D | undefined;
   poiMarkers: Map<string, THREE.Object3D>;
+  crossing: Crossing;
+  /** picnic things the residents bring over once the crossing is open */
+  gathering: THREE.Group;
 }
 
 export function buildScenery(region: Region, story: StoryDefs): Scenery {
@@ -585,7 +701,9 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
   group.add(forest.group);
   const ws = workshop();
   const details = groundDetails(region);
-  group.add(ws, brokenCrossing(), plotMarkers(), details.group);
+  const cross = crossing();
+  const gathering = gatheringSpot();
+  group.add(ws, cross.group, gathering, plotMarkers(), details.group);
   const wheel = waterWheel();
   group.add(wheel.group);
   const poiMarkers = new Map<string, THREE.Object3D>();
@@ -598,7 +716,7 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
     poiMarkers.set(p.id, m);
     group.add(m);
   }
-  return { group, forest, details, wheel, gear: ws.getObjectByName('workshop-gear'), poiMarkers };
+  return { group, forest, details, wheel, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
 }
 
 // ---------------------------------------------------------------------------
@@ -782,6 +900,109 @@ function fieldMouse(): { root: THREE.Group; body: THREE.Group } {
   tail.rotation.set(Math.PI / 2, 0, 0.4);
   body.add(tail);
   return { root, body };
+}
+
+/**
+ * Otter: long and lithe, a broad whiskered muzzle, small round ears, a thick
+ * tapering tail, carrying a picnic basket for the gathering. Original design.
+ * Named parts move while walking: leg-l, leg-r, tail, basket.
+ */
+function otter(): { root: THREE.Group; body: THREE.Group } {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const fur = std(0x6b4a2e, { roughness: 0.8 });
+  const cream = std(0xe6d3ad, { roughness: 0.85 });
+  const dark = std(0x2a1c12, { roughness: 0.5 });
+  const torso = new THREE.Mesh(new THREE.CapsuleGeometry(0.19, 0.34, 6, 14), fur);
+  torso.position.y = 0.52;
+  torso.castShadow = true;
+  body.add(torso);
+  const chest = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), cream);
+  chest.scale.set(0.95, 1.5, 0.55);
+  chest.position.set(0, 0.6, 0.11);
+  body.add(chest);
+  const head = new THREE.Group();
+  head.position.set(0, 0.98, 0.03);
+  head.name = 'head';
+  body.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.17, 16, 12), fur);
+  skull.scale.set(1.05, 0.95, 1);
+  skull.castShadow = true;
+  head.add(skull);
+  const muzzle = new THREE.Mesh(new THREE.SphereGeometry(0.1, 12, 10), cream);
+  muzzle.scale.set(1.35, 0.8, 1);
+  muzzle.position.set(0, -0.045, 0.13);
+  head.add(muzzle);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.036, 8, 6), dark);
+  nose.scale.set(1.3, 0.8, 1);
+  nose.position.set(0, -0.01, 0.225);
+  head.add(nose);
+  eyes(head, 0.075, 0.045, 0.135, 0.027);
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.042, 8, 6), fur);
+    ear.scale.set(1, 1, 0.6);
+    ear.position.set(0.135 * sx, 0.1, -0.02);
+    head.add(ear);
+    for (let k = 0; k < 3; k++) {
+      const whisker = new THREE.Mesh(new THREE.CylinderGeometry(0.004, 0.004, 0.16, 3), std(0xf6f0e2));
+      whisker.rotation.z = Math.PI / 2 + sx * (0.12 * (k - 1));
+      whisker.position.set(0.13 * sx, -0.045 + k * 0.012, 0.16);
+      head.add(whisker);
+    }
+    const leg = new THREE.Group();
+    leg.position.set(0.09 * sx, 0.28, 0);
+    leg.name = sx < 0 ? 'leg-l' : 'leg-r';
+    const thigh = new THREE.Mesh(new THREE.CapsuleGeometry(0.06, 0.12, 4, 8), fur);
+    thigh.position.y = -0.11;
+    leg.add(thigh);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.065, 8, 6), dark);
+    foot.scale.set(1, 0.45, 1.5);
+    foot.position.set(0, -0.24, 0.05);
+    leg.add(foot);
+    body.add(leg);
+    const arm = new THREE.Mesh(new THREE.CapsuleGeometry(0.045, 0.16, 4, 8), fur);
+    arm.position.set(0.15 * sx, 0.62, 0.15);
+    arm.rotation.set(-1.1, 0, 0.25 * sx);
+    body.add(arm);
+  }
+  // a thick tail that tapers to a point, held just off the ground
+  const tail = new THREE.Group();
+  tail.position.set(0, 0.32, -0.16);
+  tail.name = 'tail';
+  const tailCone = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.62, 10), fur);
+  tailCone.rotation.x = -Math.PI / 2 - 0.35;
+  tailCone.position.set(0, -0.1, -0.29);
+  tailCone.castShadow = true;
+  tail.add(tailCone);
+  body.add(tail);
+  // the picnic basket, held in front
+  const basket = new THREE.Group();
+  basket.position.set(0, 0.5, 0.27);
+  basket.name = 'basket';
+  const wicker = std(0xb98a4b, { roughness: 0.95 });
+  const pot = new THREE.Mesh(new THREE.CylinderGeometry(0.14, 0.11, 0.15, 12), wicker);
+  pot.castShadow = true;
+  basket.add(pot);
+  const cloth = new THREE.Mesh(new THREE.SphereGeometry(0.13, 10, 6, 0, Math.PI * 2, 0, Math.PI / 2), std(0xc8493f, { roughness: 1 }));
+  cloth.scale.y = 0.45;
+  cloth.position.y = 0.07;
+  basket.add(cloth);
+  const handle = new THREE.Mesh(new THREE.TorusGeometry(0.11, 0.014, 5, 12, Math.PI), wicker);
+  handle.position.y = 0.07;
+  basket.add(handle);
+  body.add(basket);
+  return { root, body };
+}
+
+export interface WalkerModel {
+  readonly root: THREE.Group;
+  readonly body: THREE.Group;
+}
+
+/** The model for a resident who walks a route (only the otter so far; anything else gets the otter too). */
+export function buildWalker(_species: string): WalkerModel {
+  return otter();
 }
 
 export function buildNpcs(story: StoryDefs): NpcModel[] {

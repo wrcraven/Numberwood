@@ -203,9 +203,12 @@ describe('finishing the crossing in the game', () => {
     expect(game.moveWorld.isSolid([19, 3, 13])).toBe(true);
     expect(game.crossingWalkable()).toBe(true);
 
-    // the otter sets out from beside the workshop and is on the deck a couple of seconds later
+    // the otter waits beside the workshop while the inventor talks, then sets out and is on the deck a couple of seconds later
     const start = game.walkers()[0]!;
     expect(start).toMatchObject({ id: 'walker_otter', species: 'otter', x: 21.5, z: 10.5, y: 2, moving: true });
+    for (let i = 0; i < 20; i++) game.tick(still, 0.05);
+    expect(game.walkers()[0]).toMatchObject({ x: 21.5, z: 10.5 });
+    game.releaseWalkers();
     for (let i = 0; i < 60; i++) game.tick(still, 0.05);
     const onDeck = game.walkers()[0]!;
     expect(onDeck.x).toBeCloseTo(18, 5);
@@ -229,6 +232,7 @@ describe('finishing the crossing in the game', () => {
     const { game } = finishingGame(deckLaidSave());
     game.placeAvatarForTest(18.5, 7.5);
     game.interact();
+    game.releaseWalkers();
     game.placeAvatarForTest(18.5, 15.5); // out on the deck, in the otter's path
     for (let i = 0; i < 100; i++) game.tick(still, 0.05);
     const w = game.walkers()[0]!;

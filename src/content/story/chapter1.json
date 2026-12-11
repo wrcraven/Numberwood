@@ -38,6 +38,8 @@
   "quests": [
     {
       "id": "q_bridge_01",
+      "title": "The broken crossing",
+      "done_title": "The crossing is open",
       "version": 1,
       "location": "woodland_hub",
       "why_the_child_cares": "Everyone is getting ready for the gathering, and nobody can reach the meadow across the stream until the crossing is fixed.",

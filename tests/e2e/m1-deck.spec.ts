@@ -85,7 +85,7 @@ test.describe('M1 deck repair: carry the planks by hand', () => {
     await page.waitForFunction(() => (window as unknown as { __nw?: { ready: boolean } }).__nw?.ready === true);
     s = await snap(page);
     expect(s.project.placed).toBe(12);
-    expect(s.story.quests['q_bridge_01']!.stage).toBe('build'); // completion is the next task
+    expect(s.story.quests['q_bridge_01']!.stage).toBe('finish'); // all planks in: the inventor is waiting (finishing is in m1-finish)
 
     // stand in the middle of the deck: solid ground, no splash
     await place(page, 18, 16.5);

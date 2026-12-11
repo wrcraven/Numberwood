@@ -176,6 +176,8 @@ export class Game {
   /** seconds each resident has walked along its route (not saved: after a reload they set out again) */
   private readonly walkerClock = new Map<string, number>();
   private readonly walkerWaiting = new Set<string>();
+  /** right after a completion the residents wait at the start until the conversation closes (then the first crossing is seen) */
+  private walkersHeld = false;
   private readonly handrails: ReadonlySet<string> = handrailCells(BRIDGE_PROJECT);
   /** NPCs stand in a cell; the avatar walks around them, not through them */
   private readonly npcCells: ReadonlySet<string>;
@@ -623,6 +625,7 @@ export class Game {
     this.learning = r.state.learning;
     this.progress = r.state.progress;
     this.walkerClock.clear(); // residents set out from the start of their route: the first crossing
+    this.walkersHeld = true;
     this.persist();
     this.events.rewarded?.(r.receipt);
     return r;
@@ -647,8 +650,14 @@ export class Game {
     return this.story.flags.includes(w.appearsWithFlag);
   }
 
+  /** Let residents set out (called when the finishing conversation closes). */
+  releaseWalkers(): void {
+    this.walkersHeld = false;
+  }
+
   /** Residents walk their routes, and wait while the explorer stands in their way. */
   private stepWalkers(dt: number): void {
+    if (this.walkersHeld) return;
     for (const w of STORY.walkers) {
       if (!this.walkerOut(w)) continue;
       const t = this.walkerClock.get(w.id) ?? 0;

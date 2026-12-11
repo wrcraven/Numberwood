@@ -54,6 +54,10 @@ export interface CompletionDef {
 
 export interface QuestDef {
   readonly id: string;
+  /** shown above the objective, and in the journal once finished ("The broken crossing") */
+  readonly title: string;
+  /** the title once the quest is done ("The crossing is open") */
+  readonly doneTitle: string;
   readonly version: number;
   /** target: the NPC or inspectable the guide arrow points to during this stage (null: the story rests, no arrow) */
   readonly stages: readonly { readonly id: string; readonly objective: string; readonly target: string | null }[];
@@ -205,7 +209,9 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
         rewardXp: Number(c.reward_xp), requires: requires as CompletionRequirement[],
       };
     }
-    quests.set(q.id, { id: q.id, version: Number(q.version), stages, initialStage: String(q.initial_stage), rewardReceiptId: String(q.reward_receipt_id), completion });
+    const title = text(q.title, `${q.id}.title`);
+    const doneTitle = q.done_title === undefined ? title : text(q.done_title, `${q.id}.done_title`);
+    quests.set(q.id, { id: q.id, title, doneTitle, version: Number(q.version), stages, initialStage: String(q.initial_stage), rewardReceiptId: String(q.reward_receipt_id), completion });
   }
 
   const targets = new Set([...npcs.map((n) => n.id), ...inspectables.map((p) => p.id)]);

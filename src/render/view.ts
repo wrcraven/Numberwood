@@ -18,7 +18,7 @@ import type { ShapeId } from '../domain/world/shapes.ts';
 import { bodyMaterial, glassMaterial, glowMaterial, LAYERS, NATURAL_COLOR, pieceGeometry, pieceOutline, trimMaterial, WARM_LIGHT, type Layer } from './pieces.ts';
 import { populateAvatar } from './avatar.ts';
 import type { Appearance } from '../domain/avatar/appearance.ts';
-import { buildAvatar, buildNpcs, buildPlanPreview, buildScenery, buildTerrain, buildWater, type AvatarModel, type NpcModel, type Scenery, type Water } from './models.ts';
+import { buildAvatar, buildNpcs, buildPlanPreview, buildScenery, buildTerrain, buildWalker, buildWater, type AvatarModel, type NpcModel, type Scenery, type WalkerModel, type Water } from './models.ts';
 
 export interface CameraRig {
   yaw: number;
@@ -62,7 +62,28 @@ export interface FrameInput {
   readonly rope?: boolean;
   /** close-up of the explorer's face (the explorer creator) */
   readonly portrait?: boolean;
+  /** the repair was accepted: hand ropes, lit stabilizer, the gathering things across the stream */
+  readonly crossingOpen?: boolean;
+  /** residents out on their routes */
+  readonly walkers?: readonly WalkerFrame[];
+  /** a short look at something happening (the first crossing): the camera turns to it, then back */
+  readonly focus?: readonly [number, number, number] | null;
 }
+
+export interface WalkerFrame {
+  readonly id: string;
+  readonly species: string;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly heading: number;
+  readonly moving: boolean;
+  readonly waiting: boolean;
+}
+
+/** where the camera looks from during a short look at the crossing: east of it, a little above */
+const FOCUS_RIG = { yaw: 2.25, pitch: 0.42, distance: 9 } as const;
+const lerpAngle = (a: number, b: number, k: number): number => a + Math.atan2(Math.sin(b - a), Math.cos(b - a)) * k;
 
 export interface Pick {
   readonly placeCell: Vec3i;
@@ -259,6 +280,10 @@ export class WorldView {
   private readonly plankStack: THREE.Group;
   private readonly carriedPlanks: THREE.Group;
   private readonly deckRope: THREE.Group;
+  private readonly walkerModels = new Map<string, WalkerModel & { phase: number }>();
+  /** 0 = following the explorer, 1 = looking at the focus point */
+  private focusBlend = 0;
+  private readonly focusPoint = new THREE.Vector3();
   private carryBounce = 0;
   private viewChecks = 0;
   private readonly sun: THREE.DirectionalLight;
@@ -493,9 +518,18 @@ export class WorldView {
       this.rig.pitch = 0.32;
       this.rig.distance = this.size.w < this.size.h ? 3.6 : 2.6;
     }
+    // a short look at something (the first crossing): ease over to it and back; the player's own camera angle is kept
+    const wantFocus = f.focus && !cur && !f.portrait ? 1 : 0;
+    if (f.focus) this.focusPoint.set(f.focus[0], f.focus[1] + 0.6, f.focus[2]);
+    this.focusBlend += (wantFocus - this.focusBlend) * Math.min(1, dt * (wantFocus ? 1.7 : 2.6));
+    if (Math.abs(wantFocus - this.focusBlend) < 0.003) this.focusBlend = wantFocus;
+    const k = this.focusBlend * this.focusBlend * (3 - 2 * this.focusBlend);
+    if (k > 0) target.lerp(this.focusPoint, k);
     this.camTarget.lerp(target, f.reducedMotion ? 1 : Math.min(1, dt * 8));
     if (this.camTarget.distanceTo(target) > 12) this.camTarget.copy(target);
-    const r = this.rig;
+    const r = k > 0
+      ? { yaw: lerpAngle(this.rig.yaw, FOCUS_RIG.yaw, k), pitch: this.rig.pitch + (FOCUS_RIG.pitch - this.rig.pitch) * k, distance: this.rig.distance + (FOCUS_RIG.distance - this.rig.distance) * k }
+      : this.rig;
     const cp = Math.cos(r.pitch);
     const camPos = new THREE.Vector3(
       this.camTarget.x + Math.sin(r.yaw) * cp * r.distance,
@@ -566,6 +600,16 @@ export class WorldView {
       }
     }
     this.plan.visible = f.showPlan;
+    // the finished crossing: hand ropes, the stabilizer's lights (4 on channel A's side, 8 on B's) and the gathering things
+    const open = !!f.crossingOpen;
+    this.scenery.crossing.broken.visible = !open;
+    this.scenery.crossing.finished.visible = open;
+    this.scenery.gathering.visible = open;
+    if (open && !f.reducedMotion) {
+      const lights = this.scenery.crossing.finished.getObjectByName('stabilizer-lights') as THREE.InstancedMesh | undefined;
+      if (lights) (lights.material as THREE.MeshStandardMaterial).emissiveIntensity = 1.15 + Math.sin(t * 1.8) * 0.25;
+    }
+    this.updateWalkers(f, x, z, dt);
 
     // build mode visuals
     this.plotGrid.visible = f.build.active;
@@ -640,6 +684,39 @@ export class WorldView {
     if (r.waterColumns.has(`${x},${z}`)) return BANK;
     const h = groundHeight(r, x, z);
     return Number.isFinite(h) ? Math.max(0, h) : BANK;
+  }
+
+  /** Residents on their routes: placed every frame, turning smoothly, with quick steps and a swinging tail. */
+  private updateWalkers(f: FrameInput, ax: number, az: number, dt: number): void {
+    const seen = new Set<string>();
+    for (const w of f.walkers ?? []) {
+      seen.add(w.id);
+      let m = this.walkerModels.get(w.id);
+      if (!m) {
+        m = { ...buildWalker(w.species), phase: 0 };
+        m.root.name = w.id;
+        m.root.rotation.y = w.heading;
+        this.scene.add(m.root);
+        this.walkerModels.set(w.id, m);
+      }
+      m.root.visible = true;
+      m.root.position.set(w.x, w.y, w.z);
+      const want = w.waiting ? Math.atan2(ax - w.x, az - w.z) : w.heading;
+      m.root.rotation.y = lerpAngle(m.root.rotation.y, want, Math.min(1, dt * 8));
+      const stepping = w.moving && !w.waiting && !f.reducedMotion;
+      if (stepping) m.phase += dt * 13;
+      const step = stepping ? Math.sin(m.phase) : 0;
+      const legL = m.body.getObjectByName('leg-l'), legR = m.body.getObjectByName('leg-r');
+      if (legL) legL.rotation.x = step * 0.65;
+      if (legR) legR.rotation.x = -step * 0.65;
+      m.body.position.y = Math.abs(step) * 0.05;
+      m.body.rotation.z = step * 0.05;
+      const tail = m.body.getObjectByName('tail');
+      if (tail) tail.rotation.y = f.reducedMotion ? 0 : Math.sin(f.time * 2.2 + m.phase * 0.5) * 0.28;
+      const basket = m.body.getObjectByName('basket');
+      if (basket) basket.rotation.z = step * 0.1;
+    }
+    for (const [id, m] of this.walkerModels) if (!seen.has(id)) m.root.visible = false;
   }
 
   /** Screen point (CSS px relative to canvas) → build target. */

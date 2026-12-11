@@ -101,11 +101,20 @@
       </section>
 
       <div class="toast" id="toast" role="status" aria-live="polite"></div>
+      <div class="reward" id="reward" role="status" aria-live="polite" hidden>
+        <span class="reward-star" aria-hidden="true">⭐</span>
+        <span class="reward-text"><b>Quest complete!</b> <span id="reward-quest"></span></span>
+        <span class="reward-xp" id="reward-xp"></span>
+      </div>
     </div>
 
     <section class="card settings journal" id="journal" role="dialog" aria-modal="true" aria-labelledby="journal-title" hidden>
       <h2 id="journal-title">Journal</h2>
       <p class="journal-objective"><strong>Now:</strong> <span id="journal-objective"></span></p>
+      <div class="journal-done" id="journal-done" hidden>
+        <p class="journal-xp"><span aria-hidden="true">⭐</span> <b id="journal-xp">0</b> XP earned</p>
+        <ul class="journal-quests" id="journal-quests"></ul>
+      </div>
       <ul class="journal-list" id="journal-list"></ul>
       <p class="small" id="journal-empty">Nothing written yet. Talk to neighbours and look closely at things.</p>
       <button class="action" id="btn-journal-close">Close</button>
