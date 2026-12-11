@@ -258,7 +258,8 @@ export class BuildPanel {
     none.title = "No paint: the material's own colour";
     none.innerHTML = '<span class="dot" aria-hidden="true"></span><span class="sr-only">No paint</span>';
     none.addEventListener('click', () => this.chooseColour(null));
-    this.coloursGrid.append(none);
+    // "no paint" sits beside "mix your own", so each row of the paint box is one family of colours
+    this.mix.closest('.paint-extras')?.prepend(none);
     for (const c of PALETTE) {
       const b = el('button', 'paint');
       b.type = 'button';
@@ -300,7 +301,7 @@ export class BuildPanel {
     for (const x of this.piecesGrid.querySelectorAll<HTMLButtonElement>('button')) x.setAttribute('aria-checked', String(x.dataset.shape === b.shape));
     for (const x of this.materialsGrid.querySelectorAll<HTMLButtonElement>('button')) x.setAttribute('aria-checked', String(x.dataset.material === b.material));
     const mixed = b.color !== null && !PALETTE_IDS.has(b.color);
-    for (const x of this.coloursGrid.querySelectorAll<HTMLButtonElement>('button')) x.setAttribute('aria-checked', String((x.dataset.colour || null) === b.color));
+    for (const x of this.panes.colours.querySelectorAll<HTMLButtonElement>('button.paint')) x.setAttribute('aria-checked', String((x.dataset.colour || null) === b.color));
     this.mixSwatch.parentElement?.setAttribute('data-checked', String(mixed));
     const hex = paintHex(b.color);
     if (mixed && hex !== null) {

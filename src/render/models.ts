@@ -249,6 +249,7 @@ function buildForest(region: Region): Forest {
   const hidden = new Set<number>();
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), p = new THREE.Vector3(), closest = new THREE.Vector3();
+  const look = new THREE.Vector3(), toTree = new THREE.Vector3();
   const seg = new THREE.Line3(a, b);
   const show = (i: number, on: boolean, dirty: Set<THREE.InstancedMesh>) => {
     const t = crowns[i]!;
@@ -270,16 +271,19 @@ function buildForest(region: Region): Forest {
     clearView(target, camera) {
       a.copy(target);
       b.copy(camera);
+      look.subVectors(a, b);
       const now = new Set<number>();
-      const bx0 = Math.floor((Math.min(a.x, b.x) - 3) / BUCKET), bx1 = Math.floor((Math.max(a.x, b.x) + 3) / BUCKET);
-      const bz0 = Math.floor((Math.min(a.z, b.z) - 3) / BUCKET), bz1 = Math.floor((Math.max(a.z, b.z) + 3) / BUCKET);
+      const bx0 = Math.floor((Math.min(a.x, b.x) - 9) / BUCKET), bx1 = Math.floor((Math.max(a.x, b.x) + 9) / BUCKET);
+      const bz0 = Math.floor((Math.min(a.z, b.z) - 9) / BUCKET), bz1 = Math.floor((Math.max(a.z, b.z) + 9) / BUCKET);
       for (let bx = bx0; bx <= bx1; bx++) {
         for (let bz = bz0; bz <= bz1; bz++) {
           for (const i of buckets.get(`${bx},${bz}`) ?? []) {
             const t = crowns[i]!;
             seg.closestPointToPoint(p.set(t.x, t.y, t.z), true, closest);
-            // in the way of the explorer, or so close to the camera that it would fill the screen
-            if (closest.distanceTo(p) < t.r || p.distanceTo(b) < t.r + 1.2) now.add(i);
+            // in the way of the explorer, so close to the camera that it would fill the screen,
+            // or just in front of the camera (a big blur across the bottom of the view)
+            const fromCam = p.distanceTo(b);
+            if (closest.distanceTo(p) < t.r || fromCam < t.r + 1.2 || (fromCam < t.r + 6 && toTree.subVectors(p, b).dot(look) > 0)) now.add(i);
           }
         }
       }
