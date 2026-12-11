@@ -49,8 +49,8 @@ export interface JournalDef {
  * bridge.completion_requires, plus the wheel's "commit only actual correct
  * allocation": every stored unit reaches a branch, each branch gets its share).
  */
-export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection' | 'allocation_matched' | 'encounter_won';
-export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection', 'allocation_matched', 'encounter_won'];
+export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection' | 'allocation_matched' | 'encounter_won' | 'habitat_placed';
+export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection', 'allocation_matched', 'encounter_won', 'habitat_placed'];
 
 /**
  * How a quest is finished: one atomic transaction, run when the player talks
@@ -61,8 +61,8 @@ export interface CompletionDef {
   readonly stage: string;
   /** what the work is about: the zone of a guided build (the bridge deck), a device (the wheel's tank) or an encounter */
   readonly project: string;
-  /** learning context whose single-use token the completion consumes */
-  readonly challenge: string;
+  /** learning context whose single-use token the completion consumes (null: no question is part of it, like a habitat) */
+  readonly challenge: string | null;
   /** story effects applied once, with the reward */
   readonly event: string;
   readonly rewardXp: number;
@@ -149,6 +149,30 @@ export interface EncounterStoryDef {
   readonly drawChallenge: string;
 }
 
+/**
+ * A creature that chooses to come along once its flag is set (its record is
+ * made with it, exactly once), and the habitat it can live in: a piece from
+ * the builder's kit, unlocked when it joins, that the explorer places on
+ * their own meadow. A placed habitat answers to the habitat's id as a place.
+ */
+export interface CompanionDef {
+  readonly id: string;
+  readonly species: string;
+  readonly roleLabel: string;
+  readonly joinsWithFlag: string;
+  readonly habitat: {
+    /** the place id a placed habitat answers to (talks and the guide arrow use it) */
+    readonly id: string;
+    /** the builder's-kit piece it lives in */
+    readonly piece: string;
+    /** the button by a habitat it does not live in yet, and by its home */
+    readonly showLabel: string;
+    readonly visitLabel: string;
+    /** where the guide arrow points while no habitat is placed yet */
+    readonly fallbackTarget: string;
+  };
+}
+
 export interface TriggerDef {
   readonly id: string;
   readonly target: string;
@@ -170,6 +194,7 @@ export interface StoryDefs {
   readonly challenges: ReadonlyMap<string, ChallengeDef>;
   readonly encounters: ReadonlyMap<string, EncounterStoryDef>;
   readonly walkers: readonly WalkerDef[];
+  readonly companions: readonly CompanionDef[];
 }
 
 export interface StoryState {
@@ -263,8 +288,10 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
       if (requires.length === 0) errors.push(`${q.id}.completion: requires at least one check`);
       if (!Number.isSafeInteger(c.reward_xp) || (c.reward_xp as number) <= 0) errors.push(`${q.id}.completion: reward_xp must be a positive whole number`);
       if (!stages.some((s) => s.id === c.stage)) errors.push(`${q.id}.completion: stage ${String(c.stage)} is not a stage`);
+      const challenge = c.challenge === null || c.challenge === undefined ? null : String(c.challenge);
+      if (challenge === null && (requires.includes('learning_resolution') || requires.includes('energy_configuration'))) errors.push(`${q.id}.completion: a plan check needs its challenge`);
       completion = {
-        stage: String(c.stage), project: String(c.project), challenge: String(c.challenge), event: String(c.event),
+        stage: String(c.stage), project: String(c.project), challenge, event: String(c.event),
         rewardXp: Number(c.reward_xp), requires: requires as CompletionRequirement[],
       };
     }
@@ -282,7 +309,23 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
 
   const receiptIds = [...quests.values()].map((q) => q.rewardReceiptId);
   if (new Set(receiptIds).size !== receiptIds.length) errors.push('quests: every quest needs its own reward_receipt_id');
-  const targets = new Set([...npcs.map((n) => n.id), ...inspectables.map((p) => p.id)]);
+  const companions: CompanionDef[] = [];
+  for (const [i, c] of (Array.isArray(raw.companions) ? raw.companions : []).entries()) {
+    if (!isObj(c) || !claim(c.id, `companions[${i}]`)) continue;
+    const h = isObj(c.habitat) ? c.habitat : {};
+    if (typeof c.joins_with_flag !== 'string' || !flags.has(c.joins_with_flag)) errors.push(`${c.id}: unknown flag ${String(c.joins_with_flag)}`);
+    if (typeof c.species !== 'string' || typeof h.piece !== 'string') errors.push(`${c.id}: species/habitat.piece`);
+    if (typeof h.id !== 'string' || !claim(h.id, `${c.id}.habitat`)) continue;
+    companions.push({
+      id: c.id, species: String(c.species), roleLabel: text(c.role_label, `${c.id}.role_label`), joinsWithFlag: String(c.joins_with_flag),
+      habitat: {
+        id: h.id, piece: String(h.piece), showLabel: text(h.show_label, `${c.id}.habitat.show_label`), visitLabel: text(h.visit_label, `${c.id}.habitat.visit_label`),
+        fallbackTarget: String(h.fallback_target),
+      },
+    });
+  }
+  const targets = new Set([...npcs.map((n) => n.id), ...inspectables.map((p) => p.id), ...companions.map((c) => c.habitat.id)]);
+  for (const c of companions) if (!inspectables.some((p) => p.id === c.habitat.fallbackTarget)) errors.push(`${c.id}: habitat.fallback_target must be a place`);
   const speakers = new Set(npcs.map((n) => n.id));
   for (const q of quests.values()) for (const st of q.stages) if (st.target !== null && !targets.has(st.target)) errors.push(`${q.id}.${st.id}: guide target ${st.target} is not a resident or place`);
   const stageOk = (quest: string | undefined, stage: string, where: string) => {
@@ -411,12 +454,13 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
     const to = ev?.setStage?.quest === q.id ? ev.setStage.stage : ev?.advanceIf?.quest === q.id ? ev.advanceIf.to : null;
     if (!ev) errors.push(`${q.id}.completion: unknown event ${c.event}`);
     else if (to === null || stageIndexIn(q, to) <= stageIndexIn(q, c.stage)) errors.push(`${q.id}.completion: event ${c.event} must move the quest past ${c.stage}`);
-    if (challenges.get(c.challenge)?.quest !== q.id) errors.push(`${q.id}.completion: challenge ${c.challenge} does not belong to this quest`);
+    if (c.challenge !== null && challenges.get(c.challenge)?.quest !== q.id) errors.push(`${q.id}.completion: challenge ${c.challenge} does not belong to this quest`);
     const finisher = triggers.some((t) => t.effects.completeQuest === q.id && t.when.quest === q.id && t.when.stageIn?.length === 1 && t.when.stageIn[0] === c.stage);
     // an encounter finishes its quest with the winning move, which must be checked
     const enc = encounters.get(c.project);
     const won = !!enc && enc.quest === q.id && enc.stage === c.stage && c.requires.includes('encounter_won');
     if (c.requires.includes('encounter_won') && !won) errors.push(`${q.id}.completion: encounter_won needs the project to be an encounter of this quest in stage ${c.stage}`);
+    if (c.requires.includes('habitat_placed') && !companions.some((m) => m.habitat.id === c.project)) errors.push(`${q.id}.completion: habitat_placed needs the project to be a companion's habitat`);
     if (!finisher && !won) errors.push(`${q.id}.completion: no conversation in stage ${c.stage} completes it`);
   }
   // an encounter is opened in its own stage (by a conversation in it, or one that moves the quest into it)
@@ -461,7 +505,7 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
   }
   return errors.length
     ? { ok: false, errors }
-    : { ok: true, value: { chapter: String(raw.chapter), npcs, inspectables, journal, flags, quests, triggers, events, challenges, encounters, walkers } };
+    : { ok: true, value: { chapter: String(raw.chapter), npcs, inspectables, journal, flags, quests, triggers, events, challenges, encounters, walkers, companions } };
 }
 
 const stageIndexIn = (q: QuestDef, stage: string): number => q.stages.findIndex((s) => s.id === stage);

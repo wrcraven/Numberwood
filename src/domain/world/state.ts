@@ -60,6 +60,7 @@ export type RejectReason =
   | 'wrong_material'
   | 'edit_limit'
   | 'unknown_shape'
+  | 'shape_locked'
   | 'unknown_color'
   | 'nothing_to_paint'
   | 'not_paintable';
@@ -85,6 +86,8 @@ export interface EditContext {
   readonly finishedProjects?: readonly string[];
   /** colour ids a block may be painted (none given: only natural colours) */
   readonly palette?: ReadonlySet<string>;
+  /** pieces the story has not unlocked yet (a companion's habitat before it joins) */
+  readonly lockedShapes?: ReadonlySet<string>;
 }
 
 /** Is the cell taken (terrain, scenery or any player piece)? Nothing else can go there. */
@@ -149,6 +152,7 @@ export function applyEdit(state: WorldState, cmd: EditCommand, ctx: EditContext)
     const shape = cmd.shape ?? DEFAULT_SHAPE;
     const color = cmd.color ?? null;
     if (!isShape(shape)) return reject('unknown_shape');
+    if (ctx.lockedShapes?.has(shape)) return reject('shape_locked');
     if (!colorOk(color)) return reject('unknown_color');
     if (slot) {
       // the village repair is exact: plain deck planks, laid flat
@@ -198,6 +202,7 @@ export const REJECT_TEXT: Readonly<Record<RejectReason, string>> = {
   wrong_material: 'This repair needs deck planks.',
   edit_limit: 'Your meadow is full. Remove some blocks first.',
   unknown_shape: 'That piece is not in the builder\'s kit.',
+  shape_locked: 'That piece is not in your kit yet.',
   unknown_color: 'That colour is not in the paint box.',
   nothing_to_paint: 'There is no block of yours there to paint.',
   not_paintable: 'The village crossing stays as it was built.',

@@ -106,6 +106,13 @@ function barrelGeo(): THREE.BufferGeometry {
   return new THREE.LatheGeometry(pts, 16);
 }
 
+/** Turn a surface inside out (the inside of a hollow log shows its own wall). */
+function inward(g: THREE.BufferGeometry): THREE.BufferGeometry {
+  g.scale(-1, 1, 1);
+  g.computeVertexNormals();
+  return g;
+}
+
 /** The parts of each piece. */
 function partsOf(shape: ShapeId): Part[] {
   switch (shape) {
@@ -167,6 +174,18 @@ function partsOf(shape: ShapeId): Part[] {
     ];
     case 'pumpkin': return [ball(0.28, [0, BOTTOM + 0.22, 0], 'body', 0xffffff, [1.15, 0.8, 1.15]), cyl(0.03, 0.04, 0.12, 6, [0, BOTTOM + 0.48, 0], 'trim', 0x5b6b2a)];
     // ----- home
+    case 'moss_nook': return [
+      // a hollow log on its side, open to the front (+z), its back end closed; moss over the top, a leaf bed inside
+      part(new THREE.CylinderGeometry(0.3, 0.32, 0.8, 14, 1, true), 'body', 0xffffff, [0, BOTTOM + 0.31, 0], [Math.PI / 2, 0, 0]),
+      part(inward(new THREE.CylinderGeometry(0.25, 0.27, 0.8, 14, 1, true)), 'trim', 0x5a4128, [0, BOTTOM + 0.31, 0], [Math.PI / 2, 0, 0]),
+      part(new THREE.RingGeometry(0.25, 0.31, 14), 'trim', 0xc79a5e, [0, BOTTOM + 0.31, 0.4]),
+      cyl(0.3, 0.3, 0.03, 14, [0, BOTTOM + 0.31, -0.4], 'body', 0xffffff, [Math.PI / 2, 0, 0]),
+      part(new THREE.SphereGeometry(0.3, 10, 5, 0, Math.PI * 2, 0, Math.PI / 2), 'trim', 0x6f9e45, [0, BOTTOM + 0.5, -0.04], [0, 0, 0], [1.08, 0.42, 1.22]),
+      box(0.38, 0.05, 0.66, [0, BOTTOM + 0.09, 0.02], 'trim', 0x7b8f3c),
+      // a little stone dish of water by the door
+      cyl(0.13, 0.11, 0.06, 12, [0.3, BOTTOM + 0.03, 0.4], 'trim', 0x8d8a80),
+      cyl(0.1, 0.1, 0.012, 12, [0.3, BOTTOM + 0.066, 0.4], 'trim', 0x5fa8d0),
+    ];
     case 'lantern': return [
       box(0.36, 0.05, 0.36, [0, BOTTOM + 0.025, 0], 'trim', IRON), cyl(0.04, 0.2, 0.12, 4, [0, BOTTOM + 0.56, 0], 'trim', IRON, [0, Math.PI / 4, 0]),
       ...[[-1, -1], [1, -1], [1, 1], [-1, 1]].map(([x, z]) => box(0.03, 0.46, 0.03, [x! * 0.15, BOTTOM + 0.28, z! * 0.15], 'trim', IRON)),

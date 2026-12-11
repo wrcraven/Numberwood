@@ -20,6 +20,8 @@ export const BLOCK_SHAPES = [
 export const DECOR_SHAPES = [
   'flower', 'tulips', 'bush', 'sapling', 'potted_plant', 'mushroom', 'lantern', 'crate', 'barrel', 'bench',
   'table', 'chair', 'rug', 'banner', 'sign', 'bookshelf', 'birdhouse', 'bed', 'clock', 'pumpkin',
+  // a companion's habitat (unlocked by the story, D62)
+  'moss_nook',
 ] as const;
 
 export const SHAPE_IDS = [...BLOCK_SHAPES, ...DECOR_SHAPES] as const;
@@ -35,7 +37,7 @@ const FULL: Span = [0, 1];
 
 /** Pieces that can be walked through (null span). Everything else is solid. */
 const WALK_THROUGH: ReadonlySet<ShapeId> = new Set<ShapeId>(['door', 'flower', 'tulips', 'rug', 'lantern', 'banner', 'mushroom', 'sapling']);
-const SPANS: Partial<Record<ShapeId, Span>> = { slab: [0, 0.5], slab_top: [0.5, 1] };
+const SPANS: Partial<Record<ShapeId, Span>> = { slab: [0, 0.5], slab_top: [0.5, 1], moss_nook: [0, 0.5] };
 
 const SHAPE_SET: ReadonlySet<string> = new Set(SHAPE_IDS);
 const DECOR_SET: ReadonlySet<string> = new Set(DECOR_SHAPES);

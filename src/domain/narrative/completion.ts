@@ -33,6 +33,8 @@ export interface CompletionFacts {
   readonly allocation: boolean;
   /** the encounter this quest is about has just been won (its thump brought to zero) */
   readonly encounterWon: boolean;
+  /** the habitat piece stands on the explorer's own meadow (in the world, not a counter) */
+  readonly habitatPlaced?: boolean;
 }
 
 export type Missing = CompletionRequirement | 'wrong_stage';
@@ -51,7 +53,7 @@ export function completeQuest(defs: StoryDefs, questId: string, s: QuestSnapshot
   if (hasReceipt(s.progress, q.rewardReceiptId)) return { kind: 'already_completed', state: s };
   if (s.story.quests[q.id]?.stage !== c.stage) return { kind: 'not_ready', state: s, missing: ['wrong_stage'] };
 
-  const token = s.learning.tokens.find((t) => t.contextId === c.challenge) ?? null;
+  const token = c.challenge === null ? null : s.learning.tokens.find((t) => t.contextId === c.challenge) ?? null;
   const holds: Record<CompletionRequirement, boolean> = {
     matched_components: facts.matched,
     // the plan was solved, taught or shown: any resolution counts, so a child who needed help finishes the same way
@@ -62,11 +64,13 @@ export function completeQuest(defs: StoryDefs, questId: string, s: QuestSnapshot
     walkable_connection: facts.walkable,
     allocation_matched: facts.allocation,
     encounter_won: facts.encounterWon,
+    habitat_placed: facts.habitatPlaced === true,
   };
   const missing = c.requires.filter((r) => !holds[r]);
-  if (missing.length > 0 || !token) return { kind: 'not_ready', state: s, missing };
+  // a quest with a question needs its plan's token (one without, such as a habitat, needs none)
+  if (missing.length > 0 || (c.challenge !== null && !token)) return { kind: 'not_ready', state: s, missing };
 
-  const learning = token.consumed ? s.learning : consumeToken(s.learning, token.id, c.challenge).state;
+  const learning = !token || token.consumed || c.challenge === null ? s.learning : consumeToken(s.learning, token.id, c.challenge).state;
   const story = applyEvent(defs, s.story, c.event);
   const receipt: Receipt = { id: q.rewardReceiptId, source: q.id, xp: c.rewardXp, at: now };
   const progress = grant(s.progress, receipt).state;
@@ -92,7 +96,7 @@ export function completionConsistent(defs: StoryDefs, s: QuestSnapshot): boolean
     const past = isPastStage(defs, s.story, q.id, c.stage);
     const paid = hasReceipt(s.progress, q.rewardReceiptId);
     if (past !== paid) return false;
-    if (paid && !s.learning.tokens.some((t) => t.contextId === c.challenge && t.consumed)) return false;
+    if (paid && c.challenge !== null && !s.learning.tokens.some((t) => t.contextId === c.challenge && t.consumed)) return false;
   }
   return true;
 }
