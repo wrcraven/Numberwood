@@ -9,7 +9,9 @@ const swiftshader = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsa
 
 export default defineConfig({
   testDir: 'tests/e2e',
-  timeout: 60_000,
+  // the cloud test browser draws in software (about 5 frames a second at 1280 x 800 in the larger world),
+  // so long journeys with a reload need more than a minute; assertions still fail fast (10 s each)
+  timeout: 120_000,
   expect: { timeout: 10_000 },
   fullyParallel: false,
   workers: 1,
