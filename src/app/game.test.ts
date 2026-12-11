@@ -6,7 +6,16 @@ import { CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { PROJECTS } from '../content/projects.ts';
 import { WOODLAND } from '../content/woodland.ts';
 import type { Vec3i } from '../domain/world/grid.ts';
-import { MemoryBackend, SaveStore, type Settings } from '../persistence/save.ts';
+import { MemoryBackend, SaveStore, type Save, type Settings } from '../persistence/save.ts';
+import { BRIDGE_PLAN } from '../content/challenges.ts';
+import { BRIDGE_PROJECT } from '../content/projects.ts';
+import { BRIDGE_QUEST } from '../content/story.ts';
+import { DEFAULT_APPEARANCE } from '../domain/avatar/appearance.ts';
+import { initialLearning, requestChallenge, resolveChallenge, submitAnswer } from '../domain/learning/challenge.ts';
+import { toString } from '../domain/math/rational.ts';
+import { applyEvent, initialStory, interact } from '../domain/narrative/story.ts';
+import { initialProgress } from '../domain/progress/progress.ts';
+import type { Receipt } from '../domain/progress/progress.ts';
 import { describePiece, Game, UNDO_LIMIT } from './game.ts';
 
 const ctx = { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, palette: PALETTE_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS };
@@ -114,5 +123,131 @@ describe('build tools: pieces, paint, copy, undo and redo', () => {
     expect(describePiece({ shape: 'cube', material: 'timber', color: null })).toBe('timber block');
     expect(describePiece({ shape: 'stairs', material: 'brick', color: 'cherry' })).toBe('cherry red brick stairs');
     expect(describePiece({ shape: 'window', material: 'birch', color: '#ff0000' })).toMatch(/^birch window in your own mix, close to /);
+  });
+});
+
+/** A save where all 12 planks were laid (the plan solved first), stopped before talking to the inventor. */
+function deckLaidSave(): Save {
+  let story = initialStory(STORY);
+  for (const t of ['npc_inventor', 'poi_crossing', 'npc_inventor']) story = interact(STORY, story, t).state;
+  story = applyEvent(STORY, story, 'ev_bridge_plan_resolved');
+  const req = requestChallenge(initialLearning('adding'), BRIDGE_PLAN, 'local-1a2b3c4d');
+  if (req.kind === 'already_resolved') throw new Error('unexpected');
+  const v = [...BRIDGE_PLAN.tiers, ...BRIDGE_PLAN.alternates].find((x) => x.skillId === req.state.pending!.skillId)!;
+  const e = submitAnswer(req.state, BRIDGE_PLAN, v.answer.map(toString), 's1', 10);
+  if (e.kind !== 'evaluated') throw new Error(e.kind);
+  const learning = resolveChallenge(e.state, BRIDGE_PLAN, 20).state;
+  return {
+    schemaVersion: 8, contentVersion: WOODLAND.contentVersion, profileId: 'local-1a2b3c4d', savedAt: 1, writeCount: 1, worldRevision: 12,
+    edits: BRIDGE_PROJECT.ordered.map((p) => ({ cell: p.cell, material: p.materialId, rotation: p.rotation, shape: 'cube' as const, color: null })),
+    checkpoint: [18.5, 2, 7.5], heading: 0, settings, story, learning, appearance: DEFAULT_APPEARANCE, progress: initialProgress(),
+  };
+}
+
+function finishingGame(save: Save, backend = new MemoryBackend()) {
+  const store = new SaveStore(backend, ctx);
+  const rewards: Receipt[] = [];
+  const messages: string[] = [];
+  let t = 50_000;
+  const game = new Game({
+    region: WOODLAND, store, clock: { now: () => (t += 10) }, save, profileId: 'local-1a2b3c4d', settings,
+    events: { worldChanged: () => {}, saveStatus: () => {}, message: (m) => messages.push(m), moveEvents: () => {}, rewarded: (r) => rewards.push(r) },
+  });
+  return { game, store, backend, rewards, messages };
+}
+const still = { x: 0, z: 0, jump: false };
+
+describe('finishing the crossing in the game', () => {
+  it('laying the 12th plank (even before a reload) leads to the inventor, not back to the stack', () => {
+    const { game } = finishingGame(deckLaidSave());
+    expect(game.bridgeStage()).toBe('finish');
+    expect(game.objective()).toBe('All 12 planks are in! Go and tell the inventor.');
+    expect(game.goal()?.id).toBe('npc_inventor');
+    expect(game.hasNews('npc_inventor')).toBe(true);
+    expect(game.crossingOpen()).toBe(false);
+  });
+
+  it('talking to the inventor checks the real deck, pays 40 XP once, locks the deck and sends the otter across', async () => {
+    const { game, backend, rewards } = finishingGame(deckLaidSave());
+    game.placeAvatarForTest(18.5, 7.5);
+    expect(game.crossingWalkable()).toBe(true);
+    expect(game.walkers()).toEqual([]); // nobody crosses before the repair is accepted
+    expect(game.moveWorld.isSolid([16, 2, 15])).toBe(false);
+
+    const talk = game.interact()!;
+    expect(talk.target).toBe('npc_inventor');
+    expect(talk.completed).toMatchObject({ id: 'rcpt_q_bridge_01_v1', xp: 40 });
+    expect(talk.lines.map((l) => l.text).join(' ')).toMatch(/You did it!/);
+    expect(rewards).toHaveLength(1);
+    expect(game.progress.xp).toBe(40);
+    expect(game.bridgeStage()).toBe('done');
+    expect(game.goal()).toBeNull(); // the story rests here: no arrow until the next chapter beat
+    expect(game.learning.tokens[0]!.consumed).toBe(true);
+    expect(game.story.journal.at(-1)).toBe('j_crossing_open');
+
+    // again: a thank-you, no second reward
+    const again = game.interact()!;
+    expect(again.completed).toBeNull();
+    expect(again.lines[0]!.text).toMatch(/otter tested it/);
+    expect(game.finishQuest(BRIDGE_QUEST).kind).toBe('already_completed');
+    expect(rewards).toHaveLength(1);
+    expect(game.progress.xp).toBe(40);
+
+    // the finished deck is the village's now: no plank can be lifted or covered
+    const deck = BRIDGE_PROJECT.ordered[5]!.cell;
+    expect(game.tryEditForTest({ type: 'remove', cell: deck })).toMatchObject({ kind: 'rejected', reason: 'project_finished' });
+    expect(game.tryEditForTest({ type: 'place', cell: [deck[0], deck[1] + 1, deck[2]], material: 'timber' })).toMatchObject({ kind: 'rejected', reason: 'project_finished' });
+    expect(game.projectProgress().complete).toBe(true);
+    // hand ropes along both sides: nobody steps off into the stream
+    expect(game.moveWorld.isSolid([16, 2, 15])).toBe(true);
+    expect(game.moveWorld.isSolid([19, 3, 13])).toBe(true);
+    expect(game.crossingWalkable()).toBe(true);
+
+    // the otter sets out from beside the workshop and is on the deck a couple of seconds later
+    const start = game.walkers()[0]!;
+    expect(start).toMatchObject({ id: 'walker_otter', species: 'otter', x: 21.5, z: 10.5, y: 2, moving: true });
+    for (let i = 0; i < 60; i++) game.tick(still, 0.05);
+    const onDeck = game.walkers()[0]!;
+    expect(onDeck.x).toBeCloseTo(18, 5);
+    expect(onDeck.z).toBeGreaterThan(13);
+    expect(onDeck.z).toBeLessThan(19);
+    expect(onDeck.y).toBe(2); // walking on the planks the child laid
+
+    // reload: the same reward, still finished, nothing paid twice
+    await game.flush();
+    const reopened = await new SaveStore(backend, ctx).open();
+    if (reopened.kind !== 'loaded') throw new Error(reopened.kind);
+    expect(reopened.save.progress).toEqual({ xp: 40, receipts: [expect.objectContaining({ id: 'rcpt_q_bridge_01_v1' })] });
+    const later = finishingGame(reopened.save, backend);
+    expect(later.game.bridgeStage()).toBe('done');
+    expect(later.game.finishQuest(BRIDGE_QUEST).kind).toBe('already_completed');
+    expect(later.game.walkers()).toHaveLength(1); // the otter still uses the crossing after a reload
+    expect(later.rewards).toEqual([]);
+  });
+
+  it('a resident waits for the explorer standing in its way instead of walking through', () => {
+    const { game } = finishingGame(deckLaidSave());
+    game.placeAvatarForTest(18.5, 7.5);
+    game.interact();
+    game.placeAvatarForTest(18.5, 15.5); // out on the deck, in the otter's path
+    for (let i = 0; i < 100; i++) game.tick(still, 0.05);
+    const w = game.walkers()[0]!;
+    expect(w.waiting).toBe(true);
+    expect(w.z).toBeLessThan(15.5);
+    expect(Math.hypot(w.x - 18.5, w.z - 15.5)).toBeGreaterThan(0.45);
+    game.placeAvatarForTest(23.5, 8.5); // step aside
+    game.tick(still, 0.05);
+    game.tick(still, 0.05);
+    expect(game.walkers()[0]!.waiting).toBe(false);
+  });
+
+  it('a save with the story finished but no reward (a half-written completion) is refused on load', () => {
+    const { game } = finishingGame(deckLaidSave());
+    game.placeAvatarForTest(18.5, 7.5);
+    game.interact();
+    const snap = { ...game.snapshot(), schemaVersion: 8, writeCount: 1 };
+    const backend = new MemoryBackend();
+    backend.slot = { current: JSON.stringify({ ...snap, progress: initialProgress() }), previous: null };
+    return new SaveStore(backend, ctx).open().then((r) => expect(r).toMatchObject({ kind: 'blocked', reason: 'invalid_content', detail: 'completion' }));
   });
 });

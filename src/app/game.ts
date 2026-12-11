@@ -7,10 +7,13 @@ import { paintName, PALETTE_IDS } from '../content/palette.ts';
 import { PIECE_BY_ID } from '../content/catalog.ts';
 import { BANK, PLANK_STACK, PLOT } from '../content/woodland.ts';
 import { BRIDGE_QUEST, STORY } from '../content/story.ts';
-import { applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, type Line, type StoryState } from '../domain/narrative/story.ts';
-import { BRIDGE_PLAN, CHALLENGE_CONTEXTS } from '../content/challenges.ts';
+import { applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, type Line, type StoryState, type WalkerDef } from '../domain/narrative/story.ts';
+import { completeQuest, questDone, type CompletionResult, type Missing } from '../domain/narrative/completion.ts';
+import { initialProgress, type ProgressState, type Receipt } from '../domain/progress/progress.ts';
+import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { BRIDGE_PROJECT } from '../content/projects.ts';
-import { projectProgress, type ProjectProgress } from '../domain/world/project.ts';
+import { crossingColumns, handrailCells, projectProgress, type ProjectProgress } from '../domain/world/project.ts';
+import { explorerInTheWay, walkerPose } from '../domain/world/walker.ts';
 import { bumpsStack, CARRY_CAPACITY, layTarget, nextSpot, pickUpCount, railCells, STACK_REACH, stackCount } from '../domain/world/carry.ts';
 import { aimPoint, findPath, type Column, type GuideGrid } from '../domain/world/guide.ts';
 import {
@@ -59,7 +62,31 @@ export interface GameEvents {
   moveEvents(events: readonly MoveEvent[]): void;
   /** planks picked up from the stack or laid over the gap (sounds and animation) */
   carry?(kind: 'picked_up' | 'laid' | 'full', cell?: Vec3i): void;
+  /** a quest was finished and its reward paid (exactly once) */
+  rewarded?(receipt: Receipt): void;
 }
+
+/** A resident out on an authored route, as the view draws it. */
+export interface WalkerView {
+  readonly id: string;
+  readonly species: string;
+  readonly x: number;
+  readonly y: number;
+  readonly z: number;
+  readonly heading: number;
+  readonly moving: boolean;
+  /** stopped because the explorer is in the way (looks at them) */
+  readonly waiting: boolean;
+}
+
+/** Child-facing reason a completion could not happen yet (practically unreachable: kept honest anyway). */
+const NOT_READY_TEXT: Readonly<Record<Missing, string>> = {
+  matched_components: 'Some of the deck is still missing.',
+  learning_resolution: 'The repair needs its plan first.',
+  energy_configuration: 'The stabilizer is not set up yet.',
+  walkable_connection: 'Something is in the way on the crossing.',
+  wrong_stage: 'The crossing is not ready yet.',
+};
 
 /** Where the guide arrow leads: a person, a place, the plank stack or the next deck spot. */
 export interface Goal {
@@ -145,6 +172,11 @@ export class Game {
   story: StoryState;
   learning: LearningState;
   appearance: Appearance;
+  progress: ProgressState;
+  /** seconds each resident has walked along its route (not saved: after a reload they set out again) */
+  private readonly walkerClock = new Map<string, number>();
+  private readonly walkerWaiting = new Set<string>();
+  private readonly handrails: ReadonlySet<string> = handrailCells(BRIDGE_PROJECT);
   /** NPCs stand in a cell; the avatar walks around them, not through them */
   private readonly npcCells: ReadonlySet<string>;
   saveStatus: SaveStatus = 'saved';
@@ -169,19 +201,32 @@ export class Game {
     this.story = opts.save?.story ?? initialStory(STORY);
     this.learning = opts.save?.learning ?? initialLearning('unsure');
     this.appearance = opts.save?.appearance ?? DEFAULT_APPEARANCE;
+    this.progress = opts.save?.progress ?? initialProgress();
     this.npcCells = new Set(STORY.npcs.map((n) => cellKey([Math.floor(n.position[0]), Math.floor(n.position[1]), Math.floor(n.position[2])])));
     this.avatar = initialAvatar(opts.save?.checkpoint ?? opts.region.spawn, opts.save?.heading ?? opts.region.spawnHeading);
     this.prevAvatar = this.avatar;
     this.lastSavedPos = this.avatar.pos;
     this.moveWorld = {
       isSolid: (c) =>
-        blocksMovement(this.region, this.world, c) || this.npcCells.has(cellKey(c)) || (this.stackSolid && this.isStackCell(c)) || (this.railSolid && this.isRailCell(c)),
+        blocksMovement(this.region, this.world, c) || this.npcCells.has(cellKey(c)) || (this.stackSolid && this.isStackCell(c)) || (this.railSolid && this.isRailCell(c)) ||
+        (this.crossingOpen() && this.handrails.has(cellKey(c))),
       span: (c) => solidSpan(this.world, c),
       isWaterColumn: (x, z) => this.region.waterColumns.has(columnKey(x, z)),
       waterSurfaceY: this.region.waterSurfaceY,
     };
     // If a loaded checkpoint is now blocked (e.g. content changed), rescue to spawn; never touch player builds.
     if (!this.fits(this.avatar.pos)) this.avatar = this.prevAvatar = initialAvatar(opts.region.spawn, opts.region.spawnHeading);
+    // a deck finished before "tell the inventor" existed (or just before a reload) still moves the story on
+    this.noteDeckLaid();
+  }
+
+  /** Once every plank is in, the quest waits for the inventor (idempotent). */
+  private noteDeckLaid(): boolean {
+    if (!this.projectActive() || !this.projectProgress().complete) return false;
+    const next = applyEvent(STORY, this.story, 'ev_bridge_deck_laid');
+    if (next === this.story) return false;
+    this.story = next;
+    return true;
   }
 
   private fits(pos: readonly [number, number, number]): boolean {
@@ -196,6 +241,7 @@ export class Game {
     this.prevAvatar = this.avatar;
     this.refreshObstacles();
     this.handleCarry(input, dt);
+    this.stepWalkers(dt);
     const r = stepAvatar(this.moveWorld, this.avatar, input, dt);
     this.avatar = r.state;
     if (r.events.length) this.events.moveEvents(r.events);
@@ -294,6 +340,7 @@ export class Game {
           this.world = r.state;
           this.carried -= 1;
           this.carryCooldown = 0.3;
+          this.noteDeckLaid();
           this.events.worldChanged(this.world);
           this.events.carry?.('laid', spot.cell);
           const p = this.projectProgress();
@@ -374,12 +421,34 @@ export class Game {
   }
 
   private context() {
-    return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: this.projectActive() ? [BRIDGE_PROJECT] : [], palette: PALETTE_IDS };
+    return {
+      region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: this.projectActive() ? [BRIDGE_PROJECT] : [],
+      finishedProjects: this.finishedProjects(), palette: PALETTE_IDS,
+    };
   }
 
   /** Build mode edits only the meadow: the deck is laid by carrying planks, never with the build tools. */
   private buildContext() {
-    return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: [], palette: PALETTE_IDS };
+    return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: [], finishedProjects: this.finishedProjects(), palette: PALETTE_IDS };
+  }
+
+  /** Finished village repairs are locked for good (their zone refuses every edit). */
+  private finishedProjects(): string[] {
+    return this.crossingOpen() ? [BRIDGE_PROJECT.zoneId] : [];
+  }
+
+  /** Test builds only: try an edit on any cell with the game's own rules (e.g. to show the finished deck is locked). */
+  tryEditForTest(cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }): CommandResult {
+    const full: EditCommand = cmd.type === 'remove'
+      ? { type: 'remove', cell: cmd.cell, commandId: `test:${++this.commandCounter}`, expectedRevision: this.world.revision }
+      : { type: 'place', cell: cmd.cell, material: cmd.material, rotation: 0, commandId: `test:${++this.commandCounter}`, expectedRevision: this.world.revision };
+    const r = applyEdit(this.world, full, this.context());
+    if (r.kind === 'applied') {
+      this.world = r.state;
+      this.events.worldChanged(this.world);
+      this.persist();
+    }
+    return r;
   }
 
   /** Dry run for the preview; never mutates or persists. */
@@ -510,18 +579,100 @@ export class Game {
     return best;
   }
 
-  /** Talk to or inspect the nearest target. Story changes are saved immediately. */
-  interact(): { target: string; lines: readonly Line[]; challenge: string | null } | null {
+  /**
+   * Talk to or inspect the nearest target. Story changes are saved immediately.
+   * A conversation that finishes a quest runs the completion transaction
+   * first; its lines are only spoken if the quest really was finished.
+   */
+  interact(): { target: string; lines: readonly Line[]; challenge: string | null; completed: Receipt | null } | null {
     const t = this.nearbyTarget();
     if (!t) return null;
     const c = storyInteract(STORY, this.story, t.id);
+    const trig = c.triggerId ? STORY.triggers.find((x) => x.id === c.triggerId) : undefined;
+    const finishing = trig?.effects.completeQuest;
+    if (finishing) {
+      const r = this.finishQuest(finishing);
+      if (r.kind === 'not_ready') {
+        this.events.message(`Not quite yet. ${NOT_READY_TEXT[r.missing[0] ?? 'wrong_stage']}`, 'warn');
+        return { target: t.id, lines: [], challenge: null, completed: null };
+      }
+      return { target: t.id, lines: c.lines, challenge: null, completed: r.kind === 'completed' ? r.receipt : null };
+    }
     if (c.changed) {
       this.story = c.state;
       this.persist();
     }
-    const trig = c.triggerId ? STORY.triggers.find((x) => x.id === c.triggerId) : undefined;
     const challenge = trig?.effects.requestChallenge ?? null;
-    return { target: t.id, lines: c.lines, challenge: challenge && this.challengeOpenable(challenge) ? challenge : null };
+    return { target: t.id, lines: c.lines, challenge: challenge && this.challengeOpenable(challenge) ? challenge : null, completed: null };
+  }
+
+  /**
+   * Finish a quest: every requirement is checked against the real world (the
+   * cells that are built, a walk from bank to bank over them) and the plan's
+   * token; then the token is consumed, the story moves on and the reward is
+   * paid in one step, saved in one write. Calling it again pays nothing.
+   */
+  finishQuest(questId: string): CompletionResult {
+    const r = completeQuest(STORY, questId, { story: this.story, learning: this.learning, progress: this.progress }, {
+      matched: this.projectProgress().complete,
+      walkable: this.crossingWalkable(),
+      energy: { expected: BRIDGE_PLAN.energyConfiguration, source: BRIDGE_SOURCE_ENERGY },
+    }, this.clock.now());
+    if (r.kind !== 'completed') return r;
+    this.story = r.state.story;
+    this.learning = r.state.learning;
+    this.progress = r.state.progress;
+    this.walkerClock.clear(); // residents set out from the start of their route: the first crossing
+    this.persist();
+    this.events.rewarded?.(r.receipt);
+    return r;
+  }
+
+  /** Is the deck walkable from bank to bank, over the deck itself (the same walk rules as the explorer and guide)? */
+  crossingWalkable(): boolean {
+    const { columns, from, to } = crossingColumns(BRIDGE_PROJECT);
+    const g = this.guideGrid();
+    const onCrossing: GuideGrid = { ...g, standY: (x, z) => (columns.has(`${x},${z}`) ? g.standY(x, z) : null) };
+    return findPath(onCrossing, from, { x: to[0] + 0.5, z: to[1] + 0.5 }, 0.5, 200) !== null;
+  }
+
+  /** The bridge quest is finished and paid: the crossing belongs to the village. */
+  crossingOpen(): boolean {
+    return questDone(STORY, this, BRIDGE_QUEST);
+  }
+
+  // ---------------------------------------------------------------- residents
+
+  private walkerOut(w: WalkerDef): boolean {
+    return this.story.flags.includes(w.appearsWithFlag);
+  }
+
+  /** Residents walk their routes, and wait while the explorer stands in their way. */
+  private stepWalkers(dt: number): void {
+    for (const w of STORY.walkers) {
+      if (!this.walkerOut(w)) continue;
+      const t = this.walkerClock.get(w.id) ?? 0;
+      const pose = walkerPose(w.route, w.speed, w.pause, t);
+      const waiting = pose.moving && explorerInTheWay(pose, { x: this.avatar.pos[0], z: this.avatar.pos[2] });
+      if (waiting) this.walkerWaiting.add(w.id);
+      else {
+        this.walkerWaiting.delete(w.id);
+        this.walkerClock.set(w.id, t + dt);
+      }
+    }
+  }
+
+  /** Residents out on their routes right now, where they stand (height from the walk grid). */
+  walkers(): WalkerView[] {
+    const out: WalkerView[] = [];
+    const g = this.guideGrid();
+    for (const w of STORY.walkers) {
+      if (!this.walkerOut(w)) continue;
+      const pose = walkerPose(w.route, w.speed, w.pause, this.walkerClock.get(w.id) ?? 0);
+      const y = g.standY(Math.floor(pose.x), Math.floor(pose.z)) ?? g.standY(Math.floor(pose.x - 0.01), Math.floor(pose.z)) ?? BANK;
+      out.push({ id: w.id, species: w.species, x: pose.x, y, z: pose.z, heading: pose.heading, moving: pose.moving, waiting: this.walkerWaiting.has(w.id) });
+    }
+    return out;
   }
 
   // ---------------------------------------------------------------- challenges
@@ -662,7 +813,7 @@ export class Game {
     const r = this.region;
     const [ox, oz] = r.origin;
     const [w, , h] = r.size;
-    const key = `${this.world.revision}|${this.stackSolid}|${this.railSolid}`;
+    const key = `${this.world.revision}|${this.stackSolid}|${this.railSolid}|${this.crossingOpen()}`;
     if (this.heightCache?.key !== key) this.heightCache = { key, ys: new Int16Array(w * h).fill(UNKNOWN) };
     const ys = this.heightCache.ys;
     const standAt = (cx: number, cz: number): number => {
@@ -689,7 +840,7 @@ export class Game {
     const goal = this.goal();
     if (!goal) return null;
     const cx = Math.floor(this.avatar.pos[0]), cz = Math.floor(this.avatar.pos[2]);
-    const key = `${cx},${cz}|${goal.id}|${goal.x},${goal.z}|${this.world.revision}|${this.stackSolid}|${this.railSolid}`;
+    const key = `${cx},${cz}|${goal.id}|${goal.x},${goal.z}|${this.world.revision}|${this.stackSolid}|${this.railSolid}|${this.crossingOpen()}`;
     if (this.guideCache?.key === key) return this.guideCache.route;
     const g = this.guideGrid();
     const path = findPath(g, [cx, cz], goal, goal.reach, GUIDE_SEARCH_LIMIT) ?? [];
@@ -751,6 +902,7 @@ export class Game {
       story: this.story,
       learning: this.learning,
       appearance: this.appearance,
+      progress: this.progress,
     };
   }
 

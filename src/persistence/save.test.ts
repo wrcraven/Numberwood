@@ -8,6 +8,7 @@ import { BRIDGE_PROJECT, PROJECTS } from '../content/projects.ts';
 import { DEFAULT_APPEARANCE } from '../domain/avatar/appearance.ts';
 import { initialLearning } from '../domain/learning/challenge.ts';
 import { initialStory, interact } from '../domain/narrative/story.ts';
+import { initialProgress } from '../domain/progress/progress.ts';
 import { editsForSave, MemoryBackend, parseSave, SaveStore, worldFromSave, type Save } from './save.ts';
 
 const ctx = { region: WOODLAND, placeableMaterials: BASIC_MATERIAL_IDS, story: STORY, challenges: CHALLENGE_CONTEXTS, projects: PROJECTS, palette: PALETTE_IDS };
@@ -23,6 +24,7 @@ const base = (): Omit<Save, 'writeCount' | 'schemaVersion'> => ({
   story: interact(STORY, initialStory(STORY), 'npc_inventor').state,
   learning: initialLearning('adding'),
   appearance: { ...DEFAULT_APPEARANCE, species: 'fox', hat: 'acorn_cap' },
+  progress: initialProgress(),
 });
 
 describe('save store', () => {
@@ -52,7 +54,7 @@ describe('save store', () => {
 
   it('refuses a newer schema without touching the stored data', async () => {
     const backend = new MemoryBackend();
-    const newer = JSON.stringify({ ...base(), schemaVersion: 8, writeCount: 1 });
+    const newer = JSON.stringify({ ...base(), schemaVersion: 9, writeCount: 1 });
     backend.slot = { current: newer, previous: null };
     const r = await new SaveStore(backend, ctx).open();
     expect(r).toMatchObject({ kind: 'blocked', reason: 'unsupported_newer_version' });
@@ -156,11 +158,11 @@ describe('save migration', () => {
     edits: [{ cell: [5, 2, 5], material: 'timber', rotation: 0 }, { cell: [5, 3, 5], material: 'moss', rotation: 0 }],
     checkpoint: [6.5, 2, 6.5], heading: 1, settings: { reducedMotion: true }, schemaVersion: 1,
   });
-  it('upgrades a v1 save to v7: keeps every block and setting, starts the chapter fresh', () => {
+  it('upgrades a v1 save to v8: keeps every block and setting, starts the chapter fresh', () => {
     const r = parseSave(m0, ctx);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.save.schemaVersion).toBe(7);
+    expect(r.save.schemaVersion).toBe(8);
     expect(r.save.appearance).toEqual(DEFAULT_APPEARANCE);
     expect(r.save.settings).toEqual({ reducedMotion: true, readAloud: true, music: 0.6 });
     expect(r.save.learning).toEqual(initialLearning('unsure'));
@@ -200,7 +202,7 @@ describe('save migration', () => {
     const r = parseSave(JSON.stringify({ ...base(), appearance: { ...base().appearance, name: 'Alex Smith' }, schemaVersion: 6, writeCount: 1 }), ctx);
     expect(r).toMatchObject({ ok: false, reason: 'invalid_content' });
   });
-  it('a store holding a v1 save loads it and the next write is v7 without a false conflict', async () => {
+  it('a store holding a v1 save loads it and the next write is v8 without a false conflict', async () => {
     const backend = new MemoryBackend();
     backend.slot = { current: m0, previous: null };
     const store = new SaveStore(backend, ctx);
@@ -209,7 +211,7 @@ describe('save migration', () => {
     if (opened.kind !== 'loaded') return;
     const { writeCount: _w, schemaVersion: _s, ...rest } = opened.save;
     expect((await store.write(rest)).ok).toBe(true);
-    expect(JSON.parse(backend.slot.current!).schemaVersion).toBe(7);
+    expect(JSON.parse(backend.slot.current!).schemaVersion).toBe(8);
     expect(backend.slot.previous).toBe(m0); // the original v1 text is kept as the backup
   });
 });

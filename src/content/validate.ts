@@ -9,10 +9,12 @@ import { validateSkillGraph, type SkillGraph } from '../domain/learning/skillGra
 import { bridgeVariants, wheelVariants, type VariantInstance } from '../domain/learning/sliceVariants.ts';
 import { equals, rational, toString } from '../domain/math/rational.ts';
 import { applyEncounterAction, type EncounterAction, type EncounterRules, type EncounterState } from '../domain/magic/encounter.ts';
-import { deckMeetsBanks, validateBlueprint } from '../domain/world/blueprint.ts';
+import { blueprintCells, deckMeetsBanks, validateBlueprint } from '../domain/world/blueprint.ts';
+import { canStep, type GuideGrid } from '../domain/world/guide.ts';
+import { routeLength } from '../domain/world/walker.ts';
 import { cellKey, type Vec3i } from '../domain/world/grid.ts';
 import { fits } from '../domain/world/movement.ts';
-import { groundHeight, isAuthoredSolid, zoneAt, type Region } from '../domain/world/region.ts';
+import { columnKey, groundHeight, isAuthoredSolid, zoneAt, type Region } from '../domain/world/region.ts';
 import { emptyWorld, isMixedColor, isSolid } from '../domain/world/state.ts';
 import { MATERIAL_IDS, MATERIALS } from './materials.ts';
 import { BRIDGE_ENERGY_CONFIGURATION, BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY } from './challenges.ts';
@@ -187,7 +189,54 @@ export function validateStoryContent(raw: unknown, region: Region): ContentRepor
     else if (isAuthoredSolid(region, [x, p.at[1], z])) errors.push(`story: ${p.id} is inside scenery`);
   }
   const q = [...r.value.quests.values()];
-  return { errors, facts: [`story ${r.value.chapter}: ${q.length} quest(s), ${r.value.triggers.length} conversations, ${r.value.journal.size} journal entries; every stage reachable`] };
+  const facts = [`story ${r.value.chapter}: ${q.length} quest(s), ${r.value.triggers.length} conversations, ${r.value.journal.size} journal entries; every stage reachable`];
+  // a quest that finishes a guided project must name the region's real project zone
+  for (const quest of q) {
+    const c = quest.completion;
+    if (c && !region.zones.some((z) => z.id === c.project && z.kind === 'community_project')) errors.push(`story: ${quest.id} completes unknown project ${c.project}`);
+  }
+  // residents' routes: walkable on the finished world (deck laid), never through a resident, and over the crossing
+  const deck = region.bridge;
+  const finished = emptyWorld();
+  const edits = new Map(finished.edits);
+  const deckColumns = new Set<string>();
+  for (const cell of blueprintCells(deck)) {
+    edits.set(cellKey(cell), { material: 'timber_deck', rotation: 0, shape: 'cube', color: null });
+    deckColumns.add(`${cell[0]},${cell[2]}`);
+  }
+  const world = { ...finished, edits };
+  const npcCells = new Set(r.value.npcs.map((n) => cellKey([Math.floor(n.position[0]), Math.floor(n.position[1]), Math.floor(n.position[2])])));
+  const solid = (c: Vec3i) => isSolid(region, world, c) || npcCells.has(cellKey(c));
+  const grid: GuideGrid = {
+    minX: region.origin[0], minZ: region.origin[1], maxX: region.origin[0] + region.size[0] - 1, maxZ: region.origin[1] + region.size[2] - 1,
+    standY: (x, z) => {
+      if (!inBoundsXZ(region, x, z)) return null;
+      let y = region.size[1] + 1;
+      while (y > -1 && !solid([x, y - 1, z])) y--;
+      const water = region.waterColumns.has(columnKey(x, z));
+      return solid([x, y, z]) || (water && y <= region.waterSurfaceY) ? null : y;
+    },
+  };
+  for (const w of r.value.walkers) {
+    let prev: readonly [number, number] | null = null;
+    let crossesDeck = false;
+    let broken = '';
+    for (let i = 1; i < w.route.length && !broken; i++) {
+      const a = w.route[i - 1]!, b = w.route[i]!;
+      const steps = Math.max(1, Math.ceil(Math.hypot(b[0] - a[0], b[1] - a[1]) / 0.2));
+      for (let k = 0; k <= steps && !broken; k++) {
+        const col = [Math.floor(a[0] + ((b[0] - a[0]) * k) / steps), Math.floor(a[1] + ((b[1] - a[1]) * k) / steps)] as const;
+        if (deckColumns.has(`${col[0]},${col[1]}`)) crossesDeck = true;
+        if (grid.standY(col[0], col[1]) === null) broken = `cannot stand at ${col[0]},${col[1]}`;
+        else if (prev && (prev[0] !== col[0] || prev[1] !== col[1]) && !canStep(grid, prev[0], prev[1], col[0], col[1])) broken = `cannot step from ${prev.join(',')} to ${col.join(',')}`;
+        prev = col;
+      }
+    }
+    if (broken) errors.push(`story: ${w.id} route: ${broken}`);
+    else if (!crossesDeck) errors.push(`story: ${w.id} route never uses the crossing`);
+    else facts.push(`resident ${w.id}: ${routeLength(w.route).toFixed(1)}-cell route over the finished crossing, walkable end to end`);
+  }
+  return { errors, facts };
 }
 
 export function validateAll(skillsRaw: unknown, sliceRaw: unknown, region: Region, storyRaw?: unknown): ContentReport {
@@ -197,12 +246,28 @@ export function validateAll(skillsRaw: unknown, sliceRaw: unknown, region: Regio
   const slice = validateSliceContract(sliceRaw, g.ok ? g.value : null, region);
   const reg = validateRegion(region);
   const story = storyRaw === undefined ? { errors: [], facts: [] } : validateStoryContent(storyRaw, region);
+  const terms = storyRaw === undefined ? { errors: [], facts: [] } : validateCompletionTerms(storyRaw, sliceRaw);
   const ex = validateExplainers();
   const kit = validateBuilderKit();
   return {
-    errors: [...errors, ...slice.errors, ...reg.errors, ...story.errors, ...ex.errors, ...kit.errors],
-    facts: [...facts, ...slice.facts, ...reg.facts, ...story.facts, ...ex.facts, ...kit.facts],
+    errors: [...errors, ...slice.errors, ...reg.errors, ...story.errors, ...terms.errors, ...ex.errors, ...kit.errors],
+    facts: [...facts, ...slice.facts, ...reg.facts, ...story.facts, ...terms.facts, ...ex.facts, ...kit.facts],
   };
+}
+
+/** The story's bridge completion pays exactly the contract's reward and checks exactly the contract's requirements. */
+export function validateCompletionTerms(storyRaw: unknown, sliceRaw: unknown): ContentReport {
+  const r = validateStory(storyRaw);
+  const bridge = isObj(sliceRaw) && isObj(sliceRaw.bridge) ? sliceRaw.bridge : null;
+  if (!r.ok || !bridge) return { errors: [], facts: [] };
+  const errors: string[] = [];
+  const quest = [...r.value.quests.values()].find((q) => q.completion?.challenge === BRIDGE_PLAN.id);
+  const c = quest?.completion;
+  if (!quest || !c) return { errors: ['completion: no quest finishes the bridge repair'], facts: [] };
+  if (c.rewardXp !== num(bridge.reward_xp)) errors.push(`completion: ${quest.id} pays ${c.rewardXp} XP, the contract says ${String(bridge.reward_xp)}`);
+  const want = Array.isArray(bridge.completion_requires) ? [...bridge.completion_requires].map(String).sort() : [];
+  if (JSON.stringify([...c.requires].sort()) !== JSON.stringify(want)) errors.push(`completion: ${quest.id} checks ${c.requires.join(', ')}, the contract requires ${want.join(', ')}`);
+  return errors.length ? { errors, facts: [] } : { errors, facts: [`completion: ${quest.id} pays ${c.rewardXp} XP once after ${c.requires.length} checks (${c.requires.join(', ')})`] };
 }
 
 /** Every piece is in the kit once, every material and paint colour is unique and named, colours are real colours. */

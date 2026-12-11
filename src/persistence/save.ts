@@ -13,6 +13,8 @@ import { DEFAULT_SHAPE, isShape, type ShapeId } from '../domain/world/shapes.ts'
 import { initialStory, validateStoryState, type StoryDefs, type StoryState } from '../domain/narrative/story.ts';
 
 import { initialLearning, validateLearningState, type ChallengeContext, type LearningState } from '../domain/learning/challenge.ts';
+import { initialProgress, validateProgress, type ProgressState } from '../domain/progress/progress.ts';
+import { completionConsistent, knownReceipts } from '../domain/narrative/completion.ts';
 
 /**
  * v1: M0 world edits + checkpoint + settings. v2: adds story. v3: adds learning (readiness, pending question, evidence, tokens).
@@ -20,8 +22,9 @@ import { initialLearning, validateLearningState, type ChallengeContext, type Lea
  * v5: the explorer gets a name chosen from a fixed list.
  * v6: more explorer colours (eyes, bag, markings).
  * v7: building pieces have a shape (slab, stairs, flower...) and an optional paint colour.
+ * v8: earned rewards (XP and the receipt for each finished quest).
  */
-export const SAVE_SCHEMA_VERSION = 7;
+export const SAVE_SCHEMA_VERSION = 8;
 
 export interface Settings {
   readonly reducedMotion: boolean;
@@ -34,7 +37,7 @@ export interface Settings {
 export const DEFAULT_SOUND = { readAloud: true, music: 0.6 } as const;
 
 export interface Save {
-  readonly schemaVersion: 7;
+  readonly schemaVersion: 8;
   readonly contentVersion: string;
   readonly profileId: string;
   /** milliseconds since epoch from the injected clock */
@@ -49,6 +52,7 @@ export interface Save {
   readonly story: StoryState;
   readonly learning: LearningState;
   readonly appearance: Appearance;
+  readonly progress: ProgressState;
 }
 
 export type LoadFailure = 'corrupt' | 'unsupported_newer_version' | 'wrong_region' | 'invalid_content';
@@ -117,6 +121,10 @@ export function migrate(raw: Record<string, unknown>, ctx: ValidationContext): R
     const edits = Array.isArray(r.edits) ? r.edits.map((e: unknown) => (isObj(e) ? { shape: DEFAULT_SHAPE, color: null, ...e } : e)) : r.edits;
     r = { ...r, schemaVersion: 7, edits };
   }
+  if (r.schemaVersion === 7) {
+    // v7 → v8: no quest could be finished before v8, so nothing has been earned yet.
+    r = { ...r, schemaVersion: 8, progress: initialProgress() };
+  }
   return r.schemaVersion === SAVE_SCHEMA_VERSION ? r : null;
 }
 
@@ -161,10 +169,14 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
   if (!story) return { ok: false, reason: 'invalid_content', detail: 'story' };
   const learning = validateLearningState(r.learning, ctx.challenges);
   if (!learning) return { ok: false, reason: 'invalid_content', detail: 'learning' };
+  const progress = validateProgress(r.progress, knownReceipts(ctx.story));
+  if (!progress) return { ok: false, reason: 'invalid_content', detail: 'progress' };
+  // a finished quest, its consumed plan and its reward are written together or not at all
+  if (!completionConsistent(ctx.story, { story, learning, progress })) return { ok: false, reason: 'invalid_content', detail: 'completion' };
   return {
     ok: true,
     save: {
-      schemaVersion: 7,
+      schemaVersion: 8,
       contentVersion: ctx.region.contentVersion,
       profileId: r.profileId,
       savedAt: r.savedAt,
@@ -177,6 +189,7 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
       story,
       learning,
       appearance,
+      progress,
     },
   };
 }

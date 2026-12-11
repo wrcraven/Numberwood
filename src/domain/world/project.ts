@@ -4,7 +4,7 @@
  * Progress is derived from the actual world cells, never from a counter,
  * so a reload or a removed plank can never disagree with what is built.
  */
-import { cellKey, type Rotation, type Vec3i } from './grid.ts';
+import { addCells, cellKey, rotateOffset, type Rotation, type Vec3i } from './grid.ts';
 import { blueprintCells } from './blueprint.ts';
 import type { Blueprint } from './region.ts';
 import type { WorldState } from './state.ts';
@@ -53,4 +53,49 @@ export function nextProjectCell(rules: ProjectRules, world: WorldState): Project
 /** The blueprint cell in a given column, if any (used to snap taps on the gap to the outline). */
 export function projectCellInColumn(rules: ProjectRules, x: number, z: number): ProjectCell | null {
   return rules.ordered.find((p) => p.cell[0] === x && p.cell[2] === z) ?? null;
+}
+
+/**
+ * Hand ropes along a finished deck: the two cells above every column beside
+ * the deck that is not deck itself (taller than a jump), so nobody steps off
+ * the side of the finished crossing into the water. The ends stay open.
+ */
+export function handrailCells(rules: ProjectRules): ReadonlySet<string> {
+  const deck = new Set(rules.ordered.map((p) => `${p.cell[0]},${p.cell[2]}`));
+  const out = new Set<string>();
+  const across: readonly (readonly [number, number])[] = rules.blueprint.rotation % 180 === 0 ? [[1, 0], [-1, 0]] : [[0, 1], [0, -1]];
+  for (const p of rules.ordered) {
+    for (const [dx, dz] of across) {
+      const x = p.cell[0] + dx, z = p.cell[2] + dz;
+      if (deck.has(`${x},${z}`)) continue;
+      out.add(cellKey([x, p.cell[1] + 1, z]));
+      out.add(cellKey([x, p.cell[1] + 2, z]));
+    }
+  }
+  return out;
+}
+
+/** Columns a walk across the project may use: the blueprint's own and one beyond each end (the banks). */
+export function crossingColumns(rules: ProjectRules): { columns: ReadonlySet<string>; from: readonly [number, number]; to: readonly [number, number] } {
+  const bp = rules.blueprint;
+  const first = Math.min(...bp.components.map((c) => c.offset[2]));
+  const last = Math.max(...bp.components.map((c) => c.offset[2]));
+  const columns = new Set<string>();
+  let from: [number, number] = [0, 0];
+  let to: [number, number] = [0, 0];
+  bp.components.forEach((c, i) => {
+    const cell = rules.ordered[i]!.cell;
+    columns.add(`${cell[0]},${cell[2]}`);
+    if (c.offset[2] === first) {
+      const near = addCells(bp.origin, rotateOffset([c.offset[0], c.offset[1], first - 1], bp.rotation));
+      columns.add(`${near[0]},${near[2]}`);
+      if (c.offset[0] === 0) from = [near[0], near[2]];
+    }
+    if (c.offset[2] === last) {
+      const far = addCells(bp.origin, rotateOffset([c.offset[0], c.offset[1], last + 1], bp.rotation));
+      columns.add(`${far[0]},${far[2]}`);
+      if (c.offset[0] === 0) to = [far[0], far[2]];
+    }
+  });
+  return { columns, from, to };
 }

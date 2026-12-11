@@ -49,6 +49,7 @@ export type RejectReason =
   | 'out_of_bounds'
   | 'protected'
   | 'project_not_active'
+  | 'project_finished'
   | 'not_buildable'
   | 'occupied'
   | 'overlaps_avatar'
@@ -80,6 +81,8 @@ export interface EditContext {
   readonly avatarBox: Box;
   /** guided projects whose tools are active right now (e.g. the bridge after its plan is done) */
   readonly activeProjects?: readonly ProjectRules[];
+  /** zone ids of guided projects that are finished: their cells are locked for good */
+  readonly finishedProjects?: readonly string[];
   /** colour ids a block may be painted (none given: only natural colours) */
   readonly palette?: ReadonlySet<string>;
 }
@@ -118,6 +121,7 @@ function editPermission(ctx: EditContext, cell: Vec3i): Permit {
     case 'protected':
       return { ok: false, reason: 'protected' };
     case 'community_project': {
+      if (z.zone && ctx.finishedProjects?.includes(z.zone.id)) return { ok: false, reason: 'project_finished' };
       const project = ctx.activeProjects?.find((p) => p.zoneId === z.zone?.id);
       return project ? { ok: true, project } : { ok: false, reason: 'project_not_active' };
     }
@@ -183,6 +187,7 @@ export const REJECT_TEXT: Readonly<Record<RejectReason, string>> = {
   out_of_bounds: 'That is beyond the edge of the woods.',
   protected: 'That place belongs to the village. You can build on your own meadow.',
   project_not_active: 'The crossing is a village repair. It needs a plan before anyone builds there.',
+  project_finished: 'The crossing is finished and belongs to the village now, so it stays just as you built it.',
   not_buildable: 'You can only build on your own meadow for now.',
   occupied: 'Something is already there.',
   overlaps_avatar: 'You are standing there! Step aside first.',

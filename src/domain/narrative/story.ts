@@ -34,13 +34,49 @@ export interface JournalDef {
   readonly text: string;
 }
 
+/** What a guided repair must have before it counts as done (SLICE_CONTRACT completion_requires). */
+export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection';
+export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection'];
+
+/** How a quest is finished: one atomic transaction, run when the player talks to the quest giver in `stage`. */
+export interface CompletionDef {
+  /** the stage in which talking completes the quest */
+  readonly stage: string;
+  /** zone id of the guided project whose cells must all be built */
+  readonly project: string;
+  /** learning context whose single-use token the completion consumes */
+  readonly challenge: string;
+  /** story effects applied once, with the reward */
+  readonly event: string;
+  readonly rewardXp: number;
+  readonly requires: readonly CompletionRequirement[];
+}
+
 export interface QuestDef {
   readonly id: string;
   readonly version: number;
-  /** target: the NPC or inspectable the guide arrow points to during this stage */
-  readonly stages: readonly { readonly id: string; readonly objective: string; readonly target: string }[];
+  /** target: the NPC or inspectable the guide arrow points to during this stage (null: the story rests, no arrow) */
+  readonly stages: readonly { readonly id: string; readonly objective: string; readonly target: string | null }[];
   readonly initialStage: string;
   readonly rewardReceiptId: string;
+  readonly completion: CompletionDef | null;
+}
+
+/**
+ * A resident who walks an authored route (out, a pause, back, a pause) once
+ * a story flag is set, e.g. the first resident to use the repaired crossing.
+ */
+export interface WalkerDef {
+  readonly id: string;
+  readonly roleLabel: string;
+  readonly species: string;
+  readonly appearsWithFlag: string;
+  /** cells per second */
+  readonly speed: number;
+  /** seconds spent at each end of the route */
+  readonly pause: number;
+  /** column-centre points [x, z]; the walker stands on whatever is walkable there */
+  readonly route: readonly (readonly [number, number])[];
 }
 
 export interface Condition {
@@ -57,6 +93,8 @@ export interface Effects {
   readonly addJournal?: readonly string[];
   /** open a maths challenge for this world context once the lines are read */
   readonly requestChallenge?: string;
+  /** run this quest's completion transaction (the lines are only spoken if it succeeds) */
+  readonly completeQuest?: string;
 }
 
 export interface TriggerDef {
@@ -78,6 +116,7 @@ export interface StoryDefs {
   /** effects applied by game systems (e.g. a resolved challenge), not by talking */
   readonly events: ReadonlyMap<string, Effects>;
   readonly challenges: ReadonlyMap<string, { readonly id: string; readonly quest: string }>;
+  readonly walkers: readonly WalkerDef[];
 }
 
 export interface StoryState {
@@ -144,19 +183,34 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
   const quests = new Map<string, QuestDef>();
   for (const [i, q] of (Array.isArray(raw.quests) ? raw.quests : []).entries()) {
     if (!isObj(q) || !claim(q.id, `quests[${i}]`)) continue;
-    const stages = Array.isArray(q.stages) ? q.stages.filter(isObj).map((s) => ({ id: String(s.id), objective: text(s.objective, `${q.id}.objective`), target: String(s.target) })) : [];
+    const stages = Array.isArray(q.stages)
+      ? q.stages.filter(isObj).map((s) => ({ id: String(s.id), objective: text(s.objective, `${q.id}.objective`), target: s.target === null ? null : String(s.target) }))
+      : [];
     if (stages.length === 0) errors.push(`${q.id}: no stages`);
     if (new Set(stages.map((s) => s.id)).size !== stages.length) errors.push(`${q.id}: duplicate stage`);
     if (!stages.some((s) => s.id === q.initial_stage)) errors.push(`${q.id}: initial_stage not a stage`);
     if (!Number.isSafeInteger(q.version) || (q.version as number) < 1) errors.push(`${q.id}: version`);
-    if (typeof q.reward_receipt_id !== 'string') errors.push(`${q.id}: reward_receipt_id`);
+    if (typeof q.reward_receipt_id !== 'string' || !ID.test(q.reward_receipt_id)) errors.push(`${q.id}: reward_receipt_id`);
     if (typeof q.why_the_child_cares !== 'string' || q.why_the_child_cares.length < 10) errors.push(`${q.id}: why_the_child_cares required`);
-    quests.set(q.id, { id: q.id, version: Number(q.version), stages, initialStage: String(q.initial_stage), rewardReceiptId: String(q.reward_receipt_id) });
+    let completion: CompletionDef | null = null;
+    if (q.completion !== undefined) {
+      const c = isObj(q.completion) ? q.completion : {};
+      const requires = strArr(c.requires) ? c.requires : [];
+      for (const r of requires) if (!(COMPLETION_REQUIREMENTS as readonly string[]).includes(r)) errors.push(`${q.id}.completion: unknown requirement ${r}`);
+      if (requires.length === 0) errors.push(`${q.id}.completion: requires at least one check`);
+      if (!Number.isSafeInteger(c.reward_xp) || (c.reward_xp as number) <= 0) errors.push(`${q.id}.completion: reward_xp must be a positive whole number`);
+      if (!stages.some((s) => s.id === c.stage)) errors.push(`${q.id}.completion: stage ${String(c.stage)} is not a stage`);
+      completion = {
+        stage: String(c.stage), project: String(c.project), challenge: String(c.challenge), event: String(c.event),
+        rewardXp: Number(c.reward_xp), requires: requires as CompletionRequirement[],
+      };
+    }
+    quests.set(q.id, { id: q.id, version: Number(q.version), stages, initialStage: String(q.initial_stage), rewardReceiptId: String(q.reward_receipt_id), completion });
   }
 
   const targets = new Set([...npcs.map((n) => n.id), ...inspectables.map((p) => p.id)]);
   const speakers = new Set(npcs.map((n) => n.id));
-  for (const q of quests.values()) for (const st of q.stages) if (!targets.has(st.target)) errors.push(`${q.id}.${st.id}: guide target ${st.target} is not a resident or place`);
+  for (const q of quests.values()) for (const st of q.stages) if (st.target !== null && !targets.has(st.target)) errors.push(`${q.id}.${st.id}: guide target ${st.target} is not a resident or place`);
   const stageOk = (quest: string | undefined, stage: string, where: string) => {
     const q = quest ? quests.get(quest) : undefined;
     if (!q) errors.push(`${where}: unknown quest ${String(quest)}`);
@@ -198,6 +252,10 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
       if (typeof e.request_challenge !== 'string' || !challenges.has(e.request_challenge)) errors.push(`${where}: unknown challenge ${String(e.request_challenge)}`);
       else effects.requestChallenge = e.request_challenge;
     }
+    if (e.complete_quest !== undefined) {
+      if (typeof e.complete_quest !== 'string' || !quests.get(e.complete_quest)?.completion) errors.push(`${where}: complete_quest ${String(e.complete_quest)} is not a quest with a completion`);
+      else effects.completeQuest = e.complete_quest;
+    }
     return effects;
   };
   const triggers: TriggerDef[] = [];
@@ -227,6 +285,33 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
     if (!isObj(ev) || !claim(ev.id, `events[${i}]`)) continue;
     events.set(ev.id, parseEffects(ev.effects, ev.id));
   }
+  // a completion must name a real event that moves its quest past the completion stage, and a challenge of that quest
+  for (const q of quests.values()) {
+    const c = q.completion;
+    if (!c) continue;
+    const ev = events.get(c.event);
+    const to = ev?.setStage?.quest === q.id ? ev.setStage.stage : ev?.advanceIf?.quest === q.id ? ev.advanceIf.to : null;
+    if (!ev) errors.push(`${q.id}.completion: unknown event ${c.event}`);
+    else if (to === null || stageIndexIn(q, to) <= stageIndexIn(q, c.stage)) errors.push(`${q.id}.completion: event ${c.event} must move the quest past ${c.stage}`);
+    if (challenges.get(c.challenge)?.quest !== q.id) errors.push(`${q.id}.completion: challenge ${c.challenge} does not belong to this quest`);
+    const finisher = triggers.some((t) => t.effects.completeQuest === q.id && t.when.quest === q.id && t.when.stageIn?.length === 1 && t.when.stageIn[0] === c.stage);
+    if (!finisher) errors.push(`${q.id}.completion: no conversation in stage ${c.stage} completes it`);
+  }
+  const walkers: WalkerDef[] = [];
+  for (const [i, w] of (Array.isArray(raw.walkers) ? raw.walkers : []).entries()) {
+    if (!isObj(w) || !claim(w.id, `walkers[${i}]`)) continue;
+    const route = Array.isArray(w.route) ? w.route : [];
+    const points = route.filter((pt): pt is [number, number] => Array.isArray(pt) && pt.length === 2 && pt.every((n) => typeof n === 'number' && Number.isFinite(n)));
+    if (points.length < 2 || points.length !== route.length) errors.push(`${w.id}: route needs at least two [x, z] points`);
+    if (typeof w.appears_with_flag !== 'string' || !flags.has(w.appears_with_flag)) errors.push(`${w.id}: unknown flag ${String(w.appears_with_flag)}`);
+    if (typeof w.speed !== 'number' || !(w.speed > 0.3 && w.speed <= 6)) errors.push(`${w.id}: speed must be 0.3-6 cells a second`);
+    if (typeof w.pause !== 'number' || !(w.pause >= 0 && w.pause <= 30)) errors.push(`${w.id}: pause must be 0-30 seconds`);
+    if (typeof w.role_label !== 'string' || typeof w.species !== 'string') errors.push(`${w.id}: role_label/species`);
+    walkers.push({
+      id: w.id, roleLabel: String(w.role_label), species: String(w.species), appearsWithFlag: String(w.appears_with_flag),
+      speed: Number(w.speed), pause: Number(w.pause), route: points,
+    });
+  }
   // every stage after the first must be reachable by some effect
   for (const q of quests.values()) {
     for (const s of q.stages) {
@@ -238,8 +323,10 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
   }
   return errors.length
     ? { ok: false, errors }
-    : { ok: true, value: { chapter: String(raw.chapter), npcs, inspectables, journal, flags, quests, triggers, events, challenges } };
+    : { ok: true, value: { chapter: String(raw.chapter), npcs, inspectables, journal, flags, quests, triggers, events, challenges, walkers } };
 }
+
+const stageIndexIn = (q: QuestDef, stage: string): number => q.stages.findIndex((s) => s.id === stage);
 
 // ---------------------------------------------------------------- rules
 
@@ -307,7 +394,14 @@ export function applyEvent(defs: StoryDefs, s: StoryState, eventId: string): Sto
 /** True when talking to this target would change something (drives the "!" marker). */
 export function hasNews(defs: StoryDefs, s: StoryState, target: string): boolean {
   const t = defs.triggers.find((tr) => tr.target === target && matches(tr.when, s));
-  return !!t && (applyEffects(defs, s, t.effects) !== s || t.effects.requestChallenge !== undefined);
+  return !!t && (applyEffects(defs, s, t.effects) !== s || t.effects.requestChallenge !== undefined || t.effects.completeQuest !== undefined);
+}
+
+/** Has the quest gone past this stage? (False for an unknown quest or stage.) */
+export function isPastStage(defs: StoryDefs, s: StoryState, quest: string, stage: string): boolean {
+  const at = s.quests[quest]?.stage;
+  const i = stageIndex(defs, quest, stage);
+  return at !== undefined && i >= 0 && stageIndex(defs, quest, at) > i;
 }
 
 export function currentObjective(defs: StoryDefs, s: StoryState, quest: string): string {

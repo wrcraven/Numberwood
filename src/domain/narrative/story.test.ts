@@ -93,13 +93,21 @@ describe('story validation', () => {
     ['unknown target', (d) => (d.triggers[0].target = 'npc_ghost'), /unknown target/],
     ['unknown journal entry', (d) => (d.triggers[0].effects.add_journal = ['j_nope']), /unknown journal entry/],
     ['unknown flag', (d) => (d.triggers[0].effects.add_flags = ['flying']), /unknown flag/],
-    ['unknown stage', (d) => (d.triggers[0].effects.set_stage.stage = 'done'), /no stage done/],
+    ['unknown stage', (d) => (d.triggers[0].effects.set_stage.stage = 'sailing'), /no stage sailing/],
     ['unknown speaker', (d) => (d.triggers[0].lines[0].speaker = 'npc_crow'), /unknown speaker/],
     ['duplicate id', (d) => (d.triggers[1].id = d.triggers[0].id), /duplicate id/],
     ['unreachable stage', (d) => d.quests[0].stages.push({ id: 'built', objective: 'x' }), /unreachable/],
     ['bad journal kind', (d) => (d.journal_entries[0].kind = 'fact'), /kind must be/],
     ['missing why', (d) => delete d.quests[0].why_the_child_cares, /why_the_child_cares/],
     ['too long line', (d) => (d.triggers[0].lines[0].text = 'a'.repeat(300)), /longer than/],
+    ['completion with an unknown event', (d) => (d.quests[0].completion.event = 'ev_nope'), /unknown event ev_nope/],
+    ['completion that pays nothing', (d) => (d.quests[0].completion.reward_xp = 0), /reward_xp/],
+    ['completion check that does not exist', (d) => d.quests[0].completion.requires.push('vibes'), /unknown requirement vibes/],
+    ['completion event that does not finish the quest', (d) => (d.quests[0].completion.event = 'ev_bridge_plan_resolved'), /must move the quest past finish/],
+    ['no conversation that completes the quest', (d) => delete d.triggers.find((t: { id: string }) => t.id === 't_inventor_finish').effects.complete_quest, /no conversation in stage finish/],
+    ['walker with an unknown flag', (d) => (d.walkers[0].appears_with_flag = 'parade'), /unknown flag parade/],
+    ['walker with a one-point route', (d) => (d.walkers[0].route = [[18, 12]]), /at least two/],
+    ['walker who runs too fast', (d) => (d.walkers[0].speed = 40), /speed/],
   ])('rejects %s', (_l, mutate, pattern) => {
     const d = clone();
     mutate(d);

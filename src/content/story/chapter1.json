@@ -31,9 +31,10 @@
     { "id": "j_thrum_heard", "kind": "report", "text": "The field mouse heard a faint, repeating thrum from downstream." },
     { "id": "j_thrum_frog", "kind": "theory", "text": "The field mouse thinks it might be a very large frog. Nobody has seen the frog." },
     { "id": "j_flood", "kind": "report", "text": "The inventor says the deck washed away in the spring flood." },
-    { "id": "j_plan", "kind": "observation", "text": "Our plan: 12 deck planks in 2 rows of 6. The stabilizer's 12 units go 4 to channel A and 8 to channel B." }
+    { "id": "j_plan", "kind": "observation", "text": "Our plan: 12 deck planks in 2 rows of 6. The stabilizer's 12 units go 4 to channel A and 8 to channel B." },
+    { "id": "j_crossing_open", "kind": "observation", "text": "The crossing is open again: 12 deck planks in 2 rows of 6, and the stabilizer set to 4 units in channel A and 8 in channel B. An otter was the first across, before anyone could test it." }
   ],
-  "flags": ["met_inventor", "gap_inspected", "heard_thrum", "plan_requested", "plan_resolved"],
+  "flags": ["met_inventor", "gap_inspected", "heard_thrum", "plan_requested", "plan_resolved", "deck_laid", "crossing_open"],
   "quests": [
     {
       "id": "q_bridge_01",
@@ -45,10 +46,20 @@
         { "id": "inspect", "objective": "Look closely at the broken crossing by the stream.", "target": "poi_crossing" },
         { "id": "report", "objective": "Tell the inventor what is missing from the crossing.", "target": "npc_inventor" },
         { "id": "plan", "objective": "Plan the repair with the inventor.", "target": "npc_inventor" },
-        { "id": "build", "objective": "Carry the 12 planks from the stack and lay them over the gap, one row at a time.", "target": "poi_crossing" }
+        { "id": "build", "objective": "Carry the 12 planks from the stack and lay them over the gap, one row at a time.", "target": "poi_crossing" },
+        { "id": "finish", "objective": "All 12 planks are in! Go and tell the inventor.", "target": "npc_inventor" },
+        { "id": "done", "objective": "The crossing is open! Walk over the stream, explore, or build on your meadow.", "target": null }
       ],
       "initial_stage": "meet",
-      "reward_receipt_id": "rcpt_q_bridge_01_v1"
+      "reward_receipt_id": "rcpt_q_bridge_01_v1",
+      "completion": {
+        "stage": "finish",
+        "project": "project_bridge_01",
+        "challenge": "bridge_plan",
+        "event": "ev_bridge_complete",
+        "reward_xp": 40,
+        "requires": ["matched_components", "learning_resolution", "energy_configuration", "walkable_connection"]
+      }
     }
   ],
   "triggers": [
@@ -109,6 +120,27 @@
       "effects": {}
     },
     {
+      "id": "t_inventor_finish",
+      "target": "npc_inventor",
+      "when": { "quest": "q_bridge_01", "stage_in": ["finish"] },
+      "lines": [
+        { "speaker": "npc_inventor", "text": "You did it! Twelve planks, two rows of six, and not one of them in the stream. I checked twice." },
+        { "speaker": "npc_inventor", "text": "The stabilizer is set as well: four units in channel A, eight in channel B. Perfectly balanced, unlike my plank-launcher." },
+        { "speaker": "npc_inventor", "text": "Now a new crossing must be tested properly, slowly, carefully, with a clipboard... Wait, who is that?" }
+      ],
+      "effects": { "complete_quest": "q_bridge_01" }
+    },
+    {
+      "id": "t_inventor_done",
+      "target": "npc_inventor",
+      "when": { "quest": "q_bridge_01", "stage_in": ["done"] },
+      "lines": [
+        { "speaker": "npc_inventor", "text": "The otter tested it at full speed, twice. I am calling that a pass." },
+        { "speaker": "npc_inventor", "text": "Thank you, neighbor. Slow really was a kind of fast." }
+      ],
+      "effects": {}
+    },
+    {
       "id": "t_crossing_first",
       "target": "poi_crossing",
       "when": { "flags_none": ["gap_inspected"] },
@@ -141,5 +173,20 @@
     }
   ],
   "challenges": [{ "id": "bridge_plan", "quest": "q_bridge_01" }],
-  "events": [{ "id": "ev_bridge_plan_resolved", "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "build" }, "add_flags": ["plan_resolved"], "add_journal": ["j_plan"] } }]
+  "events": [
+    { "id": "ev_bridge_plan_resolved", "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "build" }, "add_flags": ["plan_resolved"], "add_journal": ["j_plan"] } },
+    { "id": "ev_bridge_deck_laid", "effects": { "advance_if": { "quest": "q_bridge_01", "from": ["build"], "to": "finish" }, "add_flags": ["deck_laid"] } },
+    { "id": "ev_bridge_complete", "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "done" }, "add_flags": ["crossing_open"], "add_journal": ["j_crossing_open"] } }
+  ],
+  "walkers": [
+    {
+      "id": "walker_otter",
+      "role_label": "Otter",
+      "species": "otter",
+      "appears_with_flag": "crossing_open",
+      "speed": 2.2,
+      "pause": 4,
+      "route": [[21.5, 10.5], [18.5, 11.6], [18.0, 12.6], [18.0, 19.4], [18.6, 21.0], [20.2, 24.0]]
+    }
+  ]
 }
