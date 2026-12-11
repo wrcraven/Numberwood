@@ -44,13 +44,24 @@ def lift(audio: np.ndarray, semitones: float) -> np.ndarray:
 
 
 def tidy(audio: np.ndarray, gain: float) -> np.ndarray:
-    """Trim silence, even out loudness, soften the edges."""
+    """Trim silence, set a steady speaking loudness, soften the edges.
+
+    Loudness is measured only while someone is actually speaking (an "active
+    speech level"), so a line with long pauses is not pushed louder than a
+    line without them, and every character sits at the same comfortable level.
+    """
     level = np.abs(audio)
-    on = np.where(level > 0.01)[0]
+    peak = float(level.max()) or 1.0
+    # gentle, relative trim: a soft first consonant (the "p" of "plan", a whispered "sh") must survive
+    on = np.where(level > peak * 0.005)[0]
     if len(on):
-        audio = audio[max(0, on[0] - int(0.03 * RATE)): on[-1] + int(0.12 * RATE)]
-    rms = float(np.sqrt(np.mean(audio ** 2))) or 1.0
-    audio = audio * (0.085 / rms) * gain
+        audio = audio[max(0, on[0] - int(0.06 * RATE)): on[-1] + int(0.15 * RATE)]
+    win = int(0.02 * RATE)
+    frames = audio[: len(audio) // win * win].reshape(-1, win)
+    rms = np.sqrt(np.mean(frames ** 2, axis=1))
+    active = rms[rms > rms.max() * 10 ** (-35 / 20)] if len(rms) else np.array([1.0])
+    speech = float(np.sqrt(np.mean(active ** 2))) or 1.0
+    audio = audio * (0.1 / speech) * gain
     peak = float(np.max(np.abs(audio))) or 1.0
     if peak > 0.95:
         audio *= 0.95 / peak
@@ -60,9 +71,32 @@ def tidy(audio: np.ndarray, gain: float) -> np.ndarray:
     return audio.astype(np.float32)
 
 
+NUMBER_WORDS = dict(zip('0 1 2 3 4 5 6 7 8 9 10 11 12'.split(),
+                        'zero one two three four five six seven eight nine ten eleven twelve'.split()))
+
+
+def words(text: str) -> list[str]:
+    """Words as heard: digits and = spelled out, punctuation ignored."""
+    import re
+    text = re.sub(r'\d+', lambda m: f' {NUMBER_WORDS.get(m.group(), m.group())} ', text.replace('=', ' equals '))
+    return re.sub(r"[^a-z' ]", ' ', text.lower().replace('-', ' ')).split()
+
+
+def check_reads(todo: list[dict]) -> None:
+    """Every directed read must say exactly the words of its line."""
+    from perform import spoken_text
+    bad = []
+    for line in todo:
+        read, _ = direction(line['speaker'], line['text'], line.get('grade'))
+        if words(spoken_text(read)) != words(line['text']):
+            bad.append(f"  {line['speaker']}: {line['text']}\n    read: {read}")
+    if bad:
+        sys.exit('directed reads that change the words:\n' + '\n'.join(bad))
+
+
 def main() -> None:
     from kokoro import KPipeline  # imported late so --help works without the model
-    from perform import Performer
+    from perform import Performer, seed_for
 
     pipe = KPipeline(lang_code='a', repo_id='hexgrad/Kokoro-82M')
     actor = Performer(pipe)
@@ -70,18 +104,21 @@ def main() -> None:
     unknown = sorted({l['speaker'] for l in todo} - CAST.keys())
     if unknown:
         sys.exit(f'no voice cast for: {unknown} (add them to CAST)')
+    check_reads(todo)
     pack: list[np.ndarray] = []
     clips: dict[str, list[float]] = {}
     t = 0.0
     for i, line in enumerate(todo, 1):
         cast = CAST[line['speaker']]
-        read, over = direction(line['speaker'], line['text'])
-        audio = actor.render(read, cast, **over)
-        audio = tidy(lift(audio, cast.lift), over.get('gain', cast.gain))
+        read, over = direction(line['speaker'], line['text'], line.get('grade'))
+        take = actor.render(read, cast, seed=seed_for(line['key']), **over)
+        audio = tidy(lift(take.audio, cast.lift), over.get('gain', cast.gain))
         clips[line['key']] = [round(t, 3), round(len(audio) / RATE, 3)]
         pack += [audio, np.zeros(int(GAP * RATE), dtype=np.float32)]
         t += len(audio) / RATE + GAP
-        print(f'{i:3}/{len(todo)} {line["speaker"]:16} {len(audio) / RATE:5.1f}s  {line["text"][:60]}')
+        rate = take.syllables / take.speaking_s * 2 ** (cast.lift / 12)
+        print(f'{i:3}/{len(todo)} {line["speaker"][:12]:12} g{str(line.get("grade") if line.get("grade") is not None else "-"):1} '
+              f'{len(audio) / RATE:5.1f}s {rate:4.1f} syl/s x{take.speed:.2f}  {line["text"][:52]}')
     OUT.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp:
         wav = Path(tmp) / 'voices.wav'
