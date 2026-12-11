@@ -401,6 +401,18 @@ export class WorldView {
     return { visible: this.guideArrow.visible, angle: this.guideArrow.rotation.y, trail: this.guideTrail.visible ? this.guideTrail.count : 0, rope: this.deckRope.visible, hiddenTrees: this.scenery.forest.hidden() };
   }
 
+  /** Draw a simpler picture on slow devices: 1 = no extra pixels for sharp screens, 2 = also no shadows. */
+  setQualityLevel(level: 0 | 1 | 2): void {
+    if (level >= 1) {
+      this.renderer.setPixelRatio(1);
+      this.renderer.setSize(this.size.w, this.size.h, false);
+    }
+    if (level >= 2) {
+      this.sun.castShadow = false;
+      this.renderer.shadowMap.enabled = false;
+    }
+  }
+
   /** Test aid: triangles each visible thing would draw (instances counted), largest first. */
   census(): [string, number][] {
     const out = new Map<string, number>();

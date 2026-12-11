@@ -3,6 +3,7 @@
  * input/HUD → fixed-step loop. Exposes a read-only test hook only in test builds.
  */
 import { createFixedStep } from './app/loop.ts';
+import { FrameBudget } from './app/quality.ts';
 import { Game, type BuildTool, type SaveStatus } from './app/game.ts';
 import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECES, PIECE_BY_ID } from './content/catalog.ts';
@@ -577,11 +578,15 @@ async function boot(): Promise<void> {
   const carryEl = $('carry-status');
   const carryCountEl = $('carry-count');
   const buildLabelEl = $('build-label');
+  // slower devices get a simpler picture rather than a jerky game (test builds keep full quality so screenshots stay comparable)
+  const budget = import.meta.env.VITE_TEST_HOOKS === '1' ? null : new FrameBudget();
   const frame = (now: number) => {
     requestAnimationFrame(frame);
     const elapsed = now - last;
     last = now;
     if (paused || contextLost) { step.reset(); return; }
+    const simpler = budget?.push(elapsed) ?? null;
+    if (simpler !== null) v.setQualityLevel(simpler);
     const { ticks } = step.advance(elapsed);
     const blocked = !settings.hidden || !journal.hidden || panel.open || !welcome.hidden || !intro.hidden || creator.open; // reasoning pauses the world
     for (let i = 0; i < ticks; i++) {
