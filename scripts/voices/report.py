@@ -11,7 +11,9 @@ import json, subprocess, sys, tempfile
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
+
+sys.path.insert(0, str(Path(__file__).parent))
+from pack import clips  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 VOWELS = set('AIOWYaeiouæɑɒɔəɛɜɪʊʌᵊ')
@@ -45,19 +47,14 @@ def grades() -> dict[str, int | None]:
 
 def analyse(pack: Path, g2p) -> dict:
     import librosa
-    man = json.loads((pack / 'manifest.json').read_text())
-    with tempfile.TemporaryDirectory() as tmp:
-        wav = Path(tmp) / 'p.wav'
-        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', str(pack / 'voices.m4a'), '-ac', '1', str(wav)], check=True)
-        audio, sr = sf.read(wav)
+    sr = 24000  # the rate the voices are recorded at
     per: dict[str, dict] = {}
     grade_of = grades()
-    for key, (st, du) in man['clips'].items():
+    for key, clip, du in clips(pack, sr):
         speaker, text = key.split('|', 1)
         if speaker == 'narrator' and key in grade_of:
             g = grade_of[key]
             speaker = f'narrator {"all" if g is None else "K" if g == 0 else "g" + str(g)}'
-        clip = audio[int(st * sr): int((st + du) * sr)].astype(np.float32)
         syl = syllables(g2p, text)
         p = [x for x in pauses(clip, sr)]
         f0, voiced, _ = librosa.pyin(clip, fmin=65, fmax=700, sr=sr, frame_length=1024, hop_length=256)

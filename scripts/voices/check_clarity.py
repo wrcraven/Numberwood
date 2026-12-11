@@ -1,16 +1,18 @@
 """
 Listen-back check for the recorded voices: a speech recogniser (Whisper small.en,
-free, offline once downloaded) transcribes every clip from the pack and the
+free, offline once downloaded) transcribes every recorded line and the
 words are compared with the script. Also reports pace and pauses per character.
 Setup: pip install faster-whisper jiwer ; ffmpeg.  Run from the repo root:
   python scripts/voices/check_clarity.py ["some words" ...]   (optional: only lines containing them)
 Exits non-zero if any line has more than 10% of its words wrong.
 """
-import json, re, subprocess, sys, tempfile
+import re, sys
 from pathlib import Path
 
 import numpy as np
-import soundfile as sf
+
+sys.path.insert(0, str(Path(__file__).parent))
+from pack import clips  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
 PACK = ROOT / 'src' / 'assets' / 'voices'
@@ -36,18 +38,13 @@ def main() -> None:
     from faster_whisper import WhisperModel
     import jiwer
     model = WhisperModel('small.en', device='cpu', compute_type='int8')
-    man = json.loads((PACK / 'manifest.json').read_text())
-    with tempfile.TemporaryDirectory() as tmp:
-        wav = Path(tmp) / 'pack.wav'
-        subprocess.run(['ffmpeg', '-loglevel', 'error', '-y', '-i', str(PACK / 'voices.m4a'), '-ar', '16000', '-ac', '1', str(wav)], check=True)
-        audio, sr = sf.read(wav)
+    sr = 16000
     rows, bad = [], []
     only = sys.argv[1:]  # optional: check only lines containing any of these words
-    for key, (st, du) in man['clips'].items():
+    for key, clip, du in clips(PACK, sr):
         speaker, text = key.split('|', 1)
         if only and not any(o in key for o in only):
             continue
-        clip = audio[int(st * sr): int((st + du) * sr)].astype(np.float32)
         quiet = np.zeros(sr // 2, np.float32)  # heard with silence around it, as in the game
         heard = ' '.join(s.text for s in model.transcribe(np.concatenate([quiet, clip, quiet]), language='en', beam_size=5)[0])
         wer = jiwer.wer(norm(text), norm(heard))
