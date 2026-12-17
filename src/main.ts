@@ -5,7 +5,7 @@
 import { createFixedStep } from './app/loop.ts';
 import { FrameBudget } from './app/quality.ts';
 import type { Receipt } from './domain/progress/progress.ts';
-import { Game, type BuildTool, type SaveStatus } from './app/game.ts';
+import { Game, wildName, type BuildTool, type SaveStatus } from './app/game.ts';
 import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
@@ -15,11 +15,11 @@ import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { ENCOUNTERS, REGULATOR, REGULATOR_TEXT } from './content/encounters.ts';
 import { PROJECTS } from './content/projects.ts';
 import { groundHeight } from './domain/world/region.ts';
-import type { Rotation, Vec3i } from './domain/world/grid.ts';
+import { cellKey, type Rotation, type Vec3i } from './domain/world/grid.ts';
 import { InputController, type Action } from './input/input.ts';
 import { openIndexedDbBackend } from './persistence/indexedDbBackend.ts';
 import { DEFAULT_SOUND, MemoryBackend, SaveStore, type OpenResult, type SaveBackend } from './persistence/save.ts';
-import { REJECT_TEXT } from './domain/world/state.ts';
+import { REJECT_TEXT, wildAt } from './domain/world/state.ts';
 import type { Line } from './domain/narrative/story.ts';
 import { CAMERA_LIMITS, WorldView } from './render/view.ts';
 import { ChallengePanel, renderGradeOptions, type GradeChoice } from './ui/challengePanel.ts';
@@ -256,9 +256,11 @@ async function boot(): Promise<void> {
     else {
       // child-friendly coordinates: counted from the meadow's corner post, starting at 1 (out in the open land, just the layer)
       const onMeadow = isMeadowColumn(c[0], c[2]);
-      const where = onMeadow ? `Spot ${c[0] - PLOT.min[0] + 1}, ${c[2] - PLOT.min[2] + 1}, layer ${c[1] - PLOT.min[1] + 1}` : `Open land, layer ${c[1] - groundHeight(WOODLAND, c[0], c[2]) + 1}`;
+      const layer = c[1] - groundHeight(WOODLAND, c[0], c[2]) + 1;
+      const where = onMeadow ? `Spot ${c[0] - PLOT.min[0] + 1}, ${c[2] - PLOT.min[2] + 1}, layer ${c[1] - PLOT.min[1] + 1}` : layer >= 1 ? `Open land, layer ${layer}` : 'Open land';
+      const wild = game.build.tool === 'remove' && !game.world.edits.has(cellKey(c)) ? wildAt(WOODLAND, game.world, c) : null;
       const reason = p.reason === 'nothing_to_paint' && game.build.tool === 'pick' ? 'Point at one of your pieces to copy it.' : p.reason ? REJECT_TEXT[p.reason] : 'Choose a spot.';
-      targetEl.textContent = p.valid ? `${where}: ready.` : `${where}: ${reason}`;
+      targetEl.textContent = wild && p.valid ? `Open land: ${wildName(wild)}. Press Remove this to clear it.` : p.valid ? `${where}: ready.` : `${where}: ${reason}`;
     }
     document.body.style.setProperty('--build-panel-h', `${buildPanel.offsetHeight + 16}px`);
     updateInsets();
@@ -881,6 +883,7 @@ async function boot(): Promise<void> {
         avatar: [...game.avatar.pos],
         onGround: game.avatar.onGround,
         revision: game.world.revision,
+        cleared: [...(game.world.cleared ?? [])],
         edits: [...game.world.edits].map(([k, e]) => (e.shape === 'cube' && e.color === null && e.rotation === 0 ? { cell: k, material: e.material } : { cell: k, material: e.material, shape: e.shape, color: e.color, rotation: e.rotation })),
         kit: { tab: kit.openList, undo: game.canUndo(), redo: game.canRedo(), pieces: v.blockStats() },
         saveStatus: game.saveStatus,

@@ -60,7 +60,7 @@ export interface Terrain {
 }
 const TERRAIN_CHUNK = 32;
 /** beyond this (from the camera's target) the fog has swallowed everything */
-export const SIGHT_RANGE = 118;
+export const SIGHT_RANGE = 104;
 
 function terrainChunk(region: Region, x0: number, z0: number, mat: THREE.Material): THREE.Mesh | null {
   const faces = terrainFaces(region, { top: (x, z) => surfaceAt(x, z) }, { x0, z0, x1: x0 + TERRAIN_CHUNK - 1, z1: z0 + TERRAIN_CHUNK - 1 });
