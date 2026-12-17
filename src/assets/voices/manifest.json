@@ -574,9 +574,9 @@
    "462e581d2762",
    5.303
   ],
-  "narrator|Jump, and say where you land: 2, 4, 6, 8, 10...": [
-   "4b91dc6fa364",
-   3.421
+  "narrator|Jump, and say where you land: 2, then 4, then 6, then 8, then 10.": [
+   "4a161653ed50",
+   4.41
   ],
   "narrator|Make the last jump of 2. Where do you land? That is how many tiles there are.": [
    "5b88aa51e4b7",
@@ -658,9 +658,9 @@
    "d068d98bf780",
    4.681
   ],
-  "narrator|A is right! B takes 2 thirds, which is 2 of the thirds, not just 1.": [
-   "604906527851",
-   3.863
+  "narrator|Channel A is right! Channel B takes 2 thirds, which is 2 of the thirds, not just 1.": [
+   "1c35a0afa7c8",
+   5.148
   ],
   "narrator|1 third and 2 thirds split the whole into 3 equal parts. A takes 1 part and B takes 2 parts.": [
    "c6dbc46f498d",
@@ -762,25 +762,25 @@
    "0ad097a618ce",
    3.554
   ],
-  "narrator|x plus 2 x = 3 x, and 3 x = 12, so x = 12 divided by 3 equals 4. A gets 4 units and B gets 2 times 4 equals 8.": [
-   "2096fa31720a",
-   10.452
+  "narrator|x plus 2 x = 3 x, and 3 x = 12, so x = 12 divided by 3 equals 4. Channel A gets 4 units and channel B gets 2 times 4 equals 8.": [
+   "8ae9056b2230",
+   11.6
   ],
-  "narrator|Yes! x plus 2 x = 3 x, and 3 x = 12, so x = 12 divided by 3 equals 4. A gets 4 units and B gets 2 times 4 equals 8.": [
-   "3ab2e3b10a8b",
-   11.231
+  "narrator|Yes! x plus 2 x = 3 x, and 3 x = 12, so x = 12 divided by 3 equals 4. Channel A gets 4 units and channel B gets 2 times 4 equals 8.": [
+   "be009ad4c8a0",
+   12.251
   ],
   "narrator|If x were 6, 2 x would be 12, and together that is more than 12.": [
    "b0e1eb1a2efb",
    4.297
   ],
-  "narrator|That is B's share, 2 x. The question asks for x, channel A's share.": [
-   "6cf498374a6d",
-   3.907
+  "narrator|That is channel B's share, 2 x. The question asks for x, which is channel A's share.": [
+   "a79c5fc42b5c",
+   4.96
   ],
-  "narrator|x plus 2 x is 3 x: 3 equal parts. A is 1 part, x. B is 2 parts, 2 x.": [
-   "805efdbc3f04",
-   6.077
+  "narrator|x plus 2 x is 3 x, so there are 3 equal parts. Channel A is 1 part, called x. Channel B is 2 parts, 2 x.": [
+   "c7595aa005e5",
+   7.672
   ],
   "narrator|How many units are in one part? That is x.": [
    "538d733deee4",
@@ -1202,9 +1202,9 @@
    "23ca56e576be",
    5.242
   ],
-  "narrator|Jump, and say where you land: 3, 6, 9...": [
-   "d9539ff70f55",
-   2.824
+  "narrator|Jump, and say where you land: 3, then 6, then 9.": [
+   "3d942f7c167b",
+   3.322
   ],
   "narrator|Make the last jump of 3. Where do you land? That is how many marks there are.": [
    "4972b453fd34",
