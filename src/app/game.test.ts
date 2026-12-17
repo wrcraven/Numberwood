@@ -391,7 +391,7 @@ describe('the water wheel in the game', () => {
     expect(later.game.progress.xp).toBe(80);
   });
 
-  it('counting at kindergarten or sharing in a ratio at grade 6: the same gates, the same wheel, the same 40 XP', async () => {
+  it('counting at kindergarten or fractions of the tank at grade 5: the same gates, the same wheel, the same 40 XP', async () => {
     for (const readiness of ['counting', 'fractions_ratios'] as const) {
       const { game } = finishingGame(await bridgeDoneSave(readiness));
       game.placeAvatarForTest(18.5, 20.5);
@@ -401,7 +401,7 @@ describe('the water wheel in the game', () => {
         game.interact();
       }
       const view = game.openChallenge('wheel_plan')!;
-      expect(view.variant.skillId).toBe(readiness === 'counting' ? 'count_objects' : 'ratio_share');
+      expect(view.variant.skillId).toBe(readiness === 'counting' ? 'count_objects' : 'fraction_add_sub');
       answerWheelPlan(game);
       // a counted total is not a share: the gates still have to be set to 4, 4 and 4
       for (let i = 0; i < 12; i++) game.turnGate(i % 3, 1);
@@ -566,9 +566,9 @@ describe('the old regulator in the game (slice beat 6)', () => {
   });
 
   it('every readiness draws with its own dial question; the draw, the win and the 60 XP are the same', async () => {
-    // adding: the bridge and wheel plans were both answered first time by adding, so the dial probes one step up (chooseTier)
+    // the bridge plan in these saves was answered at grade 1 (not sure); only 'adding' then has two first-time answers without help at its starting grade, so only its dial asks the next grade's question (workingGrade)
     const expected: Record<string, [string, number]> = {
-      counting: ['count_objects', 12], adding: ['divide_equal', 3], multiplying: ['divide_equal', 3], fractions_ratios: ['fraction_of_quantity', 3],
+      counting: ['count_objects', 12], adding: ['equal_groups', 12], multiplying: ['divide_equal', 3], fractions_ratios: ['decimal_operations', 3],
     };
     for (const [readiness, [skill, answer]] of Object.entries(expected)) {
       const { game } = await atRegulator(readiness as Readiness);

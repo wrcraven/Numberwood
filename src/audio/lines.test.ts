@@ -11,7 +11,7 @@ describe('spoken line list (what gets recorded)', () => {
   });
   it('covers the app lines and the question lines', () => {
     expect(keys.has(lineKey('narrator', UI_LINES.intro))).toBe(true);
-    expect(keys.has(lineKey('narrator', 'How many deck tiles are in 2 rows of 6?'))).toBe(true);
+    expect(keys.has(lineKey('narrator', 'The deck is 2 tiles wide and 6 tiles long. What is its area in square tiles?'))).toBe(true);
     expect(keys.has(lineKey('narrator', 'Not quite. Look at the picture again, or try a hint.'))).toBe(true);
   });
   it('covers the water gate messages and the encounter panel', () => {

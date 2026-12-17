@@ -589,3 +589,15 @@ body.creating #hud > *:not(.top-right) { visibility: hidden; }
 }
 /* the dial question's pictures: the marks on the regulator's dial */
 [data-look='dial'] .dot, [data-look='dial'] .mini-dot { background: #ffd84a; border-color: #8a6a2a; border-radius: 4px; }
+
+/* number line (grade questions: skip-counting and equal jumps) */
+.numline { width: min(100%, 380px); height: auto; overflow: visible; }
+.numline .axis { stroke: #3b3b3b; stroke-width: 3; stroke-linecap: round; }
+.numline .tick { stroke: #3b3b3b; stroke-width: 2; }
+.numline .tick.big { stroke-width: 3; }
+.numline .hop { fill: none; stroke: #b9a27a; stroke-width: 3; stroke-dasharray: 6 5; }
+.numline .hop.lit { stroke: #e0892b; stroke-dasharray: none; stroke-width: 4; }
+.numline .hop.pop { animation: hop-pop 0.4s ease-out; }
+.numline .nl-label { font: 800 15px system-ui, sans-serif; fill: #2b2b2b; text-anchor: middle; }
+@keyframes hop-pop { from { stroke-width: 8; } to { stroke-width: 4; } }
+@media (prefers-reduced-motion: reduce) { .numline .hop.pop { animation: none; } }

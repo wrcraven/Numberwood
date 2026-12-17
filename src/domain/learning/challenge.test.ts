@@ -22,7 +22,7 @@ const submit = (ls: LearningState, inputs: string[]) => submitAnswer(ls, ctx, in
 describe('readiness picks a variant; world outcome never changes', () => {
   it.each<[Readiness, string]>([
     ['counting', 'count_objects'], ['adding', 'add_within_20'], ['unsure', 'add_within_20'],
-    ['multiplying', 'multiply_facts'], ['fractions_ratios', 'ratio_share'],
+    ['multiplying', 'area_rect'], ['fractions_ratios', 'multiplicative_compare'],
   ])('%s → %s', (r, skill) => expect(open(r).pending.skillId).toBe(skill));
 
   it('every readiness level resolves to the same token energy [4, 8]', () => {
@@ -131,7 +131,10 @@ describe('evidence classification', () => {
 
 describe('ratio variant', () => {
   it('accepts 4 and 8, explains reversed and equal splits', () => {
-    let ls = open('fractions_ratios').state;
+    const req = requestChallenge(setGrade(initialLearning(), '6'), ctx, PID);
+    if (req.kind === 'already_resolved') throw new Error();
+    expect(req.pending.skillId).toBe('ratio_share');
+    let ls = req.state;
     const rev = submit(ls, ['8', '4']);
     if (rev.kind !== 'evaluated') throw new Error();
     expect(rev.feedback.misconception).toBe('ratio_reversed');
@@ -159,27 +162,59 @@ describe('tokens, switching, adaptation', () => {
     expect(consumeToken(ls, res.token!.id, 'wheel_plan').ok).toBe(false);
   });
 
-  it('switching question records the old one as abandoned (not incorrect) and steps down', () => {
+  it('switching question records the old one as abandoned (not incorrect) and steps down one grade', () => {
     const start = open('multiplying');
+    expect(start.pending.skillId).toBe('area_rect');
     const sw = switchQuestion(start.state, ctx, PID, 7);
     if (sw.kind === 'already_resolved') throw new Error();
-    expect(sw.pending.skillId).toBe('add_within_20');
-    expect(sw.state.resolutions.at(-1)).toMatchObject({ result: 'abandoned', skillId: 'multiply_facts' });
+    expect(sw.pending.skillId).toBe('equal_groups');
+    expect(sw.state.resolutions.at(-1)).toMatchObject({ result: 'abandoned', skillId: 'area_rect' });
     expect(sw.state.attempts).toHaveLength(0);
   });
 
-  it('at the top tier, switching offers the fraction alternative first', () => {
-    const sw = switchQuestion(open('fractions_ratios').state, ctx, PID, 7);
-    expect(sw.kind !== 'already_resolved' && sw.pending.skillId).toBe('fraction_of_quantity');
+  it('switching offers a same-grade alternative first (grade 6: the equation), then one grade easier', () => {
+    const six = requestChallenge(setGrade(initialLearning(), '6'), ctx, PID);
+    if (six.kind === 'already_resolved') throw new Error();
+    const sw = switchQuestion(six.state, ctx, PID, 7);
+    if (sw.kind === 'already_resolved') throw new Error();
+    expect(sw.pending.skillId).toBe('one_step_equation');
+    const again = switchQuestion(sw.state, ctx, PID, 8);
+    expect(again.kind !== 'already_resolved' && again.pending.skillId).toBe('multiplicative_compare');
   });
 
-  it('one error never changes placement; two first-attempt errors in the last three step down', () => {
-    const rec = (correct: boolean, i: number) => ({ attemptId: `x${i}`, instanceId: `i${i}`, skillId: 'multiply_facts', templateId: 't', representation: 'array', seed: 1, response: '1', correct, attemptNumber: 1, hintsShown: 0, misconception: null, at: i });
-    const base = initialLearning('multiplying');
-    expect(chooseTier({ ...base, attempts: [rec(false, 1)] }, ctx)).toBe(2);
-    expect(chooseTier({ ...base, attempts: [rec(false, 1), rec(true, 2), rec(false, 3)] }, ctx)).toBe(1);
-    const indep = (i: number) => ({ instanceId: `i${i}`, contextId: 'bridge_plan', skillId: 'multiply_facts', result: 'independent' as const, at: i });
-    expect(chooseTier({ ...base, resolutions: [indep(1), indep(2)] }, ctx)).toBe(3);
+  it('one error never changes placement; two first-attempt errors in the last three step down one grade', () => {
+    const rec = (correct: boolean, i: number, grade = 3) => ({ attemptId: `x${i}`, instanceId: `i${i}`, skillId: 'area_rect', templateId: 't', representation: 'array', seed: 1, response: '1', correct, attemptNumber: 1, hintsShown: 0, misconception: null, at: i, grade });
+    const base = setGrade(initialLearning(), '3');
+    expect(chooseTier({ ...base, attempts: [rec(false, 1)] }, ctx)).toBe(3);
+    expect(chooseTier({ ...base, attempts: [rec(false, 1), rec(true, 2), rec(false, 3)] }, ctx)).toBe(2);
+    // errors on questions written for another grade (a review) never move the working grade
+    expect(chooseTier({ ...base, attempts: [rec(false, 1, 2), rec(false, 2, 2)] }, ctx)).toBe(3);
+    // records from before grade questions carry no grade and are ignored
+    const { grade: _g, ...old } = rec(false, 1);
+    expect(chooseTier({ ...base, attempts: [old, { ...old, at: 2 }] }, ctx)).toBe(3);
+    const indep = (i: number, grade: number) => ({ instanceId: `i${i}`, contextId: 'bridge_plan', skillId: 'area_rect', result: 'independent' as const, at: i, grade });
+    expect(chooseTier({ ...base, resolutions: [indep(1, 3), indep(2, 3)] }, ctx)).toBe(4);
+    // it keeps adapting from there: two more at grade 4 reach grade 5
+    expect(chooseTier({ ...base, resolutions: [indep(1, 3), indep(2, 3), indep(3, 4), indep(4, 4)] }, ctx)).toBe(5);
+    // a step down starts a fresh count, and success at the lower grade can climb back
+    const down = [rec(false, 1), rec(false, 2)];
+    expect(chooseTier({ ...base, attempts: down, resolutions: [indep(3, 2), indep(4, 2)] }, ctx)).toBe(3);
+    // never below kindergarten, never above grade 6
+    const k = setGrade(initialLearning(), 'K');
+    expect(chooseTier({ ...k, attempts: [rec(false, 1, 0), rec(false, 2, 0)] }, ctx)).toBe(0);
+    const six = setGrade(initialLearning(), '6');
+    expect(chooseTier({ ...six, resolutions: [indep(1, 6), indep(2, 6)] }, ctx)).toBe(6);
+  });
+
+  it('a pending question from before the grade questions is dropped on load, not the whole save', () => {
+    let ls = open().state;
+    const raw = JSON.parse(JSON.stringify(ls));
+    raw.pending.skillId = 'multiply_facts';
+    const back = validateLearningState(raw, [ctx]);
+    expect(back).not.toBeNull();
+    expect(back!.pending).toBeNull();
+    ls = back!;
+    expect(requestChallenge(ls, ctx, PID).kind).toBe('new');
   });
 
   it('pending question, hints and attempts round-trip through JSON and validation', () => {
@@ -207,10 +242,10 @@ describe('grade sets only the starting tier (D23)', () => {
     };
     expect(start('K')).toBe('count_objects');
     expect(start('1')).toBe('add_within_20');
-    expect(start('2')).toBe('add_within_20');
-    expect(start('3')).toBe('multiply_facts');
-    expect(start('4')).toBe('multiply_facts');
-    expect(start('5')).toBe('ratio_share');
+    expect(start('2')).toBe('equal_groups');
+    expect(start('3')).toBe('area_rect');
+    expect(start('4')).toBe('fraction_of_quantity');
+    expect(start('5')).toBe('multiplicative_compare');
     expect(start('6')).toBe('ratio_share');
     expect(start(null)).toBe('add_within_20');
     for (const g of GRADES) expect(readinessForGrade(g)).not.toBe('unsure');
@@ -225,7 +260,7 @@ describe('grade sets only the starting tier (D23)', () => {
       ls = { ...ls, pending: null };
     }
     const r = requestChallenge(ls, ctx, 'local-gradeprobe');
-    expect(r.kind !== 'already_resolved' && r.variant.skillId).toBe('multiply_facts');
+    expect(r.kind !== 'already_resolved' && r.variant.skillId).toBe('multiplicative_compare');
   });
   it('stored grade is validated; an old save without one reads as not given', () => {
     const raw = JSON.parse(JSON.stringify(setGrade(initialLearning(), '3')));
@@ -250,8 +285,8 @@ describe('a repeatable question: the regulator dial, asked for every draw', () =
   };
 
   it.each<[Readiness, string, string]>([
-    ['counting', 'count_objects', '12'], ['adding', 'add_within_20', '12'], ['unsure', 'add_within_20', '12'],
-    ['multiplying', 'divide_equal', '3'], ['fractions_ratios', 'fraction_of_quantity', '3'],
+    ['counting', 'count_objects', '12'], ['adding', 'subtract_within_20', '9'], ['unsure', 'subtract_within_20', '9'],
+    ['multiplying', 'divide_equal', '3'], ['fractions_ratios', 'decimal_operations', '3'],
   ])('%s → %s (answer %s); every one lets out the same section of 3', (r, skill, answer) => {
     const req = requestChallenge(initialLearning(r), dial, PID);
     if (req.kind === 'already_resolved') throw new Error();
@@ -261,16 +296,18 @@ describe('a repeatable question: the regulator dial, asked for every draw', () =
     expect(solveDial(initialLearning(r), 5).token).toMatchObject({ contextId: 'regulator_draw', energy: [3], consumed: false });
   });
 
-  it('the four questions are about one dial: 12 marks in 4 sections of 3', () => {
+  it('the seven questions, one per grade, are about one dial: 12 marks in 4 sections of 3', () => {
     expect(dial.tiers.map((v) => v.prompt)).toEqual([
-      'The dial has 4 sections, with 3 marks in each. Count all the marks.',
-      '4 sections of 3 marks: 3 + 3 + 3 + 3 = ?',
-      "The dial's 12 marks are in 4 equal sections. How many marks are in one section?",
-      "One section is one quarter of the dial's 12 marks. How many marks is that?",
+      'The dial has 4 sections of marks. Count all the marks. How many marks are there?',
+      'A full dial has 12 lit marks. One turn lets out one section of 3 marks. How many marks stay lit? 12 − 3 = ?',
+      'The dial has 4 sections with 3 marks in each. 3 + 3 + 3 + 3 = ? Jump by 3s on the number line.',
+      "The dial's 12 marks are in 4 equal sections. 4 × ? = 12. How many marks are in one section?",
+      'One section is 1/4 of the dial. Each mark is 1/12 of the dial. Fill in: 1/4 = ?/12.',
+      'One turn lets out 0.25 of the full store. The full store is 12 units. 0.25 × 12 = ?',
+      'One turn lets out 25% of the full store. The full store holds 12 units. How many units is 25% of 12?',
     ]);
     expect(dial.alternates).toEqual([]);
-    const addMisreads = dial.tiers[1]!.misconceptions.map((m) => m.answer);
-    expect(addMisreads).toEqual(['9', '6']);
+    expect(dial.tiers[2]!.misconceptions.map((m) => m.answer)).toEqual(['9', '7']);
   });
 
   it('an unused token is handed back; once it is used up, the next draw asks a new question with a new seed', () => {
@@ -299,15 +336,28 @@ describe('a repeatable question: the regulator dial, asked for every draw', () =
     expect(validateLearningState(JSON.parse(JSON.stringify(ls)), [ctx, dial])).toEqual(ls);
   });
 
-  it('adapts like any question: two independent answers at a step probe the next one', () => {
-    let ls = initialLearning('counting');
+  it('adapts like any question, and every third draw reviews the grade below (spaced, interleaved practice)', () => {
+    let ls = setGrade(initialLearning(), '2');
     const skills: string[] = [];
-    for (let i = 0; i < 3; i++) {
+    for (let i = 0; i < 6; i++) {
       const r = solveDial(ls, 200 + i);
       skills.push(r.skill);
       ls = consumeToken(r.state, r.token.id, dial.id).state;
     }
-    expect(skills).toEqual(['count_objects', 'count_objects', 'add_within_20']);
+    // grade 2, grade 2 (two independent: up to grade 3), review from grade 2, grade 3, grade 3 (up to 4), review from grade 3
+    expect(skills).toEqual(['equal_groups', 'equal_groups', 'equal_groups', 'divide_equal', 'divide_equal', 'divide_equal']);
+    // review answers carry no grade, so they never move the working grade
+    const reviews = ls.resolutions.filter((r) => r.grade === undefined);
+    expect(reviews).toHaveLength(2);
+    // kindergarten has no grade below it: after two independent counts the child moves to grade 1, and the third draw reviews counting
+    let k = setGrade(initialLearning(), 'K');
+    const ks: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const r = solveDial(k, 300 + i);
+      ks.push(r.skill);
+      k = consumeToken(r.state, r.token.id, dial.id).state;
+    }
+    expect(ks).toEqual(['count_objects', 'count_objects', 'count_objects', 'subtract_within_20']);
   });
 
   it('a one-off plan keeps its single token for good, used or not', () => {

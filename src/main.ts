@@ -908,6 +908,10 @@ async function boot(): Promise<void> {
       census: () => v.census(),
       renderInfo: () => ({ ...v.renderer.info.render, geometries: v.renderer.info.memory.geometries, programs: v.renderer.info.programs?.length ?? 0 }),
       flush: () => game.flush(),
+      /** the open question's exact answer, one string per box (tests answer whatever grade's question is asked) */
+      answer: () => game.challengeView()?.variant.answer.map((a) => (a.den === 1n ? a.num.toString() : `${a.num}/${a.den}`)) ?? null,
+      /** the open question's grade and skill */
+      question: () => { const v = game.challengeView()?.variant; return v ? { grade: v.grade, skill: v.skillId, standard: v.standard } : null; },
       /** test only: try a world edit with the game's own rules (shows the finished deck refuses changes) */
       tryEdit: (cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }) => {
         const r = game.tryEditForTest(cmd);

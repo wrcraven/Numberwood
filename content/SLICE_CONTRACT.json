@@ -146,31 +146,60 @@
     "variants": [
       {
         "skill_id": "count_objects",
-        "prompt": "Count the highlighted deck tiles.",
+        "grade": 0,
+        "prompt": "Count the deck tiles. How many tiles does the deck need?",
         "answer": 12
       },
       {
         "skill_id": "add_within_20",
-        "prompt": "There are 6 tiles in each of 2 rows. How many in all?",
+        "grade": 1,
+        "prompt": "Each row of the deck needs 6 tiles. There are 2 rows. 6 + 6 = ?",
         "answer": 12
       },
       {
-        "skill_id": "multiply_facts",
-        "prompt": "How many deck tiles are in 2 rows of 6?",
+        "skill_id": "equal_groups",
+        "grade": 2,
+        "prompt": "The deck has 6 columns, with 2 tiles in each column. Skip-count by 2s on the number line. How many tiles in all?",
+        "answer": 12
+      },
+      {
+        "skill_id": "area_rect",
+        "grade": 3,
+        "prompt": "The deck is 2 tiles wide and 6 tiles long. What is its area in square tiles?",
         "answer": 12
       },
       {
         "skill_id": "fraction_of_quantity",
-        "prompt": "What is one third of the 12 deck tiles?",
-        "answer": 4
+        "grade": 4,
+        "prompt": "Channel A takes 1/3 of the 12 units of stabilizer energy. Channel B takes 2/3. How many units go to each channel?",
+        "answer": [
+          4,
+          8
+        ]
+      },
+      {
+        "skill_id": "multiplicative_compare",
+        "grade": 5,
+        "prompt": "Channel B needs twice as much stabilizer energy as channel A. Together they use all 12 units. How many units does each channel get?",
+        "answer": [
+          4,
+          8
+        ]
       },
       {
         "skill_id": "ratio_share",
+        "grade": 6,
         "prompt": "Split 12 units of stabilizer energy between channels A and B in a 1:2 ratio.",
         "answer": [
           4,
           8
         ]
+      },
+      {
+        "skill_id": "one_step_equation",
+        "grade": 6,
+        "prompt": "Channel A gets x units and channel B gets 2x units. Together they use 12 units: x + 2x = 12. What is x?",
+        "answer": 4
       }
     ],
     "energy_configuration": [
@@ -191,26 +220,52 @@
     "variants": [
       {
         "skill_id": "count_objects",
-        "prompt": "Count 4 marked containers in each of 3 groups. How many containers in all?",
+        "grade": 0,
+        "prompt": "There are 3 groups of water jars. Count all the jars. How many jars are there?",
         "answer": 12
       },
       {
         "skill_id": "add_within_20",
-        "prompt": "4 + 4 + 4 = ?",
+        "grade": 1,
+        "prompt": "Each of the 3 gardens needs 4 units of water. 4 + 4 + 4 = ?",
         "answer": 12
       },
       {
-        "skill_id": "divide_equal",
-        "prompt": "Share 12 units equally among 3 gardens. How many per garden?",
+        "skill_id": "two_step_problem",
+        "grade": 2,
+        "prompt": "The tank holds 12 units of water. Garden 1 gets 4 units and garden 2 gets 4 units. How many units are left for garden 3?",
         "answer": 4
       },
       {
-        "skill_id": "fraction_of_quantity",
-        "prompt": "Each garden receives one third of 12 units. How many units is that?",
+        "skill_id": "divide_equal",
+        "grade": 3,
+        "prompt": "Share 12 units of water equally among 3 gardens. 12 ÷ 3 = ?",
+        "answer": 4
+      },
+      {
+        "skill_id": "fraction_equivalence",
+        "grade": 4,
+        "prompt": "Each garden gets 1/3 of the tank. The tank holds 12 units, so 1 unit is 1/12 of the tank. Fill in: 1/3 = ?/12.",
+        "answer": 4
+      },
+      {
+        "skill_id": "fraction_add_sub",
+        "grade": 5,
+        "prompt": "Gardens 1 and 2 each get 1/3 of the tank. What fraction of the tank is left for garden 3, and how many of the 12 units is that?",
+        "answer": [
+          "1/3",
+          4
+        ]
+      },
+      {
+        "skill_id": "unit_rate",
+        "grade": 6,
+        "prompt": "The tank sends 12 units of water to 3 gardens, the same to each. What is the unit rate, in units per garden?",
         "answer": 4
       },
       {
         "skill_id": "ratio_share",
+        "grade": 6,
         "prompt": "Split 12 units into three equal shares (1:1:1). Give all three shares.",
         "answer": [
           4,

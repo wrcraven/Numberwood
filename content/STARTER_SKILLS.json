@@ -372,6 +372,61 @@
       ],
       "status": "proposed_not_curriculum_reviewed",
       "implemented": false
+    },
+    {
+      "id": "two_step_problem",
+      "objective": "Solve two-step addition and subtraction word problems within 100",
+      "typical_grade_hint": 2,
+      "prerequisites": [
+        "add_within_20",
+        "subtract_within_20"
+      ],
+      "template_ids": [
+        "two_step_take_away"
+      ],
+      "status": "proposed_not_curriculum_reviewed",
+      "implemented": false
+    },
+    {
+      "id": "fraction_add_sub",
+      "objective": "Add and subtract fractions, including parts of one whole",
+      "typical_grade_hint": 5,
+      "prerequisites": [
+        "fraction_equivalence"
+      ],
+      "template_ids": [
+        "fraction_left_and_units"
+      ],
+      "status": "proposed_not_curriculum_reviewed",
+      "implemented": false
+    },
+    {
+      "id": "multiplicative_compare",
+      "objective": "Solve \"times as much\" comparison problems with a bar model",
+      "typical_grade_hint": 5,
+      "prerequisites": [
+        "multiply_facts",
+        "divide_equal"
+      ],
+      "template_ids": [
+        "bar_model_times_as_much"
+      ],
+      "status": "proposed_not_curriculum_reviewed",
+      "implemented": false
+    },
+    {
+      "id": "one_step_equation",
+      "objective": "Write and solve one-variable equations such as x + 2x = 12",
+      "typical_grade_hint": 6,
+      "prerequisites": [
+        "missing_value",
+        "multiply_facts"
+      ],
+      "template_ids": [
+        "equation_x_plus_kx"
+      ],
+      "status": "proposed_not_curriculum_reviewed",
+      "implemented": false
     }
   ]
 }

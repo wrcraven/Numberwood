@@ -8,6 +8,7 @@ import type { ChallengeView, Game } from '../app/game.ts';
 import type { Grade } from '../domain/learning/challenge.ts';
 import type { Representation } from '../domain/learning/sliceVariants.ts';
 import { explainerFor } from '../domain/learning/explainer.ts';
+import { buildNumberLine } from './numberLine.ts';
 import type { ExplainerView } from './explainerView.ts';
 
 export type GradeChoice = Grade | 'unsure';
@@ -69,6 +70,12 @@ export function renderPicture(host: HTMLElement, rep: Representation, opts: { sh
       }
     host.append(grid);
     host.setAttribute('aria-label', `${t.all[0]!.toUpperCase()}${t.all.slice(1)} drawn in ${rep.rows} ${rep.rows === 1 ? t.group : t.groups}${opts.showGroups && rep.groupsOf ? `, coloured in equal groups` : ''}.`);
+    return;
+  }
+  if (rep.kind === 'line') {
+    const svg = buildNumberLine(rep, { shown: opts.solved ? rep.jumps : 1, lit: opts.showGroups || opts.solved });
+    host.append(svg);
+    host.setAttribute('aria-label', svg.getAttribute('aria-label') ?? '');
     return;
   }
   const unit = rep.parts.reduce((a, b) => gcd(a, b));
@@ -195,7 +202,6 @@ export class ChallengePanel {
     $('challenge-prompt').textContent = v.variant.prompt;
     renderPicture($('challenge-picture'), v.variant.representation, { showGroups: v.hints.length > 0 || v.ready, solved: v.ready });
     if (rebuildInputs) {
-      const allWhole = v.variant.answer.every((a) => a.den === 1n);
       $('challenge-answers').replaceChildren(
         ...v.variant.fieldLabels.map((label, i) => {
           const wrap = document.createElement('label');
@@ -204,7 +210,10 @@ export class ChallengePanel {
           span.textContent = label;
           const input = document.createElement('input');
           input.type = 'text';
-          input.inputMode = allWhole ? 'numeric' : 'text';
+          // a fraction needs the slash key, so only whole-number boxes get the number pad
+          const whole = v.variant.answer[i]?.den === 1n;
+          input.inputMode = whole ? 'numeric' : 'text';
+          if (!whole) input.placeholder = 'like 2/5';
           input.maxLength = 24;
           input.dataset.field = String(i);
           input.setAttribute('aria-describedby', 'challenge-feedback');

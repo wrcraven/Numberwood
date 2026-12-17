@@ -18,6 +18,8 @@ export type ExplainStep =
   | { readonly kind: 'rows'; readonly text: string; readonly rows: readonly number[]; readonly label: string }
   /** deal items one at a time, round robin, into equal groups (tiles recoloured, or dots into part boxes) */
   | { readonly kind: 'deal'; readonly text: string; readonly items: number; readonly groups: number }
+  /** light jumps on the number line one at a time, writing where each lands */
+  | { readonly kind: 'hops'; readonly text: string; readonly hops: readonly number[]; readonly labels: readonly string[] }
   /** the faded last step: a question, never the answer */
   | { readonly kind: 'ask'; readonly text: string };
 
@@ -31,6 +33,18 @@ const range = (from: number, to: number) => Array.from({ length: Math.max(0, to 
 /** Returns null when this kind of question has no explainer yet (the hints still apply). */
 export function explainerFor(v: VariantInstance): Explainer | null {
   const rep = v.representation;
+  if (rep.kind === 'line') {
+    const t = rep.things;
+    const ends = range(1, rep.jumps).map((k) => k * rep.step);
+    return {
+      title: `Jumping by ${rep.step}s`,
+      steps: [
+        { kind: 'say', text: `Each jump on the number line is one ${t.group} of ${rep.step} ${t.many}. We start at 0.` },
+        { kind: 'hops', text: `Jump, and say where you land: ${ends.join(', ')}…`, hops: range(0, rep.jumps - 1), labels: ends.map(String) },
+        { kind: 'ask', text: `Make the last jump of ${rep.step}. Where do you land? That is how many ${t.many} there are.` },
+      ],
+    };
+  }
   if (rep.kind === 'array') {
     const { rows, cols } = rep;
     const t = rep.things;
@@ -65,29 +79,27 @@ export function explainerFor(v: VariantInstance): Explainer | null {
             { kind: 'ask', text: `What number comes on the last ${t.one}? That is ${sum}.` },
           ],
         };
-      case 'multiply_facts':
+      case 'subtract_within_20':
         return {
-          title: `${t.groups[0]!.toUpperCase()}${t.groups.slice(1)} of ${t.many}`,
+          title: 'Taking away',
           steps: [
-            { kind: 'say', text: `${rows} ${t.groups} of ${cols} means ${rows} equal groups, with ${cols} in each group.` },
-            { kind: 'rows', text: `Here is one group of ${cols}.`, rows: [0], label: String(cols) },
-            ...(rows > 1 ? [{ kind: 'rows' as const, text: `And another group of ${cols}.`, rows: range(1, rows), label: String(cols) }] : []),
-            { kind: 'say', text: `So ${rows} × ${cols} is the same as ${sum}.` },
-            { kind: 'ask', text: `What is ${rows} × ${cols}? You can add the ${t.groups} if that helps.` },
+            { kind: 'say', text: `A full dial: every one of its ${t.many} is lit.` },
+            { kind: 'rows', text: `One turn lets this ${t.group} of ${cols} go out.`, rows: [0], label: `−${cols}` },
+            { kind: 'say', text: `To take away ${cols}, count back ${cols} from ${total}: ${total - 1}, ${total - 2}, and one more.` },
+            { kind: 'ask', text: `How many ${t.many} are not in the ${t.group} that goes out? That is how many stay lit.` },
           ],
         };
-      case 'fraction_of_quantity': {
-        const groups = rep.groupsOf ? total / rep.groupsOf : 3;
+      case 'area_rect':
         return {
-          title: 'Equal groups',
+          title: 'Area: squares that cover it',
           steps: [
-            { kind: 'say', text: `To find one ${groups === 3 ? 'third' : 'part'}, we share all ${total} ${t.many} into ${groups} equal groups.` },
-            { kind: 'deal', text: 'Deal them out like cards: one to each group, again and again, until none are left.', items: total, groups },
-            { kind: 'say', text: `Every group got the same number of ${t.many}. Count the ${t.many} of one colour.` },
-            { kind: 'ask', text: `How many ${t.many} are in one group? That is one ${groups === 3 ? 'third' : 'part'} of ${total}.` },
+            { kind: 'say', text: `Area is how many squares cover the whole ${t.topic.replace(/^the /, '')}, with no gaps and no overlaps.` },
+            { kind: 'rows', text: `One row has ${cols} squares.`, rows: [0], label: String(cols) },
+            ...(rows > 1 ? [{ kind: 'rows' as const, text: `Every row has ${cols} squares.`, rows: range(1, rows), label: String(cols) }] : []),
+            { kind: 'say', text: `${rows} rows of ${cols} squares is ${rows} × ${cols}. That is the same as ${sum}.` },
+            { kind: 'ask', text: `What is ${rows} × ${cols}? That many square tiles cover the deck.` },
           ],
         };
-      }
       default:
         return null;
     }
@@ -99,19 +111,30 @@ export function explainerFor(v: VariantInstance): Explainer | null {
   const equal = counts.every((c) => c === 1);
   const n = rep.parts.length;
   const third = UNIT_FRACTION[n] ?? `one part in ${n}`;
-  if (v.skillId === 'ratio_share' && !equal && n === 2) {
+  const dealAll = (into: number): ExplainStep => ({ kind: 'deal', text: `Share the ${rep.total} ${t.many} out one at a time: one into each part, round and round.`, items: rep.total, groups: into });
+  if (!equal && n === 2) {
     const [la, lb] = rep.labels;
+    const [ca, cb] = counts as [number, number];
+    const opening: Partial<Record<VariantInstance['skillId'], string>> = {
+      ratio_share: `${ca}:${cb} means ${la} gets ${ca} part and ${lb} gets ${cb} parts. That is ${parts} parts, all the same size.`,
+      fraction_of_quantity: `${ca}/${parts} and ${cb}/${parts} split the whole into ${parts} equal parts. ${la} takes ${ca} part and ${lb} takes ${cb} parts.`,
+      multiplicative_compare: `Draw ${la} as 1 bar. ${lb} is ${cb} times as much, so ${lb} is ${cb} bars the same size. That is ${parts} equal bars.`,
+      one_step_equation: `x + ${cb}x is ${parts}x: ${parts} equal parts. ${la} is 1 part, x. ${lb} is ${cb} parts, ${cb}x.`,
+    };
+    const first = opening[v.skillId];
+    if (!first) return null;
     return {
-      title: 'Sharing in a ratio',
+      title: v.skillId === 'multiplicative_compare' ? 'A bar model' : v.skillId === 'one_step_equation' ? 'Equal parts in an equation' : v.skillId === 'fraction_of_quantity' ? 'Fractions of the energy' : 'Sharing in a ratio',
       steps: [
-        { kind: 'say', text: `${counts[0]}:${counts[1]} means ${la} gets ${counts[0]} part and ${lb} gets ${counts[1]} parts. That is ${parts} parts, all the same size.` },
-        { kind: 'deal', text: `Share the ${rep.total} ${t.many} out one at a time: one into each part, round and round.`, items: rep.total, groups: parts },
+        { kind: 'say', text: first },
+        dealAll(parts),
         { kind: 'say', text: `Every part got the same amount. Count the ${t.many} in one part.` },
-        { kind: 'ask', text: `How many ${t.many} are in one part? Then ${la} gets ${counts[0]} part, and ${lb} gets ${counts[1]} parts.` },
+        { kind: 'ask', text: v.skillId === 'one_step_equation' ? `How many ${t.many} are in one part? That is x.` : `How many ${t.many} are in one part? Then ${la} gets ${ca} part, and ${lb} gets ${cb} parts.` },
       ],
     };
   }
   if (!equal) return null;
+  const pct = 100 / n;
   // equal shares: every part the same size, so deal the units out one at a time
   switch (v.skillId) {
     case 'ratio_share':
@@ -119,26 +142,57 @@ export function explainerFor(v: VariantInstance): Explainer | null {
         title: 'Sharing equally',
         steps: [
           { kind: 'say', text: `${counts.join(':')} means each ${t.group} gets 1 part. That is ${n} parts, all the same size.` },
-          { kind: 'deal', text: `Share the ${rep.total} ${t.many} out one at a time: one into each part, round and round.`, items: rep.total, groups: n },
+          dealAll(n),
           { kind: 'say', text: `Every part got the same amount. Count the ${t.many} in one part.` },
           { kind: 'ask', text: `How many ${t.many} are in one part? Each ${t.group} gets one part.` },
         ],
       };
     case 'divide_equal':
+    case 'two_step_problem':
+    case 'unit_rate':
       return {
-        title: 'Sharing equally',
+        title: v.skillId === 'unit_rate' ? 'How much for one?' : 'Sharing equally',
         steps: [
-          { kind: 'say', text: `Sharing equally means every ${t.group} gets the same amount.` },
+          { kind: 'say', text: v.skillId === 'two_step_problem' ? `Every ${t.group} gets the same amount. The ${t.group} that is last gets what is left.` : `Sharing equally means every ${t.group} gets the same amount.` },
           { kind: 'deal', text: `Share the ${rep.total} ${t.many} out one at a time: one to each ${t.group}, round and round.`, items: rep.total, groups: n },
           { kind: 'say', text: `Every ${t.group} got the same amount. Count the ${t.many} in one ${t.group}.` },
-          { kind: 'ask', text: `How many ${t.many} does one ${t.group} get?` },
+          { kind: 'ask', text: v.skillId === 'unit_rate' ? `How many ${t.many} for 1 ${t.group}? That is the unit rate.` : `How many ${t.many} does one ${t.group} get?` },
+        ],
+      };
+    case 'fraction_equivalence':
+      return {
+        title: 'Equivalent fractions',
+        steps: [
+          { kind: 'say', text: `1/${n} means the whole is split into ${n} equal parts. Each of the ${rep.total} ${t.many} is 1/${rep.total} of the whole.` },
+          dealAll(n),
+          { kind: 'say', text: `Each part is 1/${n}. Count the ${t.many} in one part: each one is 1/${rep.total}.` },
+          { kind: 'ask', text: `How many of those little parts are in one part? That is the top number in 1/${n} = ?/${rep.total}.` },
+        ],
+      };
+    case 'fraction_add_sub':
+      return {
+        title: 'What is left of the whole?',
+        steps: [
+          { kind: 'say', text: `The whole ${t.topic.replace(/^the /, '')} is ${n}/${n}. Each ${t.group} gets 1/${n}.` },
+          dealAll(n),
+          { kind: 'say', text: `${n - 1} ${t.groups} take 1/${n} each. Cover their parts with your hand.` },
+          { kind: 'ask', text: `What fraction is left, and how many ${t.many} are in it?` },
         ],
       };
     case 'fraction_of_quantity':
+    case 'decimal_operations':
+    case 'percent_of_quantity':
       return {
         title: 'Equal parts',
         steps: [
-          { kind: 'say', text: `${third[0]!.toUpperCase()}${third.slice(1)} means we share all ${rep.total} ${t.many} into ${n} equal parts.` },
+          {
+            kind: 'say',
+            text: v.skillId === 'percent_of_quantity'
+              ? `${pct}% means ${pct} out of every 100. ${n} × ${pct}% = 100%, the whole, so ${pct}% is ${third}.`
+              : v.skillId === 'decimal_operations'
+                ? `${pct / 100} is ${pct} hundredths. ${n} × ${pct / 100} = 1 whole, so ${pct / 100} is ${third}.`
+                : `${third[0]!.toUpperCase()}${third.slice(1)} means we share all ${rep.total} ${t.many} into ${n} equal parts.`,
+          },
           { kind: 'deal', text: 'Deal them out like cards: one to each part, again and again, until none are left.', items: rep.total, groups: n },
           { kind: 'say', text: `Every part got the same number of ${t.many}. Count the ${t.many} in one part.` },
           { kind: 'ask', text: `How many ${t.many} are in one part? That is ${third} of ${rep.total}.` },
@@ -149,7 +203,7 @@ export function explainerFor(v: VariantInstance): Explainer | null {
   }
 }
 
-const UNIT_FRACTION: Readonly<Record<number, string>> = { 2: 'one half', 3: 'one third', 4: 'one quarter' };
+const UNIT_FRACTION: Readonly<Record<number, string>> = { 2: 'one half', 3: 'one third', 4: 'one fourth' };
 
 function gcdN(a: number, b: number): number {
   return b === 0 ? a : gcdN(b, a % b);
@@ -164,13 +218,17 @@ export function checkExplainer(v: VariantInstance, e: Explainer): string[] {
   for (const s of e.steps) {
     if (!s.text.trim()) errors.push(`${v.templateId}: empty step`);
     // the full answer must not be spoken or written; for a pair, both values together count as the answer
-    const shown = s.kind === 'count' ? s.labels : [];
+    const shown = s.kind === 'count' || s.kind === 'hops' ? s.labels : [];
     if (answers.length === 1 && (shown.includes(answers[0]!) || new RegExp(`(^|[^\\d])${answers[0]}([^\\d]|$)`).test(s.text)))
       errors.push(`${v.templateId}: step gives away the answer ${answers[0]}`);
   }
   if (v.representation.kind === 'array') {
     const total = v.representation.rows * v.representation.cols;
     for (const s of e.steps) if (s.kind === 'count' && s.tiles.some((t) => t < 0 || t >= total)) errors.push(`${v.templateId}: tile out of range`);
+  }
+  if (v.representation.kind === 'line') {
+    const jumps = v.representation.jumps;
+    for (const s of e.steps) if (s.kind === 'hops' && s.hops.some((h) => h < 0 || h >= jumps)) errors.push(`${v.templateId}: jump out of range`);
   }
   return errors;
 }

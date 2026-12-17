@@ -6,6 +6,7 @@
  */
 import type { Explainer, ExplainStep } from '../domain/learning/explainer.ts';
 import type { Representation } from '../domain/learning/sliceVariants.ts';
+import { buildNumberLine, lightHop } from './numberLine.ts';
 
 export interface ExplainerDeps {
   speak(text: string): void;
@@ -80,6 +81,8 @@ export class ExplainerView {
         }
       }
       this.stage.append(grid);
+    } else if (rep.kind === 'line') {
+      this.stage.append(buildNumberLine(rep, { shown: 0, lit: false }));
     } else {
       const pool = document.createElement('div');
       pool.className = 'pool';
@@ -144,6 +147,13 @@ export class ExplainerView {
           bin.append(Object.assign(document.createElement('span'), { className: 'mini-dot' }));
           if (!fast) await sleep(260);
         }
+      }
+    } else if (step.kind === 'hops') {
+      const svg = this.stage.querySelector('svg');
+      for (const [i, h] of step.hops.entries()) {
+        if (id !== this.run || !svg) return;
+        lightHop(svg, h, step.labels[i] ?? '');
+        if (!fast) await sleep(520);
       }
     } else if (step.kind === 'ask') {
       this.caption.classList.add('ask');
