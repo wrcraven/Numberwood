@@ -19,8 +19,30 @@ PACK = ROOT / 'src' / 'assets' / 'voices'
 NUM = dict(zip('0 1 2 3 4 5 6 7 8 9 10 11 12'.split(), 'zero one two three four five six seven eight nine ten eleven twelve'.split()))
 
 
+ONES = 'zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen'.split()
+TENS = 'twenty thirty forty fifty sixty seventy eighty ninety'.split()
+ORD = {'1st': 'first', '2nd': 'second', '3rd': 'third', '4th': 'fourth', '5th': 'fifth', '6th': 'sixth', '12th': 'twelfth'}
+PLURAL = {'1': 'ones', '2': 'twos', '3': 'threes', '4': 'fours', '5': 'fives', '6': 'sixes'}
+
+
+def spoken_number(n: int) -> str:
+    if n < 20:
+        return ONES[n]
+    if n < 100:
+        return TENS[n // 10 - 2] + ('' if n % 10 == 0 else ' ' + ONES[n % 10])
+    return str(n)
+
+
 def norm(t: str) -> str:
+    # spelling, not hearing: "25%", "3x", "1 3rds", "0.25" and "twenty-five" all count as what is said
+    t = t.replace('%', ' percent')
+    t = re.sub(r'(\d)([xX])\b', r'\1 \2', t)
+    t = re.sub(r'\b(\d+)(st|nd|rd|th)(s?)\b', lambda m: ORD.get(m.group(1) + m.group(2), m.group(0)) + m.group(3), t)
+    t = re.sub(r'\b(\d+)s\b', lambda m: PLURAL.get(m.group(1), m.group(0)), t)
+    t = re.sub(r'(\d+)\.(\d+)', lambda m: m.group(1) + ' point ' + ' '.join(ONES[int(d)] for d in m.group(2)), t)
+    t = re.sub(r'\d+', lambda m: ' ' + spoken_number(int(m.group())) + ' ', t)
     t = t.lower().replace('=', ' equals ').replace('-', ' ').replace('colour', 'color').replace('neighbour', 'neighbor')
+    t = re.sub(r'\b(?:[a-z]\.){2,}', lambda m: m.group().replace('.', ''), t)  # "S.H.I.E.L.D." is "shield"
     t = re.sub(r'\bs h h\b', 'shh', re.sub(r'\bs-h-h\b', 'shh', t))
     # a recogniser writes "I'm" for "I am"; count both spellings as the same words
     for short, full in (("i'm", 'i am'), ("who's", 'who is'), ("that's", 'that is'), ("it's", 'it is'), ("what's", 'what is'), ("there's", 'there is'), ("you're", 'you are'), ("we're", 'we are'), ("i'll", 'i will')):

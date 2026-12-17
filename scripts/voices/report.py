@@ -16,12 +16,20 @@ sys.path.insert(0, str(Path(__file__).parent))
 from pack import clips  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[2]
-VOWELS = set('AIOWYaeiouæɑɒɔəɛɜɪʊʌᵊ')
+NUM = dict(zip('0 1 2 3 4 5 6 7 8 9 10 11 12'.split(), 'zero one two three four five six seven eight nine ten eleven twelve'.split()))
 
 
-def syllables(g2p, text: str) -> int:
-    ps, _ = g2p(text)
-    return max(1, sum(c in VOWELS for c in ps))
+def syllables(text: str) -> int:
+    """Syllables from the spelling (vowel groups, a silent final e), close enough to compare packs."""
+    import re
+    words = re.sub(r'\d+', lambda m: ' ' + NUM.get(m.group(), m.group()) + ' ', text.lower()).replace('=', ' equals ')
+    n = 0
+    for w in re.findall(r"[a-z']+", words):
+        groups = len(re.findall(r'[aeiouy]+', w))
+        if w.endswith('e') and not w.endswith(('le', 'ee')) and groups > 1:
+            groups -= 1
+        n += max(1, groups)
+    return max(1, n)
 
 
 def pauses(clip: np.ndarray, sr: int, floor_db: float = -38) -> list[float]:
@@ -45,7 +53,7 @@ def grades() -> dict[str, int | None]:
     return {l['key']: l.get('grade') for l in json.loads(out.stdout)}
 
 
-def analyse(pack: Path, g2p) -> dict:
+def analyse(pack: Path) -> dict:
     import librosa
     sr = 24000  # the rate the voices are recorded at
     per: dict[str, dict] = {}
@@ -55,7 +63,7 @@ def analyse(pack: Path, g2p) -> dict:
         if speaker == 'narrator' and key in grade_of:
             g = grade_of[key]
             speaker = f'narrator {"all" if g is None else "K" if g == 0 else "g" + str(g)}'
-        syl = syllables(g2p, text)
+        syl = syllables(text)
         p = [x for x in pauses(clip, sr)]
         f0, voiced, _ = librosa.pyin(clip, fmin=65, fmax=700, sr=sr, frame_length=1024, hop_length=256)
         f0 = f0[voiced & ~np.isnan(f0)]
@@ -81,16 +89,14 @@ def analyse(pack: Path, g2p) -> dict:
 
 
 def main() -> None:
-    from kokoro import KPipeline
-    g2p = KPipeline(lang_code='a', repo_id='hexgrad/Kokoro-82M', model=False).g2p
     packs = [Path(p) for p in sys.argv[1:]] or [ROOT / 'src' / 'assets' / 'voices']
-    res = {str(p): analyse(p, g2p) for p in packs}
+    res = {str(p): analyse(p) for p in packs}
     for p, r in res.items():
         print(f'== {p}')
         print(f'  {"speaker":16} lines  syl/s  speaking syl/s  pauses/line  mean pause  pitch Hz  range st')
         for sp, s in sorted(r.items()):
             print(f'  {sp:16} {s["lines"]:5}  {s["syl_per_s"]:5.2f}  {s["articulation_syl_per_s"]:14.2f}  {s["pauses_per_line"]:11.1f}  {s["mean_pause_s"]:9.2f}s  {s["median_pitch_hz"]:8.0f}  {s["pitch_range_st"]:8.1f}')
-    json.dump(res, sys.stderr if False else open(Path(tempfile.gettempdir()) / 'voice-report.json', 'w'), indent=1)
+    json.dump(res, open(Path(tempfile.gettempdir()) / 'voice-report.json', 'w'), indent=1)
 
 
 if __name__ == '__main__':
