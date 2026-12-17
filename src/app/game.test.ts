@@ -7,7 +7,9 @@ import { ENCOUNTERS } from '../content/encounters.ts';
 import { PROJECTS } from '../content/projects.ts';
 import { WOODLAND } from '../content/woodland.ts';
 import type { Vec3i } from '../domain/world/grid.ts';
-import { MemoryBackend, SaveStore, type Save, type Settings } from '../persistence/save.ts';
+import { MemoryBackend, SaveStore, worldFromSave, type Save, type Settings } from '../persistence/save.ts';
+import { isSolid } from '../domain/world/state.ts';
+import { groundHeight } from '../domain/world/region.ts';
 import { BRIDGE_PLAN } from '../content/challenges.ts';
 import { BRIDGE_PROJECT } from '../content/projects.ts';
 import { BRIDGE_QUEST } from '../content/story.ts';
@@ -46,7 +48,7 @@ describe('build tools: pieces, paint, copy, undo and redo', () => {
     expect(at(game, [0, 2, 0])?.kind).toBe('applied');
     expect(game.pieceAt([0, 2, 0])).toEqual({ shape: 'stairs', material: 'brick', color: 'sky', rotation: 90 });
     expect(messages.at(-1)).toBe('Placed sky blue brick stairs.');
-    expect(game.build.cursor).toEqual([0, 3, 0]); // ready to stack the next one on top
+    expect(game.build.cursor).toEqual([0, 2, 1]); // ready for the next one straight ahead (D63)
 
     Object.assign(game.build, { tool: 'paint', material: 'marble', color: '#3fa2c9' });
     expect(at(game, [0, 2, 0])?.kind).toBe('applied');
@@ -664,5 +666,52 @@ describe('test setup', () => {
     expect(game.wheelFixed()).toBe(true);
     expect(game.progress.xp).toBe(80);
     expect(game.activeQuestId()).toBe('q_regulator_01');
+  });
+});
+
+describe('the open land (D63): build anywhere past the village, clear wild things, lines in one tap each', () => {
+  const firstTree = () => {
+    for (const [key, id] of WOODLAND.removableScenery!) if (id.startsWith('tree:')) return { id, cell: key.split(',').map(Number) as Vec3i };
+    throw new Error('no removable tree');
+  };
+
+  it('clears a wild tree with the Remove tool, saves it, and undo puts it back', async () => {
+    const { game, messages, store } = setup();
+    const { id, cell } = firstTree();
+    game.build.tool = 'remove';
+    expect(at(game, cell)?.kind).toBe('applied');
+    expect(messages.at(-1)).toBe('Cleared away the tree. Undo puts it back.');
+    expect(game.world.cleared?.has(id)).toBe(true);
+    // the whole trunk is gone: the explorer can walk where it stood, and build there
+    expect(isSolid(WOODLAND, game.world, cell)).toBe(false);
+    expect(isSolid(WOODLAND, game.world, [cell[0], cell[1] + 2, cell[2]])).toBe(false);
+    expect(game.snapshot().cleared).toEqual([id]);
+    await game.flush();
+    const back = await store.open();
+    expect(back.kind === 'loaded' && worldFromSave(back.save).cleared?.has(id)).toBe(true);
+    game.undo();
+    expect(game.world.cleared?.has(id)).toBe(false);
+    expect(isSolid(WOODLAND, game.world, cell)).toBe(true);
+    expect(game.snapshot().cleared).toBeUndefined();
+  });
+
+  it('builds in the open land but not in the village', () => {
+    const { game } = setup();
+    expect(at(game, [-30, groundHeight(WOODLAND, -30, -40), -40])?.kind).toBe('applied');
+    expect(at(game, [12, 2, 2])).toMatchObject({ kind: 'rejected', reason: 'not_buildable' });
+  });
+
+  it('after Place the next spot is straight ahead, and a run keeps its direction whichever way the camera turns', () => {
+    const { game } = setup();
+    game.buildForward = [1, 0];
+    at(game, [0, 2, 0]);
+    expect(game.build.cursor).toEqual([1, 2, 0]);
+    game.buildForward = [0, -1]; // the camera turned: the line still runs east
+    game.confirmBuild();
+    expect(game.build.cursor).toEqual([2, 2, 0]);
+    // a piece placed up high keeps its height along the line
+    game.buildForward = [0, 1];
+    at(game, [5, 4, 5]);
+    expect(game.build.cursor).toEqual([5, 4, 6]);
   });
 });

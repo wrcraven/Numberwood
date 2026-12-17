@@ -8,7 +8,7 @@ import { cellKey, isCell, ROTATIONS, type Rotation, type Vec3i } from '../domain
 import { zoneAt, type Region } from '../domain/world/region.ts';
 import type { ProjectRules } from '../domain/world/project.ts';
 import { DEFAULT_APPEARANCE, validateAppearance, type Appearance } from '../domain/avatar/appearance.ts';
-import { MAX_EDITS, paintAllowed, type BlockEdit, type WorldState } from '../domain/world/state.ts';
+import { MAX_CLEARED, MAX_EDITS, paintAllowed, type BlockEdit, type WorldState } from '../domain/world/state.ts';
 import { DEFAULT_SHAPE, isShape, type ShapeId } from '../domain/world/shapes.ts';
 import { initialStory, validateStoryState, type StoryDefs, type StoryState } from '../domain/narrative/story.ts';
 
@@ -25,6 +25,8 @@ import { validateSession, type EncounterDef, type EncounterSession } from '../do
  * v7: building pieces have a shape (slab, stairs, flower...) and an optional paint colour.
  * v8: earned rewards (XP and the receipt for each finished quest).
  * v9: an encounter in progress (the regulator: where each gauge stands, which try this is).
+ *     D63 adds an optional `cleared` list to v9 (the open land's wild trees, rocks and bushes taken away);
+ *     a save without it has cleared nothing, so no version step is needed.
  */
 export const SAVE_SCHEMA_VERSION = 9;
 
@@ -48,6 +50,8 @@ export interface Save {
   readonly writeCount: number;
   readonly worldRevision: number;
   readonly edits: readonly { readonly cell: Vec3i; readonly material: string; readonly rotation: Rotation; readonly shape: ShapeId; readonly color: string | null }[];
+  /** wild scenery ids cleared from the open land (D63); missing in saves from before it */
+  readonly cleared?: readonly string[];
   readonly checkpoint: readonly [number, number, number];
   readonly heading: number;
   readonly settings: Settings;
@@ -162,11 +166,19 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
       if (e.material !== slot.materialId || e.rotation !== slot.rotation || e.shape !== DEFAULT_SHAPE || color !== null) return { ok: false, reason: 'invalid_content', detail: `project cell ${k}` };
     } else {
       if (!ctx.placeableMaterials.has(e.material)) return { ok: false, reason: 'invalid_content', detail: `material ${e.material}` };
-      if (zoneAt(ctx.region, e.cell).permission !== 'personal_plot') return { ok: false, reason: 'invalid_content', detail: `cell ${k}` };
+      const perm = zoneAt(ctx.region, e.cell).permission;
+      if (perm !== 'personal_plot' && perm !== 'open_land') return { ok: false, reason: 'invalid_content', detail: `cell ${k}` };
     }
     if (seen.has(k)) return bad(`duplicate ${k}`);
     seen.add(k);
     edits.push({ cell: [e.cell[0], e.cell[1], e.cell[2]], material: e.material, rotation: e.rotation as Rotation, shape: e.shape, color });
+  }
+  let cleared: string[] | undefined;
+  if (r.cleared !== undefined) {
+    if (!Array.isArray(r.cleared) || r.cleared.length > MAX_CLEARED) return bad('cleared');
+    const known = clearableIds(ctx.region);
+    for (const id of r.cleared as unknown[]) if (typeof id !== 'string' || !known.has(id)) return { ok: false, reason: 'invalid_content', detail: `cleared ${String(id)}` };
+    cleared = [...new Set(r.cleared as string[])];
   }
   const cp = r.checkpoint;
   if (!Array.isArray(cp) || cp.length !== 3 || !cp.every(finite)) return bad('checkpoint');
@@ -201,6 +213,7 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
       writeCount: r.writeCount as number,
       worldRevision: r.worldRevision as number,
       edits,
+      ...(cleared?.length ? { cleared } : {}),
       checkpoint: [cp[0] as number, cp[1] as number, cp[2] as number],
       heading: r.heading,
       settings: { reducedMotion: s.reducedMotion, readAloud: s.readAloud, music: s.music },
@@ -216,8 +229,19 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
 export function worldFromSave(save: Save): WorldState {
   const edits = new Map<string, BlockEdit>();
   for (const e of save.edits) edits.set(cellKey(e.cell), { material: e.material, rotation: e.rotation, shape: e.shape, color: e.color });
-  return { revision: save.worldRevision, edits, recentCommands: [] };
+  return { revision: save.worldRevision, edits, recentCommands: [], cleared: new Set(save.cleared ?? []) };
 }
+
+const clearableCache = new WeakMap<Region, ReadonlySet<string>>();
+/** every scenery id the explorer could clear in a region */
+function clearableIds(region: Region): ReadonlySet<string> {
+  let ids = clearableCache.get(region);
+  if (!ids) clearableCache.set(region, (ids = new Set(region.removableScenery?.values() ?? [])));
+  return ids;
+}
+
+/** The cleared scenery list for a save (sorted, so the same world always writes the same text). */
+export const clearedForSave = (world: WorldState): string[] => [...(world.cleared ?? [])].sort();
 
 export function editsForSave(world: WorldState): Save['edits'] {
   return [...world.edits].map(([k, v]) => {

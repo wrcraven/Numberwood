@@ -9,7 +9,7 @@ import { Game, type BuildTool, type SaveStatus } from './app/game.ts';
 import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECES, PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
-import { PLOT, WOODLAND } from './content/woodland.ts';
+import { isMeadowColumn, PLOT, WOODLAND } from './content/woodland.ts';
 import { BRIDGE_QUEST, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { ENCOUNTERS, REGULATOR, REGULATOR_TEXT } from './content/encounters.ts';
@@ -242,10 +242,11 @@ async function boot(): Promise<void> {
     const p = game.previewCursor();
     confirmBtn.setAttribute('aria-disabled', String(!p.valid));
     targetEl.dataset.valid = String(p.valid);
-    if (!c) targetEl.textContent = 'Tap a spot on your meadow.';
+    if (!c) targetEl.textContent = 'Tap a spot on your meadow or in the open land.';
     else {
-      // child-friendly coordinates: counted from the meadow's corner post, starting at 1
-      const where = `Spot ${c[0] - PLOT.min[0] + 1}, ${c[2] - PLOT.min[2] + 1}, layer ${c[1] - PLOT.min[1] + 1}`;
+      // child-friendly coordinates: counted from the meadow's corner post, starting at 1 (out in the open land, just the layer)
+      const onMeadow = isMeadowColumn(c[0], c[2]);
+      const where = onMeadow ? `Spot ${c[0] - PLOT.min[0] + 1}, ${c[2] - PLOT.min[2] + 1}, layer ${c[1] - PLOT.min[1] + 1}` : `Open land, layer ${c[1] - groundHeight(WOODLAND, c[0], c[2]) + 1}`;
       const reason = p.reason === 'nothing_to_paint' && game.build.tool === 'pick' ? 'Point at one of your pieces to copy it.' : p.reason ? REJECT_TEXT[p.reason] : 'Choose a spot.';
       targetEl.textContent = p.valid ? `${where}: ready.` : `${where}: ${reason}`;
     }
@@ -266,14 +267,21 @@ async function boot(): Promise<void> {
     buildBtn.setAttribute('aria-pressed', String(on));
     if (!on) updateInsets();
     if (on) {
+      syncForward();
       speech.hidden = true;
       game.build.rotation = facingRotation();
       refreshBuildUi();
       drawIcons();
-      say('Build mode: choose a piece, a material and a colour, tap a spot on your meadow, then press Place.');
+      say('Build mode: choose a piece, a material and a colour, tap a spot on your meadow or out in the open land, then press Place.');
     }
   };
+  /** "ahead" for the next piece is the camera's forward, snapped to the grid */
+  const syncForward = () => {
+    const { forward } = v.cameraBasis();
+    game.buildForward = Math.abs(forward[0]) > Math.abs(forward[1]) ? [Math.sign(forward[0]), 0] : [0, Math.sign(forward[1]) || 1];
+  };
   const doConfirm = () => {
+    syncForward();
     const copying = game.build.tool === 'pick';
     const r = game.confirmBuild();
     // after a copy the kit opens on the copied piece's shelf and material's kind

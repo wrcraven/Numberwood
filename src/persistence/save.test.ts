@@ -117,9 +117,10 @@ describe('save validation', () => {
     expect(r.save.edits).toHaveLength(1);
   });
 
-  it('blocks on the new parts of the meadow are fine; outside it they are not', () => {
+  it('blocks on the meadow and out in the open land are fine; in the village they are not', () => {
     expect(parseSave(text({ edits: [{ cell: [-15, 2, -15], material: 'timber', rotation: 0 }] }), ctx).ok).toBe(true);
-    expect(parseSave(text({ edits: [{ cell: [-16, 2, -15], material: 'timber', rotation: 0 }] }), ctx)).toMatchObject({ ok: false, reason: 'invalid_content' });
+    expect(parseSave(text({ edits: [{ cell: [-16, 2, -15], material: 'timber', rotation: 0 }] }), ctx).ok).toBe(true);
+    expect(parseSave(text({ edits: [{ cell: [12, 2, 2], material: 'timber', rotation: 0 }] }), ctx)).toMatchObject({ ok: false, reason: 'invalid_content' });
   });
 
   it('every block from before shapes is a plain cube in its own colour', () => {

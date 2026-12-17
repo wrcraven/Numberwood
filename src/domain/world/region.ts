@@ -5,7 +5,13 @@
  */
 import { cellKey, type Rotation, type Vec3i } from './grid.ts';
 
-export type ZoneKind = 'protected' | 'community_project' | 'personal_plot' | 'wilderness';
+/**
+ * protected: the village's own (never built on); community_project: a guided
+ * repair; personal_plot: the explorer's meadow; wilderness: looked at, not
+ * built on; open_land: the wide land around the village, free to build on,
+ * with wild scenery that can be cleared (D63). Unzoned cells are wilderness.
+ */
+export type ZoneKind = 'protected' | 'community_project' | 'personal_plot' | 'wilderness' | 'open_land';
 export type Permission = ZoneKind | 'out_of_bounds';
 
 export interface Zone {
@@ -49,6 +55,8 @@ export interface Region {
   readonly waterSurfaceY: number;
   /** authored solid scenery cells (tree trunks, workshop walls) keyed by cellKey */
   readonly scenerySolids: ReadonlySet<string>;
+  /** scenery cells the explorer may clear (wild trees, rocks, bushes in the open land): cellKey → scenery id (D63) */
+  readonly removableScenery?: ReadonlyMap<string, string>;
   readonly zones: readonly Zone[];
   readonly spawn: readonly [number, number, number];
   /** radians, 0 = facing +z (north) */
@@ -89,7 +97,10 @@ export function isAuthoredSolid(r: Region, c: Vec3i): boolean {
   return r.scenerySolids.has(cellKey(c));
 }
 
-const PRIORITY: Readonly<Record<ZoneKind, number>> = { protected: 3, community_project: 2, personal_plot: 1, wilderness: 0 };
+/** The scenery id of a cell the explorer could clear, if it is one (whether or not it is cleared already). */
+export const removableAt = (r: Region, c: Vec3i): string | undefined => r.removableScenery?.get(cellKey(c));
+
+const PRIORITY: Readonly<Record<ZoneKind, number>> = { protected: 4, community_project: 3, personal_plot: 2, wilderness: 1, open_land: 0 };
 
 const inZone = (z: Zone, c: Vec3i): boolean =>
   c[0] >= z.min[0] && c[0] <= z.max[0] && c[1] >= z.min[1] && c[1] <= z.max[1] && c[2] >= z.min[2] && c[2] <= z.max[2];
