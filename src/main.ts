@@ -193,7 +193,7 @@ async function boot(): Promise<void> {
   const reduced = $<HTMLInputElement>('opt-reduced-motion');
   reduced.checked = game.settings.reducedMotion;
 
-  /** The cell a tool works on: the top piece in the column (paint, copy, remove) or the spot above it (place). */
+  /** The cell a tool works on: the piece just placed or the top piece in the column (paint, copy, remove), or the spot above it (place). */
   const setTool = (t: BuildTool) => {
     const was = game.build.tool;
     game.build.tool = t;
@@ -201,7 +201,11 @@ async function boot(): Promise<void> {
     const onPiece = (x: BuildTool) => x !== 'place';
     if (c && onPiece(t) !== onPiece(was)) {
       if (onPiece(t)) {
-        if (!game.pieceAt(c) && c[1] > 0) game.setCursor([c[0], game.surfaceY(c[0], c[2]) - 1, c[2]]);
+        // the cursor sits just ahead of the piece placed last: work on that piece
+        const last = game.justPlaced;
+        const nextTo = last && !game.pieceAt(c) && Math.abs(c[0] - last[0]) + Math.abs(c[2] - last[2]) === 1 && Math.abs(c[1] - last[1]) <= 1;
+        if (nextTo) game.setCursor([...last]);
+        else if (!game.pieceAt(c) && c[1] > 0) game.setCursor([c[0], game.surfaceY(c[0], c[2]) - 1, c[2]]);
       } else if (game.pieceAt(c)) game.setCursor([c[0], game.surfaceY(c[0], c[2]), c[2]]);
     }
     refreshBuildUi();

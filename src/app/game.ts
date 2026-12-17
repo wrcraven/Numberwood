@@ -540,6 +540,12 @@ export class Game {
     return [x, c[1], z];
   }
 
+  /** The piece placed last, while it is still there (switching to Paint, Copy or Remove right after a Place works on it). */
+  get justPlaced(): Vec3i | null {
+    const c = this.lastPlaced;
+    return c && this.world.edits.has(cellKey(c)) ? c : null;
+  }
+
   surfaceY(x: number, z: number): number {
     let y = Math.max(0, groundHeight(this.region, x, z));
     while (y < this.region.size[1] - 1 && this.world.edits.has(cellKey([x, y, z]))) y++;
