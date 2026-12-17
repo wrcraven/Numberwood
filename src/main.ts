@@ -7,7 +7,7 @@ import { FrameBudget } from './app/quality.ts';
 import type { Receipt } from './domain/progress/progress.ts';
 import { Game, type BuildTool, type SaveStatus } from './app/game.ts';
 import { BASIC_MATERIAL_IDS } from './content/materials.ts';
-import { PIECES, PIECE_BY_ID } from './content/catalog.ts';
+import { PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
 import { isMeadowColumn, PLOT, WOODLAND } from './content/woodland.ts';
 import { BRIDGE_QUEST, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
@@ -26,7 +26,8 @@ import { ChallengePanel, renderGradeOptions, type GradeChoice } from './ui/chall
 import { Creator } from './ui/creator.ts';
 import { makeMovable, watchViewport } from './ui/movable.ts';
 import { BuildPanel, TOOLS } from './ui/buildPanel.ts';
-import { renderPieceIcons } from './render/icons.ts';
+import { IconPainter } from './render/icons.ts';
+import type { ShapeId } from './domain/world/shapes.ts';
 import { ExplainerView } from './ui/explainerView.ts';
 import { WaterPanel } from './ui/waterPanel.ts';
 import { EncounterPanel } from './ui/encounterPanel.ts';
@@ -211,6 +212,7 @@ async function boot(): Promise<void> {
     changed: () => refreshBuildUi(),
     turn: () => doTurn(),
     pieceChosen: () => { game.build.rotation = facingRotation(); },
+    wantIcons: (ids) => wantIcons(ids),
     undo: () => { game.undo(); refreshBuildUi(); },
     redo: () => { game.redo(); refreshBuildUi(); },
     canUndo: () => game.canUndo(),
@@ -229,13 +231,21 @@ async function boot(): Promise<void> {
     game.turnPiece();
     refreshBuildUi();
   };
-  let iconsDrawn = false;
-  const drawIcons = () => {
-    if (iconsDrawn) return;
-    iconsDrawn = true;
-    // after the panel is on screen, so opening build mode never waits for the pictures
-    requestAnimationFrame(() => setTimeout(() => kit.setIcons(renderPieceIcons(PIECES.map((p) => p.id))), 0));
+  /** piece pictures, drawn a few at a time after the panel is on screen (so opening a shelf never waits for them) */
+  const painter = new IconPainter();
+  let iconQueue: ShapeId[] = [];
+  let painting = false;
+  const paintSome = () => {
+    if (!iconQueue.length) { painting = false; return; }
+    kit.setIcons(new Map(painter.paint(iconQueue.splice(0, 10))));
+    setTimeout(paintSome, 16);
   };
+  const wantIcons = (ids: readonly ShapeId[]) => {
+    // the newest shelf first
+    iconQueue = [...ids, ...iconQueue.filter((x) => !ids.includes(x))];
+    if (!painting) { painting = true; requestAnimationFrame(() => setTimeout(paintSome, 0)); }
+  };
+  const drawIcons = () => kit.requestIcons();
   const refreshBuildUi = () => {
     kit.refresh();
     const c = game.build.cursor;
@@ -265,7 +275,11 @@ async function boot(): Promise<void> {
     buildPanel.hidden = !on;
     document.body.classList.toggle('building', on);
     buildBtn.setAttribute('aria-pressed', String(on));
-    if (!on) updateInsets();
+    if (!on) {
+      updateInsets();
+      iconQueue = [];
+      painter.release();
+    }
     if (on) {
       syncForward();
       speech.hidden = true;

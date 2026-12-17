@@ -671,7 +671,7 @@ describe('test setup', () => {
 
 describe('the open land (D63): build anywhere past the village, clear wild things, lines in one tap each', () => {
   const firstTree = () => {
-    for (const [key, id] of WOODLAND.removableScenery!) if (id.startsWith('tree:')) return { id, cell: key.split(',').map(Number) as Vec3i };
+    for (const [key, id] of WOODLAND.removableScenery!) if (id.startsWith('tree:')) return { id, cell: key.split(',').map(Number) as unknown as Vec3i };
     throw new Error('no removable tree');
   };
 

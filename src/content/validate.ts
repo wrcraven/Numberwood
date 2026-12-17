@@ -23,7 +23,7 @@ import { DEVICES, WHEEL_DEVICE } from './devices.ts';
 import { deviceProblems } from '../domain/magic/flow.ts';
 import { validateStory } from '../domain/narrative/story.ts';
 import { inBoundsXZ } from '../domain/world/region.ts';
-import { catalogProblems, PIECES } from './catalog.ts';
+import { catalogProblems, PIECES, SHELVES } from './catalog.ts';
 import { PALETTE } from './palette.ts';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -366,7 +366,12 @@ export function validateBuilderKit(): ContentReport {
     if (isMixedColor(c.id)) errors.push(`palette: ${c.id} looks like a mixed colour`);
   }
   const basic = MATERIALS.filter((m) => m.basic).length;
-  return { errors, facts: errors.length ? [] : [`builder's kit: ${PIECES.length} pieces, ${basic} materials, ${PALETTE.length} paint colours plus any mixed colour`] };
+  // D64: the walls & doors, garden and home shelves each hold more than ten times what they first held (5, 7 and 14)
+  const shelfCount = (id: string) => PIECES.filter((p) => p.shelf === id).length;
+  for (const [id, first] of [['walls', 5], ['garden', 7], ['home', 14]] as const) if (shelfCount(id) <= first * 10) errors.push(`kit: the ${id} shelf has ${shelfCount(id)} pieces, not more than ten times ${first}`);
+  for (const s of SHELVES) if (!shelfCount(s.id)) errors.push(`kit: the ${s.id} shelf is empty`);
+  const shelves = SHELVES.map((s) => `${s.label.toLowerCase()} ${shelfCount(s.id)}`).join(', ');
+  return { errors, facts: errors.length ? [] : [`builder's kit: ${PIECES.length} pieces on ${SHELVES.length} shelves (${shelves}), ${basic} materials, ${PALETTE.length} paint colours plus any mixed colour`] };
 }
 
 /** Every question a challenge context can ask has an explainer from its own numbers that ends with a question. */
