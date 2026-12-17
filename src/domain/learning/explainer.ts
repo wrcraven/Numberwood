@@ -40,7 +40,7 @@ export function explainerFor(v: VariantInstance): Explainer | null {
       title: `Jumping by ${rep.step}s`,
       steps: [
         { kind: 'say', text: `Each jump on the number line is one ${t.group} of ${rep.step} ${t.many}. We start at 0.` },
-        { kind: 'hops', text: `Jump, and say where you land: ${ends.join(', ')}…`, hops: range(0, rep.jumps - 1), labels: ends.map(String) },
+        { kind: 'hops', text: `Jump, and say where you land: ${ends.join(', then ')}.`, hops: range(0, rep.jumps - 1), labels: ends.map(String) },
         { kind: 'ask', text: `Make the last jump of ${rep.step}. Where do you land? That is how many ${t.many} there are.` },
       ],
     };
@@ -119,7 +119,7 @@ export function explainerFor(v: VariantInstance): Explainer | null {
       ratio_share: `${ca}:${cb} means ${la} gets ${ca} part and ${lb} gets ${cb} parts. That is ${parts} parts, all the same size.`,
       fraction_of_quantity: `${ca}/${parts} and ${cb}/${parts} split the whole into ${parts} equal parts. ${la} takes ${ca} part and ${lb} takes ${cb} parts.`,
       multiplicative_compare: `Draw ${la} as 1 bar. ${lb} is ${cb} times as much, so ${lb} is ${cb} bars the same size. That is ${parts} equal bars.`,
-      one_step_equation: `x + ${cb}x is ${parts}x: ${parts} equal parts. ${la} is 1 part, x. ${lb} is ${cb} parts, ${cb}x.`,
+      one_step_equation: `x + ${cb}x is ${parts}x, so there are ${parts} equal parts. Channel ${la} is 1 part, called x. Channel ${lb} is ${cb} parts, ${cb}x.`,
     };
     const first = opening[v.skillId];
     if (!first) return null;

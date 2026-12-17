@@ -216,7 +216,7 @@ export function bridgeVariants(p: BridgePlanParams): VariantInstance[] {
       misconceptions: [
         { answer: said(b, a), tag: 'fractions_swapped', feedback: `Check which channel takes ${toString(fb)}. B takes the bigger share.` },
         { answer: said(p.ratio[0], p.ratio[1]), tag: 'numerators_as_amounts', feedback: `Those are the tops of the fractions. Find ${toString(fa)} of ${p.sourceEnergy} and ${toString(fb)} of ${p.sourceEnergy}.` },
-        { answer: said(a, a), tag: 'unit_fraction_only', feedback: `A is right! B takes ${toString(fb)}, which is ${p.ratio[1]} of the ${partsName}, not just 1.` },
+        { answer: said(a, a), tag: 'unit_fraction_only', feedback: `Channel A is right! Channel B takes ${toString(fb)}, which is ${p.ratio[1]} of the ${partsName}, not just 1.` },
       ],
     },
     {
@@ -256,11 +256,11 @@ export function bridgeVariants(p: BridgePlanParams): VariantInstance[] {
       prompt: `Channel A gets x units and channel B gets ${times}x units. Together they use ${p.sourceEnergy} units: x + ${times}x = ${p.sourceEnergy}. What is x?`,
       schema: num, answer: one(a), fieldLabels: ['x'],
       hints: [`x + ${times}x is the same as ${parts}x, because 1 x and ${times} more make ${parts}.`, `${parts}x = ${p.sourceEnergy}. What number times ${parts} is ${p.sourceEnergy}?`],
-      worked: `x + ${times}x = ${parts}x, and ${parts}x = ${p.sourceEnergy}, so x = ${p.sourceEnergy} ÷ ${parts} = ${a}. A gets ${a} units and B gets ${times} × ${a} = ${b}.`,
+      worked: `x + ${times}x = ${parts}x, and ${parts}x = ${p.sourceEnergy}, so x = ${p.sourceEnergy} ÷ ${parts} = ${a}. Channel A gets ${a} units and channel B gets ${times} × ${a} = ${b}.`,
       representation: energy,
       misconceptions: [
         { answer: said(p.sourceEnergy / 2), tag: 'ignored_coefficient', feedback: `If x were ${p.sourceEnergy / 2}, ${times}x would be ${times * p.sourceEnergy / 2}, and together that is more than ${p.sourceEnergy}.` },
-        { answer: said(b), tag: 'solved_for_b', feedback: `That is B's share, ${times}x. The question asks for x, channel A's share.` },
+        { answer: said(b), tag: 'solved_for_b', feedback: `That is channel B's share, ${times}x. The question asks for x, which is channel A's share.` },
       ],
     },
   ]);
