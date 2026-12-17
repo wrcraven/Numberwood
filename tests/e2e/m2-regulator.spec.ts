@@ -156,6 +156,28 @@ test.describe('M2 the old regulator', () => {
     expect(errors.filter((e) => !e.includes('GPU stall'))).toEqual([]);
   });
 
+  test('leave it half done and walk off past the field mouse: bumping into the regulator again starts the encounter again', async ({ page }, info) => {
+    test.skip(isTouch(info.project.name), 'rule check, one size is enough');
+    test.setTimeout(240_000);
+    const errors: string[] = [];
+    await start(page, errors);
+    await wheelDone(page);
+    await reachEncounter(page);
+    await go(page, 'Calm it');
+    await page.locator('#btn-encounter-leave').click();
+    await expect(page.locator('#encounter')).toBeHidden();
+    // off along the bank: by the troughs another target is always near, so "nothing near" never happens on the way
+    await place(page, 38.5, 22.6);
+    await expect(page.locator('#btn-interact')).toBeVisible();
+    await page.waitForTimeout(400);
+    // walk back into it: no button press, the lines and then the encounter come back by themselves
+    await place(page, 41.6, 20.3);
+    expect((await readConversation(page)).join(' ')).toMatch(/still far too full/);
+    await expect(page.locator('#encounter')).toBeVisible();
+    expect(await state(page)).toMatchObject({ disturbance: 4, turn: 1 });
+    expect(errors.filter((e) => !e.includes('GPU stall'))).toEqual([]);
+  });
+
   test('leave it half done: a reload brings it back as it was; "Start again" goes back to the start; two readiness settings end the same', async ({ browser }, info) => {
     test.skip(isTouch(info.project.name), 'rule check, one size is enough');
     test.setTimeout(480_000);
