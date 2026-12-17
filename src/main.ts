@@ -5,28 +5,29 @@
 import { createFixedStep } from './app/loop.ts';
 import { FrameBudget } from './app/quality.ts';
 import type { Receipt } from './domain/progress/progress.ts';
-import { Game, type BuildTool, type SaveStatus } from './app/game.ts';
+import { Game, wildName, type BuildTool, type SaveStatus } from './app/game.ts';
 import { BASIC_MATERIAL_IDS } from './content/materials.ts';
-import { PIECES, PIECE_BY_ID } from './content/catalog.ts';
+import { PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
-import { PLOT, WOODLAND } from './content/woodland.ts';
+import { isMeadowColumn, PLOT, WOODLAND } from './content/woodland.ts';
 import { BRIDGE_QUEST, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { ENCOUNTERS, REGULATOR, REGULATOR_TEXT } from './content/encounters.ts';
 import { PROJECTS } from './content/projects.ts';
 import { groundHeight } from './domain/world/region.ts';
-import type { Rotation, Vec3i } from './domain/world/grid.ts';
+import { cellKey, type Rotation, type Vec3i } from './domain/world/grid.ts';
 import { InputController, type Action } from './input/input.ts';
 import { openIndexedDbBackend } from './persistence/indexedDbBackend.ts';
 import { DEFAULT_SOUND, MemoryBackend, SaveStore, type OpenResult, type SaveBackend } from './persistence/save.ts';
-import { REJECT_TEXT } from './domain/world/state.ts';
+import { REJECT_TEXT, wildAt } from './domain/world/state.ts';
 import type { Line } from './domain/narrative/story.ts';
 import { CAMERA_LIMITS, WorldView } from './render/view.ts';
 import { ChallengePanel, renderGradeOptions, type GradeChoice } from './ui/challengePanel.ts';
 import { Creator } from './ui/creator.ts';
 import { makeMovable, watchViewport } from './ui/movable.ts';
 import { BuildPanel, TOOLS } from './ui/buildPanel.ts';
-import { renderPieceIcons } from './render/icons.ts';
+import { IconPainter } from './render/icons.ts';
+import type { ShapeId } from './domain/world/shapes.ts';
 import { ExplainerView } from './ui/explainerView.ts';
 import { WaterPanel } from './ui/waterPanel.ts';
 import { EncounterPanel } from './ui/encounterPanel.ts';
@@ -211,6 +212,7 @@ async function boot(): Promise<void> {
     changed: () => refreshBuildUi(),
     turn: () => doTurn(),
     pieceChosen: () => { game.build.rotation = facingRotation(); },
+    wantIcons: (ids) => wantIcons(ids),
     undo: () => { game.undo(); refreshBuildUi(); },
     redo: () => { game.redo(); refreshBuildUi(); },
     canUndo: () => game.canUndo(),
@@ -229,25 +231,36 @@ async function boot(): Promise<void> {
     game.turnPiece();
     refreshBuildUi();
   };
-  let iconsDrawn = false;
-  const drawIcons = () => {
-    if (iconsDrawn) return;
-    iconsDrawn = true;
-    // after the panel is on screen, so opening build mode never waits for the pictures
-    requestAnimationFrame(() => setTimeout(() => kit.setIcons(renderPieceIcons(PIECES.map((p) => p.id))), 0));
+  /** piece pictures, drawn a few at a time after the panel is on screen (so opening a shelf never waits for them) */
+  const painter = new IconPainter();
+  let iconQueue: ShapeId[] = [];
+  let painting = false;
+  const paintSome = () => {
+    if (!iconQueue.length) { painting = false; return; }
+    kit.setIcons(new Map(painter.paint(iconQueue.splice(0, 10))));
+    setTimeout(paintSome, 16);
   };
+  const wantIcons = (ids: readonly ShapeId[]) => {
+    // the newest shelf first
+    iconQueue = [...ids, ...iconQueue.filter((x) => !ids.includes(x))];
+    if (!painting) { painting = true; requestAnimationFrame(() => setTimeout(paintSome, 0)); }
+  };
+  const drawIcons = () => kit.requestIcons();
   const refreshBuildUi = () => {
     kit.refresh();
     const c = game.build.cursor;
     const p = game.previewCursor();
     confirmBtn.setAttribute('aria-disabled', String(!p.valid));
     targetEl.dataset.valid = String(p.valid);
-    if (!c) targetEl.textContent = 'Tap a spot on your meadow.';
+    if (!c) targetEl.textContent = 'Tap a spot on your meadow or in the open land.';
     else {
-      // child-friendly coordinates: counted from the meadow's corner post, starting at 1
-      const where = `Spot ${c[0] - PLOT.min[0] + 1}, ${c[2] - PLOT.min[2] + 1}, layer ${c[1] - PLOT.min[1] + 1}`;
+      // child-friendly coordinates: counted from the meadow's corner post, starting at 1 (out in the open land, just the layer)
+      const onMeadow = isMeadowColumn(c[0], c[2]);
+      const layer = c[1] - groundHeight(WOODLAND, c[0], c[2]) + 1;
+      const where = onMeadow ? `Spot ${c[0] - PLOT.min[0] + 1}, ${c[2] - PLOT.min[2] + 1}, layer ${c[1] - PLOT.min[1] + 1}` : layer >= 1 ? `Open land, layer ${layer}` : 'Open land';
+      const wild = game.build.tool === 'remove' && !game.world.edits.has(cellKey(c)) ? wildAt(WOODLAND, game.world, c) : null;
       const reason = p.reason === 'nothing_to_paint' && game.build.tool === 'pick' ? 'Point at one of your pieces to copy it.' : p.reason ? REJECT_TEXT[p.reason] : 'Choose a spot.';
-      targetEl.textContent = p.valid ? `${where}: ready.` : `${where}: ${reason}`;
+      targetEl.textContent = wild && p.valid ? `Open land: ${wildName(wild)}. Press Remove this to clear it.` : p.valid ? `${where}: ready.` : `${where}: ${reason}`;
     }
     document.body.style.setProperty('--build-panel-h', `${buildPanel.offsetHeight + 16}px`);
     updateInsets();
@@ -264,16 +277,27 @@ async function boot(): Promise<void> {
     buildPanel.hidden = !on;
     document.body.classList.toggle('building', on);
     buildBtn.setAttribute('aria-pressed', String(on));
-    if (!on) updateInsets();
+    if (!on) {
+      updateInsets();
+      iconQueue = [];
+      painter.release();
+    }
     if (on) {
+      syncForward();
       speech.hidden = true;
       game.build.rotation = facingRotation();
       refreshBuildUi();
       drawIcons();
-      say('Build mode: choose a piece, a material and a colour, tap a spot on your meadow, then press Place.');
+      say('Build mode: choose a piece, a material and a colour, tap a spot on your meadow or out in the open land, then press Place.');
     }
   };
+  /** "ahead" for the next piece is the camera's forward, snapped to the grid */
+  const syncForward = () => {
+    const { forward } = v.cameraBasis();
+    game.buildForward = Math.abs(forward[0]) > Math.abs(forward[1]) ? [Math.sign(forward[0]), 0] : [0, Math.sign(forward[1]) || 1];
+  };
   const doConfirm = () => {
+    syncForward();
     const copying = game.build.tool === 'pick';
     const r = game.confirmBuild();
     // after a copy the kit opens on the copied piece's shelf and material's kind
@@ -865,6 +889,7 @@ async function boot(): Promise<void> {
         avatar: [...game.avatar.pos],
         onGround: game.avatar.onGround,
         revision: game.world.revision,
+        cleared: [...(game.world.cleared ?? [])],
         edits: [...game.world.edits].map(([k, e]) => (e.shape === 'cube' && e.color === null && e.rotation === 0 ? { cell: k, material: e.material } : { cell: k, material: e.material, shape: e.shape, color: e.color, rotation: e.rotation })),
         kit: { tab: kit.openList, undo: game.canUndo(), redo: game.canRedo(), pieces: v.blockStats() },
         saveStatus: game.saveStatus,

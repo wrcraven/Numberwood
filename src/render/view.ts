@@ -18,7 +18,7 @@ import type { ShapeId } from '../domain/world/shapes.ts';
 import { bodyMaterial, glassMaterial, glowMaterial, LAYERS, NATURAL_COLOR, pieceGeometry, pieceOutline, trimMaterial, WARM_LIGHT, type Layer } from './pieces.ts';
 import { populateAvatar } from './avatar.ts';
 import type { Appearance } from '../domain/avatar/appearance.ts';
-import { buildAvatar, buildNpcs, buildPlanPreview, buildScenery, buildTerrain, buildWalker, buildWater, type AvatarModel, type NpcModel, type Scenery, type WalkerModel, type Water } from './models.ts';
+import { buildAvatar, buildNpcs, buildPlanPreview, buildScenery, buildTerrain, buildWalker, buildWater, type AvatarModel, type NpcModel, type Scenery, type Terrain, type WalkerModel, type Water } from './models.ts';
 import { WHEEL_DEVICE } from '../content/devices.ts';
 import type { WheelFrame } from './waterworks.ts';
 import type { RegulatorFrame } from './regulator.ts';
@@ -283,7 +283,7 @@ export class WorldView {
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
   readonly rig: CameraRig = { yaw: Math.PI + 0.35, pitch: 0.55, distance: 8.5 };
-  private readonly terrain: THREE.Mesh;
+  private readonly terrain: Terrain;
   private readonly water: Water;
   private readonly scenery: Scenery;
   private readonly avatar: AvatarModel;
@@ -356,7 +356,7 @@ export class WorldView {
     this.avatar = buildAvatar(appearance);
     this.npcs = buildNpcs(story);
     this.plan = buildPlanPreview(blueprintCells(region.bridge));
-    this.scene.add(this.terrain, this.water.mesh, this.scenery.group, this.avatar.root, this.avatar.shadow, this.blocks.group, this.plan);
+    this.scene.add(this.terrain.group, this.water.mesh, this.scenery.group, this.avatar.root, this.avatar.shadow, this.blocks.group, this.plan);
     for (const n of this.npcs) this.scene.add(n.root);
     this.guideArrow = buildGuideArrow();
     this.scene.add(this.guideArrow);
@@ -488,6 +488,7 @@ export class WorldView {
 
   syncWorld(world: WorldState): void {
     this.blocks.sync(world);
+    this.scenery.wild.setCleared(world.cleared ?? new Set());
     // the outline shows only the spots still waiting for a plank
     for (const o of this.plan.children) o.visible = !world.edits.has(String(o.userData.cell));
   }
@@ -565,6 +566,8 @@ export class WorldView {
       this.scenery.forest.clearView(this.camTarget, camPos);
       this.scenery.details.near(this.camTarget);
       this.scenery.forest.near(this.camTarget);
+      this.terrain.near(this.camTarget);
+      this.scenery.wild.near(this.camTarget);
     }
 
     // ambient life
@@ -764,9 +767,26 @@ export class WorldView {
     const ndc = new THREE.Vector2(((clientX - rect.left) / rect.width) * 2 - 1, -((clientY - rect.top) / rect.height) * 2 + 1);
     this.raycaster.setFromCamera(ndc, this.camera);
     const outline = this.plan.visible ? this.plan.children.filter((o) => o.visible && o instanceof THREE.Mesh) : [];
-    const hits = this.raycaster.intersectObjects([this.terrain, ...this.blocks.pickables(), ...outline], false);
-    const hit = hits[0];
+    const ground = this.terrain.pickables();
+    const wild = this.scenery.wild.pickables();
+    const hits = this.raycaster.intersectObjects([...ground, ...wild, ...this.blocks.pickables(), ...outline], false);
+    // trees stepped aside for the camera (or cleared away) are not there to tap
+    const zeroScale = (h: THREE.Intersection) => {
+      const im = h.object as THREE.InstancedMesh;
+      if (!im.isInstancedMesh || h.instanceId === undefined) return false;
+      const e = im.instanceMatrix.array as Float32Array;
+      const o = h.instanceId * 16;
+      return e[o] === 0 && e[o + 5] === 0 && e[o + 10] === 0;
+    };
+    const hit = hits.find((h) => !zeroScale(h) && (!wild.includes(h.object) || this.scenery.wild.cellAt(h.object, h.instanceId) !== null));
     if (!hit || !hit.face) return null;
+    if (wild.includes(hit.object)) {
+      // a wild tree, rock or bush: its ground cell is the one tapped; a new piece goes beside it on the tapped side
+      const at = this.scenery.wild.cellAt(hit.object, hit.instanceId)!;
+      const toHit = hit.point.clone().sub(new THREE.Vector3(at[0] + 0.5, hit.point.y, at[2] + 0.5));
+      const side: Vec3i = Math.abs(toHit.x) > Math.abs(toHit.z) ? [Math.sign(toHit.x), 0, 0] : [0, 0, Math.sign(toHit.z) || -1];
+      return { placeCell: [at[0] + side[0], at[1], at[2] + side[2]], hitCell: at, hitIsBlock: true };
+    }
     if (outline.includes(hit.object)) {
       const c = String(hit.object.userData.cell).split(',').map(Number) as unknown as Vec3i;
       return { placeCell: c, hitCell: c, hitIsBlock: false, planCell: c };
@@ -791,7 +811,7 @@ export class WorldView {
     return {
       placeCell: [Math.floor(out.x), Math.floor(out.y), Math.floor(out.z)],
       hitCell: [Math.floor(inn.x), Math.floor(inn.y), Math.floor(inn.z)],
-      hitIsBlock: hit.object !== this.terrain,
+      hitIsBlock: !ground.includes(hit.object as THREE.Mesh),
     };
   }
 

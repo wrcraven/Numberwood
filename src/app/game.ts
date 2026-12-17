@@ -37,9 +37,9 @@ import type { Clock } from '../domain/math/rng.ts';
 import { cellKey, type Rotation, type Vec3i } from '../domain/world/grid.ts';
 import { DEFAULT_SHAPE, type ShapeId } from '../domain/world/shapes.ts';
 import { avatarBox, initialAvatar, stepAvatar, type AvatarState, type MoveEvent, type MoveInput, type MoveWorld } from '../domain/world/movement.ts';
-import { columnKey, groundHeight, type Region } from '../domain/world/region.ts';
-import { applyEdit, blocksMovement, emptyWorld, REJECT_TEXT, solidSpan, type BlockEdit, type CommandResult, type EditCommand, type RejectReason, type WorldState } from '../domain/world/state.ts';
-import { editsForSave, worldFromSave, type SaveStore, type Save, type Settings } from '../persistence/save.ts';
+import { columnKey, groundHeight, zoneAt, type Region } from '../domain/world/region.ts';
+import { applyEdit, blocksMovement, emptyWorld, REJECT_TEXT, solidSpan, wildAt, type BlockEdit, type CommandResult, type EditCommand, type RejectReason, type WorldState } from '../domain/world/state.ts';
+import { clearedForSave, editsForSave, worldFromSave, type SaveStore, type Save, type Settings } from '../persistence/save.ts';
 
 export type SaveStatus = 'saved' | 'saving' | 'unsaved' | 'conflict' | 'error';
 /** place a piece, take one away, paint one (material and colour), or pick one up as the next thing to build */
@@ -64,7 +64,12 @@ type Undoable = { undo: BuildCommand; redo: BuildCommand };
 type BuildCommand =
   | { type: 'place'; cell: Vec3i; material: string; rotation: Rotation; shape: ShapeId; color: string | null }
   | { type: 'remove'; cell: Vec3i }
+  | { type: 'restore'; cell: Vec3i }
   | { type: 'paint'; cell: Vec3i; material: string; color: string | null };
+
+/** What a cleared wild thing was, in words (scenery ids are "tree:x,z", "rock:x,z", "bush:x,z"). */
+const WILD_NAME: Readonly<Record<string, string>> = { tree: 'the tree', rock: 'the rock', bush: 'the bush' };
+export const wildName = (id: string): string => WILD_NAME[id.split(':')[0]!] ?? 'it';
 
 export interface GameEvents {
   worldChanged(world: WorldState): void;
@@ -234,6 +239,10 @@ export class Game {
   settings: Settings;
   readonly profileId: string;
   readonly build: BuildState = { active: false, tool: 'place', material: 'timber', shape: DEFAULT_SHAPE, color: null, rotation: 0, cursor: null };
+  /** "ahead" on the ground grid as the player sees it (the camera's forward, snapped to x or z); the view keeps it current */
+  buildForward: readonly [number, number] = [0, 1];
+  /** the last cell a piece was placed in, so a run of placements keeps going the same way */
+  private lastPlaced: Vec3i | null = null;
   private readonly undoStack: Undoable[] = [];
   private readonly redoStack: Undoable[] = [];
   /** deck planks in the explorer's arms (not saved: on reload they are back on the stack) */
@@ -500,12 +509,35 @@ export class Game {
     }
   }
 
-  /** a cell on the plot surface nearest to the avatar */
+  /** a buildable spot near the avatar: just ahead of it in the open land, or the nearest meadow column */
   defaultCursor(): Vec3i {
-    const [ax, , az] = this.avatar.pos;
+    const [ax, ay, az] = this.avatar.pos;
+    const [fx, fz] = this.buildForward;
+    const ahead: Vec3i = [Math.floor(ax) + fx * 2, Math.floor(ay), Math.floor(az) + fz * 2];
+    if (zoneAt(this.region, ahead).permission === 'open_land') return [ahead[0], this.surfaceY(ahead[0], ahead[2]), ahead[2]];
     const x = Math.min(PLOT.max[0], Math.max(PLOT.min[0], Math.floor(ax)));
     const z = Math.min(PLOT.max[2], Math.max(PLOT.min[2], Math.floor(az)));
     return [x, this.surfaceY(x, z), z];
+  }
+
+  /**
+   * Where the next piece goes after one is placed: the cell straight ahead,
+   * so a line takes one tap per piece. "Ahead" keeps the direction of a run
+   * already going (the last two pieces side by side), otherwise it is the
+   * camera's forward. A piece standing on the ground is followed along the
+   * ground (over a step up or down); one placed higher up keeps its height.
+   */
+  nextAfterPlace(c: Vec3i): Vec3i {
+    const last = this.lastPlaced;
+    const run = last && last[1] === c[1] && Math.abs(c[0] - last[0]) + Math.abs(c[2] - last[2]) === 1;
+    const [dx, dz] = run ? [c[0] - last[0], c[2] - last[2]] : this.buildForward;
+    const x = c[0] + dx, z = c[2] + dz;
+    const onGround = c[1] === Math.max(0, groundHeight(this.region, c[0], c[2]));
+    if (onGround) {
+      const g = Math.max(0, groundHeight(this.region, x, z));
+      if (Number.isFinite(g) && Math.abs(g - c[1]) <= 1) return [x, g, z];
+    }
+    return [x, c[1], z];
   }
 
   surfaceY(x: number, z: number): number {
@@ -650,7 +682,9 @@ export class Game {
   /** The step that puts things back as they were before `cmd`. */
   private inverseOf(cmd: BuildCommand): BuildCommand | null {
     const before = this.world.edits.get(cellKey(cmd.cell));
-    if (cmd.type === 'place') return { type: 'remove', cell: cmd.cell };
+    if (cmd.type === 'place' || cmd.type === 'restore') return { type: 'remove', cell: cmd.cell };
+    // clearing a wild tree, rock or bush is undone by putting it back
+    if (!before && cmd.type === 'remove' && wildAt(this.region, this.world, cmd.cell)) return { type: 'restore', cell: cmd.cell };
     if (!before) return null;
     if (cmd.type === 'remove') return { type: 'place', cell: cmd.cell, material: before.material, rotation: before.rotation, shape: before.shape, color: before.color };
     return { type: 'paint', cell: cmd.cell, material: before.material, color: before.color };
@@ -676,7 +710,8 @@ export class Game {
       const ev = result.events[0]!;
       const piece = this.world.edits.get(cellKey(c));
       this.events.message(
-        ev.type === 'block_placed' ? `Placed ${describePiece(piece!)}.` : ev.type === 'block_painted' ? `Painted it ${describePaint(piece!)}.` : 'Taken away.',
+        ev.type === 'block_placed' ? `Placed ${describePiece(piece!)}.` : ev.type === 'block_painted' ? `Painted it ${describePaint(piece!)}.`
+          : ev.type === 'scenery_cleared' ? `Cleared away ${wildName(ev.scenery)}. Undo puts it back.` : 'Taken away.',
         'info',
       );
       if (undo) {
@@ -684,7 +719,11 @@ export class Game {
         if (this.undoStack.length > UNDO_LIMIT) this.undoStack.shift();
         this.redoStack.length = 0;
       }
-      if (this.build.tool === 'place') this.build.cursor = [c[0], c[1] + 1, c[2]]; // stack upward next
+      // the next spot is straight ahead, so a line of pieces is one tap each (D65)
+      if (this.build.tool === 'place') {
+        this.build.cursor = this.nextAfterPlace(c);
+        this.lastPlaced = c;
+      }
     }
     return result;
   }
@@ -1322,6 +1361,7 @@ export class Game {
       savedAt: this.clock.now(),
       worldRevision: this.world.revision,
       edits: editsForSave(this.world),
+      ...(this.world.cleared?.size ? { cleared: clearedForSave(this.world) } : {}),
       checkpoint: [a[0], a[1], a[2]],
       heading: this.avatar.heading,
       settings: this.settings,

@@ -14,7 +14,8 @@ import { DIRS, terrainFaces, type Face, type Surface } from '../domain/world/mes
 import { columnKey, forEachColumn, groundHeight, type Region } from '../domain/world/region.ts';
 import type { NpcDef, StoryDefs } from '../domain/narrative/story.ts';
 import {
-  BANK, BRIDGE_POSTS, PATH_COLUMNS, PLOT, PLOT_SIGN, POND, STREAM_MAX_Z, STREAM_MIN_Z, TREES, WORKSHOP, isMeadowColumn, surfaceAt, treeScale,
+  BANK, BRIDGE_POSTS, PATH_COLUMNS, PLOT, PLOT_SIGN, PONDS, STREAM_MAX_Z, STREAM_MIN_Z, TREES, WILD_BUSHES, WILD_ROCKS, WORKSHOP, isMeadowColumn, isRemovableTree,
+  sceneryId, surfaceAt, treeScale,
 } from '../content/woodland.ts';
 import { WHEEL_DEVICE } from '../content/devices.ts';
 import { buildWaterworks, type Waterworks } from './waterworks.ts';
@@ -49,12 +50,25 @@ const FACE_CORNERS: Record<Face['dir'], readonly (readonly [number, number, numb
   nz: [[1, 0, 0], [0, 0, 0], [0, 1, 0], [1, 1, 0]],
 };
 
-export function buildTerrain(region: Region): THREE.Mesh {
-  const faces = terrainFaces(region, { top: (x, z) => surfaceAt(x, z) });
+/** The ground, in square chunks: only the chunks near the camera are drawn (the haze hides the rest). */
+export interface Terrain {
+  group: THREE.Group;
+  /** draw only the chunks within sight of this point */
+  near(at: THREE.Vector3): void;
+  /** the chunks drawn now (for picking a build spot) */
+  pickables(): THREE.Object3D[];
+}
+const TERRAIN_CHUNK = 32;
+/** beyond this (from the camera's target) the fog has swallowed everything */
+export const SIGHT_RANGE = 104;
+
+function terrainChunk(region: Region, x0: number, z0: number, mat: THREE.Material): THREE.Mesh | null {
+  const faces = terrainFaces(region, { top: (x, z) => surfaceAt(x, z) }, { x0, z0, x1: x0 + TERRAIN_CHUNK - 1, z1: z0 + TERRAIN_CHUNK - 1 });
+  if (!faces.length) return null;
   const pos = new Float32Array(faces.length * 4 * 3);
   const nor = new Float32Array(faces.length * 4 * 3);
   const col = new Float32Array(faces.length * 4 * 3);
-  const idx: number[] = [];
+  const idx = new Uint32Array(faces.length * 6);
   const c = new THREE.Color();
   const c2 = new THREE.Color();
   faces.forEach((f, i) => {
@@ -64,7 +78,7 @@ export function buildTerrain(region: Region): THREE.Mesh {
     c.setHex(a).lerp(c2.setHex(b), n);
     if (f.surface === 'plot' && (x + z) % 2 === 0) c.multiplyScalar(0.94); // tilled rows
     if (f.surface === 'meadow' && f.dir === 'py' && Math.floor(z / 2) % 2 === 0) c.multiplyScalar(0.93); // mown stripes mark the builder's meadow
-    if (f.dir !== 'py') c.multiplyScalar(f.dir === 'ny' ? 0.6 : 0.82 + 0.05 * y);
+    if (f.dir !== 'py') c.multiplyScalar(f.dir === 'ny' ? 0.6 : Math.min(1.05, 0.82 + 0.05 * y));
     const d = DIRS[f.dir];
     FACE_CORNERS[f.dir].forEach((k, j) => {
       const o = (i * 4 + j) * 3;
@@ -75,18 +89,41 @@ export function buildTerrain(region: Region): THREE.Mesh {
       col[o] = c.r * shade; col[o + 1] = c.g * shade; col[o + 2] = c.b * shade;
     });
     const v = i * 4;
-    idx.push(v, v + 1, v + 2, v, v + 2, v + 3);
+    idx.set([v, v + 1, v + 2, v, v + 2, v + 3], i * 6);
   });
   const g = new THREE.BufferGeometry();
   g.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   g.setAttribute('normal', new THREE.BufferAttribute(nor, 3));
   g.setAttribute('color', new THREE.BufferAttribute(col, 3));
-  g.setIndex(idx);
+  g.setIndex(new THREE.BufferAttribute(idx, 1));
   g.computeBoundingSphere();
-  const mesh = new THREE.Mesh(g, std(0xffffff, { vertexColors: true, roughness: 0.95 }));
+  g.computeBoundingBox();
+  const mesh = new THREE.Mesh(g, mat);
   mesh.receiveShadow = true;
-  mesh.name = 'terrain';
+  mesh.name = `terrain-${x0},${z0}`;
   return mesh;
+}
+
+export function buildTerrain(region: Region): Terrain {
+  const group = new THREE.Group();
+  group.name = 'terrain';
+  const mat = std(0xffffff, { vertexColors: true, roughness: 0.95 });
+  const chunks: { mesh: THREE.Mesh; box: THREE.Box3 }[] = [];
+  for (let z0 = region.origin[1]; z0 < region.origin[1] + region.size[2]; z0 += TERRAIN_CHUNK) {
+    for (let x0 = region.origin[0]; x0 < region.origin[0] + region.size[0]; x0 += TERRAIN_CHUNK) {
+      const mesh = terrainChunk(region, x0, z0, mat);
+      if (!mesh) continue;
+      chunks.push({ mesh, box: mesh.geometry.boundingBox!.clone() });
+      group.add(mesh);
+    }
+  }
+  return {
+    group,
+    near(at) {
+      for (const ch of chunks) ch.mesh.visible = ch.box.distanceToPoint(at) < SIGHT_RANGE;
+    },
+    pickables: () => chunks.filter((ch) => ch.mesh.visible).map((ch) => ch.mesh),
+  };
 }
 
 // ---------------------------------------------------------------------------
@@ -117,8 +154,10 @@ export function buildWater(region: Region): Water {
     ripples.push({ geo, base: Float32Array.from(geo.attributes.position!.array as Float32Array), stream });
   };
   plane(region.origin[0], STREAM_MIN_Z, region.size[0], STREAM_MAX_Z - STREAM_MIN_Z + 1, 2, true);
-  const r = Math.ceil(POND.radius) + 1;
-  plane(Math.floor(POND.x) - r, Math.floor(POND.z) - r, 2 * r, 2 * r, 2, false);
+  for (const pond of PONDS) {
+    const r = Math.ceil(pond.radius) + 1;
+    plane(Math.floor(pond.x) - r, Math.floor(pond.z) - r, 2 * r, 2 * r, 2, false);
+  }
   return {
     mesh: group,
     update(t, animate) {
@@ -150,8 +189,14 @@ export interface Forest {
   clearView(target: THREE.Vector3, camera: THREE.Vector3): void;
   /** how many trees are hidden right now (a test aid) */
   hidden(): number;
-  /** full detail for trees near this point, simpler clumps far away */
+  /** full detail for trees near this point, simpler clumps far away, nothing beyond sight */
   near(at: THREE.Vector3): void;
+  /** the wild trees the explorer has cleared away stay hidden (scenery ids, D63) */
+  setCleared(ids: ReadonlySet<string>): void;
+  /** the tree meshes close enough to tap */
+  pickables(): THREE.Object3D[];
+  /** the column of the tree a tapped instance belongs to */
+  treeAt(object: THREE.Object3D, instanceId: number | undefined): readonly [number, number] | null;
 }
 const TREE_DETAIL_RANGE = 34;
 
@@ -180,9 +225,15 @@ function buildForest(region: Region): Forest {
   const byChunk = new Map<string, number[]>();
   TREES.forEach(([x, z], i) => {
     const key = chunkOf(region, x, z);
-    byChunk.set(key, [...(byChunk.get(key) ?? []), i]);
+    const list = byChunk.get(key);
+    if (list) list.push(i);
+    else byChunk.set(key, [i]);
   });
-  interface Chunk { trunks: THREE.InstancedMesh; leaves: THREE.InstancedMesh; leavesFar: THREE.InstancedMesh; box: THREE.Box3; trunkBase: Float32Array; leafBase: Float32Array }
+  interface Chunk {
+    trunks: THREE.InstancedMesh; leaves: THREE.InstancedMesh; leavesFar: THREE.InstancedMesh; box: THREE.Box3; trunkBase: Float32Array; leafBase: Float32Array;
+    /** tree index of each trunk instance and of each leaf clump instance */
+    trunkOwner: readonly number[]; leafOwner: number[];
+  }
   /** each tree's crown (a sphere round its leaves), its chunk and its own instances there */
   const crowns: { x: number; y: number; z: number; r: number; chunk: Chunk; trunk: number; first: number; count: number }[] = new Array(TREES.length);
   const m = new THREE.Matrix4();
@@ -204,7 +255,7 @@ function buildForest(region: Region): Forest {
     const [cx, cz] = key.split(',').map(Number) as [number, number];
     const x0 = region.origin[0] + cx * CHUNK, z0 = region.origin[1] + cz * CHUNK;
     const box = new THREE.Box3(new THREE.Vector3(x0, -8, z0), new THREE.Vector3(x0 + CHUNK, 40, z0 + CHUNK));
-    const chunk: Chunk = { trunks, leaves, leavesFar, box, trunkBase: new Float32Array(0), leafBase: new Float32Array(0) };
+    const chunk: Chunk = { trunks, leaves, leavesFar, box, trunkBase: new Float32Array(0), leafBase: new Float32Array(0), trunkOwner: ids, leafOwner: [] };
     let k = 0;
     ids.forEach((i, local) => {
       const [x, z] = TREES[i]!;
@@ -224,6 +275,7 @@ function buildForest(region: Region): Forest {
         const p = new THREE.Vector3(x + 0.5 + Math.cos(a) * 0.6 * scale, ground + trunkH + (j % 2) * 0.5 * scale - 0.2, z + 0.5 - Math.sin(a) * 0.6 * scale);
         m.compose(p, q.setFromAxisAngle(up, a), new THREE.Vector3(r, r, r));
         leaves.setMatrixAt(k, m);
+        chunk.leafOwner[k] = i;
         leaves.setColorAt(k++, c.setHex(leafColors[(j + Math.floor(n * 5)) % leafColors.length]!));
       }
     });
@@ -247,14 +299,22 @@ function buildForest(region: Region): Forest {
   const buckets = new Map<string, number[]>();
   TREES.forEach(([x, z], i) => {
     const key = `${Math.floor(x / BUCKET)},${Math.floor(z / BUCKET)}`;
-    buckets.set(key, [...(buckets.get(key) ?? []), i]);
+    const list = buckets.get(key);
+    if (list) list.push(i);
+    else buckets.set(key, [i]);
   });
   const hidden = new Set<number>();
+  /** trees the explorer cleared away (never shown again until the save says so) */
+  const cleared = new Set<number>();
+  const treeIds = TREES.map(([x, z]) => (isRemovableTree(x, z) ? sceneryId('tree', x, z) : null));
+  const meshChunk = new Map<THREE.Object3D, Chunk>();
+  for (const ch of chunks) meshChunk.set(ch.trunks, ch).set(ch.leaves, ch).set(ch.leavesFar, ch);
   const zero = new THREE.Matrix4().makeScale(0, 0, 0);
   const a = new THREE.Vector3(), b = new THREE.Vector3(), p = new THREE.Vector3(), closest = new THREE.Vector3();
   const look = new THREE.Vector3(), toTree = new THREE.Vector3();
   const seg = new THREE.Line3(a, b);
-  const show = (i: number, on: boolean, dirty: Set<THREE.InstancedMesh>) => {
+  const show = (i: number, wanted: boolean, dirty: Set<THREE.InstancedMesh>) => {
+    const on = wanted && !cleared.has(i);
     const t = crowns[i]!;
     const { trunks, leaves, trunkBase, leafBase } = t.chunk;
     for (let j = t.first; j < t.first + t.count; j++) leaves.setMatrixAt(j, on ? m.fromArray(leafBase, j * 16) : zero);
@@ -266,10 +326,31 @@ function buildForest(region: Region): Forest {
     hidden: () => hidden.size,
     near(at) {
       for (const ch of chunks) {
-        const close = ch.box.distanceToPoint(at) < TREE_DETAIL_RANGE;
+        const d = ch.box.distanceToPoint(at);
+        const close = d < TREE_DETAIL_RANGE;
         ch.leaves.visible = close;
-        ch.leavesFar.visible = !close;
+        ch.leavesFar.visible = !close && d < SIGHT_RANGE;
+        ch.trunks.visible = d < SIGHT_RANGE;
       }
+    },
+    setCleared(ids) {
+      const dirty = new Set<THREE.InstancedMesh>();
+      treeIds.forEach((id, i) => {
+        const want = !!id && ids.has(id);
+        if (want === cleared.has(i)) return;
+        if (want) cleared.add(i);
+        else cleared.delete(i);
+        show(i, !hidden.has(i), dirty);
+      });
+      for (const mesh of dirty) mesh.instanceMatrix.needsUpdate = true;
+    },
+    pickables: () => chunks.filter((ch) => ch.leaves.visible).flatMap((ch) => [ch.trunks, ch.leaves]),
+    treeAt(object, instanceId) {
+      const ch = meshChunk.get(object);
+      if (!ch || instanceId === undefined) return null;
+      const i = object === ch.trunks ? ch.trunkOwner[instanceId] : ch.leafOwner[instanceId];
+      if (i === undefined || cleared.has(i)) return null;
+      return TREES[i]!;
     },
     clearView(target, camera) {
       a.copy(target);
@@ -552,6 +633,135 @@ function plotMarkers(): THREE.Group {
   return g;
 }
 
+/**
+ * The open land's wild rocks and bushes (D63), by map chunk like the trees:
+ * a mossy boulder or a round bush filling one cell each. Together with the
+ * wild trees they can be cleared away, and they stay cleared.
+ */
+export interface Wild {
+  group: THREE.Group;
+  near(at: THREE.Vector3): void;
+  setCleared(ids: ReadonlySet<string>): void;
+  /** rock, bush and tree meshes close enough to tap */
+  pickables(): THREE.Object3D[];
+  /** the ground cell of the wild thing a tapped instance belongs to (a tree's trunk foot) */
+  cellAt(object: THREE.Object3D, instanceId: number | undefined): [number, number, number] | null;
+}
+const WILD_RANGE = 60;
+
+function buildWild(region: Region, forest: Forest): Wild {
+  const g = new THREE.Group();
+  g.name = 'wild';
+  const rockGeo = new THREE.DodecahedronGeometry(0.5, 0);
+  const blobGeo = new THREE.IcosahedronGeometry(0.34, 1);
+  const rockMat = std(0xffffff, { flatShading: true });
+  const bushMat = std(0xffffff, { flatShading: true });
+  type Item = { id: string; x: number; z: number; mesh: THREE.InstancedMesh; first: number; count: number };
+  const items: Item[] = [];
+  const byMesh = new Map<THREE.Object3D, Item[]>();
+  const chunks: { box: THREE.Box3; meshes: THREE.InstancedMesh[] }[] = [];
+  const grouped = new Map<string, { rocks: (readonly [number, number])[]; bushes: (readonly [number, number])[] }>();
+  for (const [kind, list] of [['rocks', WILD_ROCKS], ['bushes', WILD_BUSHES]] as const) {
+    for (const p of list) {
+      const key = chunkOf(region, p[0], p[1]);
+      let b = grouped.get(key);
+      if (!b) grouped.set(key, (b = { rocks: [], bushes: [] }));
+      b[kind].push(p);
+    }
+  }
+  const m = new THREE.Matrix4();
+  const q = new THREE.Quaternion();
+  const e = new THREE.Euler();
+  const c = new THREE.Color();
+  const rockColors = [0x9a978e, 0x8d8a80, 0xa7a197, 0x857f75];
+  for (const [key, b] of grouped) {
+    const meshes: THREE.InstancedMesh[] = [];
+    if (b.rocks.length) {
+      // a boulder and a pebble beside it
+      const mesh = new THREE.InstancedMesh(rockGeo, rockMat, b.rocks.length * 2);
+      b.rocks.forEach(([x, z], i) => {
+        const y = groundHeight(region, x, z);
+        const n = cellNoise(x, 8, z, 61);
+        m.compose(new THREE.Vector3(x + 0.5, y + 0.42, z + 0.5), q.setFromEuler(e.set(n * 0.6, n * 6, 0.2)), new THREE.Vector3(1.05, 0.85 + n * 0.25, 0.95));
+        mesh.setMatrixAt(i * 2, m);
+        mesh.setColorAt(i * 2, c.setHex(rockColors[Math.floor(n * 4)]!));
+        const a = n * 9;
+        m.compose(new THREE.Vector3(x + 0.5 + Math.cos(a) * 0.42, y + 0.12, z + 0.5 + Math.sin(a) * 0.42), q.setFromEuler(e.set(0, a, 0)), new THREE.Vector3(0.35, 0.28, 0.35));
+        mesh.setMatrixAt(i * 2 + 1, m);
+        mesh.setColorAt(i * 2 + 1, c.setHex(rockColors[(Math.floor(n * 4) + 1) % 4]!));
+        const item = { id: sceneryId('rock', x, z), x, z, mesh, first: i * 2, count: 2 };
+        items.push(item);
+      });
+      meshes.push(mesh);
+    }
+    if (b.bushes.length) {
+      const mesh = new THREE.InstancedMesh(blobGeo, bushMat, b.bushes.length * 4);
+      b.bushes.forEach(([x, z], i) => {
+        const y = groundHeight(region, x, z);
+        const n = cellNoise(x, 9, z, 62);
+        const blobs: [number, number, number, number][] = [[0, 0.34, 0, 1.25], [0.22, 0.28, 0.12, 0.95], [-0.2, 0.26, -0.1, 0.9], [0.02, 0.6, -0.04, 0.8]];
+        blobs.forEach(([dx, dy, dz, r], j) => {
+          const a = n * 6;
+          const rx = dx * Math.cos(a) - dz * Math.sin(a), rz = dx * Math.sin(a) + dz * Math.cos(a);
+          m.compose(new THREE.Vector3(x + 0.5 + rx, y + dy, z + 0.5 + rz), q.identity(), new THREE.Vector3(r, r * 0.9, r));
+          mesh.setMatrixAt(i * 4 + j, m);
+          mesh.setColorAt(i * 4 + j, c.setHex(leafColors[(j + Math.floor(n * 5)) % leafColors.length]!).multiplyScalar(0.92));
+        });
+        items.push({ id: sceneryId('bush', x, z), x, z, mesh, first: i * 4, count: 4 });
+      });
+      meshes.push(mesh);
+    }
+    for (const mesh of meshes) {
+      mesh.castShadow = mesh.receiveShadow = true;
+      mesh.name = `wild-${key}`;
+      mesh.instanceMatrix.needsUpdate = true;
+      if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
+      mesh.computeBoundingSphere();
+      mesh.userData.base = Float32Array.from(mesh.instanceMatrix.array as Float32Array);
+      g.add(mesh);
+    }
+    const [cx, cz] = key.split(',').map(Number) as [number, number];
+    const x0 = region.origin[0] + cx * CHUNK, z0 = region.origin[1] + cz * CHUNK;
+    chunks.push({ box: new THREE.Box3(new THREE.Vector3(x0, -8, z0), new THREE.Vector3(x0 + CHUNK, 40, z0 + CHUNK)), meshes });
+  }
+  for (const it of items) {
+    const list = byMesh.get(it.mesh);
+    if (list) list.push(it);
+    else byMesh.set(it.mesh, [it]);
+  }
+  const zero = new THREE.Matrix4().makeScale(0, 0, 0);
+  const gone = new Set<string>();
+  return {
+    group: g,
+    near(at) {
+      for (const ch of chunks) {
+        const on = ch.box.distanceToPoint(at) < WILD_RANGE;
+        for (const mesh of ch.meshes) mesh.visible = on;
+      }
+    },
+    setCleared(ids) {
+      forest.setCleared(ids);
+      for (const it of items) {
+        const want = ids.has(it.id);
+        if (want === gone.has(it.id)) continue;
+        if (want) gone.add(it.id);
+        else gone.delete(it.id);
+        const base = it.mesh.userData.base as Float32Array;
+        for (let j = it.first; j < it.first + it.count; j++) it.mesh.setMatrixAt(j, want ? zero : m.fromArray(base, j * 16));
+        it.mesh.instanceMatrix.needsUpdate = true;
+      }
+    },
+    pickables: () => [...chunks.flatMap((ch) => ch.meshes.filter((x) => x.visible)), ...forest.pickables()],
+    cellAt(object, instanceId) {
+      if (instanceId === undefined) return null;
+      const it = byMesh.get(object)?.find((x) => instanceId >= x.first && instanceId < x.first + x.count);
+      if (it) return gone.has(it.id) ? null : [it.x, groundHeight(region, it.x, it.z), it.z];
+      const t = forest.treeAt(object, instanceId);
+      return t ? [t[0], groundHeight(region, t[0], t[1]), t[1]] : null;
+    },
+  };
+}
+
 /** Flowers, stones and mushrooms, by map chunk; chunks far from the explorer are not drawn (they would be a few pixels in the fog). */
 export interface Details {
   group: THREE.Group;
@@ -644,6 +854,8 @@ function groundDetails(region: Region): Details {
 export interface Scenery {
   group: THREE.Group;
   forest: Forest;
+  /** the open land's wild rocks and bushes (and, through the forest, its trees) */
+  wild: Wild;
   details: Details;
   /** the water wheel, its mill hut, tank, channel, troughs and gardens */
   waterworks: Waterworks;
@@ -660,7 +872,8 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
   const group = new THREE.Group();
   group.name = 'scenery';
   const forest = buildForest(region);
-  group.add(forest.group);
+  const wild = buildWild(region, forest);
+  group.add(forest.group, wild.group);
   const ws = workshop();
   const details = groundDetails(region);
   const cross = crossing();
@@ -680,7 +893,7 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
     poiMarkers.set(p.id, m);
     group.add(m);
   }
-  return { group, forest, details, waterworks, regulator, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
+  return { group, forest, wild, details, waterworks, regulator, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
 }
 
 // ---------------------------------------------------------------------------

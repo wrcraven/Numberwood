@@ -85,7 +85,7 @@ describe('edit commands', () => {
     [[22, 2, 7], 'protected'],
     [[14, 2, 5], 'not_buildable'],
     [[ORIGIN_X - 1, 2, 5], 'out_of_bounds'],
-    [[-16, 2, 5], 'not_buildable'],
+    [[12, 2, 2], 'not_buildable'], // the village, between the meadow and the crossing
     [[5, 1, 5], 'not_buildable'],
   ])('rejects %j as %s without changing state', (cell, reason) => {
     const s = emptyWorld();

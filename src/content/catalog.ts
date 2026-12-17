@@ -5,8 +5,10 @@
  * look lives in the renderer. Locale-ready strings.
  */
 import { SHAPE_IDS, type ShapeId } from '../domain/world/shapes.ts';
+import { KIT_SHAPE_IDS } from '../domain/world/kitShapes.ts';
+import { KIT_CATALOG, type KitShelf } from './kitCatalog.ts';
 
-export type Shelf = 'blocks' | 'roofs' | 'walls' | 'garden' | 'home';
+export type Shelf = 'blocks' | 'roofs' | KitShelf;
 
 export interface PieceDef {
   readonly id: ShapeId;
@@ -24,6 +26,12 @@ export const SHELVES: readonly { id: Shelf; label: string }[] = [
   { id: 'walls', label: 'Walls & doors' },
   { id: 'garden', label: 'Garden' },
   { id: 'home', label: 'Home' },
+  // D64: more shelves for the big kit
+  { id: 'floors', label: 'Paths & floors' },
+  { id: 'lights', label: 'Lights' },
+  { id: 'play', label: 'Play & park' },
+  { id: 'village', label: 'Village & market' },
+  { id: 'water', label: 'Water & boats' },
 ];
 
 const p = (id: ShapeId, label: string, shelf: Shelf, turns: boolean, emoji?: string): PieceDef => (emoji ? { id, label, shelf, turns, emoji } : { id, label, shelf, turns });
@@ -70,6 +78,8 @@ export const PIECES: readonly PieceDef[] = [
   p('birdhouse', 'Birdhouse', 'home', true, '🐦'),
   p('bed', 'Bed', 'home', true, '🛏️'),
   p('clock', 'Clock', 'home', true, '🕰️'),
+  // the big kit (D64), shelf by shelf after the first pieces on each
+  ...KIT_SHAPE_IDS.map((id) => { const [label, shelf, turns, emoji] = KIT_CATALOG[id]; return p(id, label, shelf, turns, emoji); }),
 ];
 
 export const PIECE_BY_ID: ReadonlyMap<ShapeId, PieceDef> = new Map(PIECES.map((x) => [x.id, x]));

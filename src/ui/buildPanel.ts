@@ -29,6 +29,8 @@ export interface BuildPanelHost {
   turn(): void;
   /** a new piece was chosen: face it the way the explorer is looking */
   pieceChosen?(): void;
+  /** the pieces now on show have no pictures yet: draw them (they arrive through setIcons) */
+  wantIcons?(shapes: readonly ShapeId[]): void;
   undo(): void;
   redo(): void;
   canUndo(): boolean;
@@ -119,7 +121,17 @@ export class BuildPanel {
   /** Pictures of the pieces, once they are drawn. */
   setIcons(icons: ReadonlyMap<ShapeId, string>): void {
     this.icons = icons;
-    this.fillPieces();
+    // put the new pictures into the buttons on show (no rebuild, so focus and scroll stay put)
+    for (const b of this.piecesGrid.querySelectorAll<HTMLButtonElement>('button[data-shape]')) {
+      const icon = icons.get(b.dataset.shape as ShapeId);
+      const pic = b.querySelector<HTMLElement>('.pic');
+      if (!icon || !pic || pic.querySelector('img')) continue;
+      const img = el('img');
+      img.src = icon;
+      img.alt = '';
+      img.width = img.height = 40;
+      pic.replaceChildren(img);
+    }
   }
 
   get openList(): KitTab {
@@ -167,6 +179,7 @@ export class BuildPanel {
       b.addEventListener('click', () => {
         this.shelf = s.id;
         this.fillPieces();
+        this.piecesGrid.scrollTop = 0;
         this.refresh();
       });
       this.shelvesRow.append(b);
@@ -194,6 +207,14 @@ export class BuildPanel {
       b.addEventListener('click', () => this.choosePiece(p.id));
       this.piecesGrid.append(b);
     }
+    const missing = PIECES.filter((x) => x.shelf === this.shelf && !this.icons.has(x.id)).map((x) => x.id);
+    if (missing.length && this.ready) this.host.wantIcons?.(missing);
+  }
+
+  /** Ask for the pictures of the open shelf (when building starts). */
+  requestIcons(): void {
+    const missing = PIECES.filter((x) => x.shelf === this.shelf && !this.icons.has(x.id)).map((x) => x.id);
+    if (missing.length) this.host.wantIcons?.(missing);
   }
 
   choosePiece(id: ShapeId): void {

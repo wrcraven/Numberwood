@@ -33,14 +33,19 @@ export interface SurfaceRules {
   top(x: number, z: number, height: number): Surface;
 }
 
-export function terrainFaces(r: Region, rules: SurfaceRules): Face[] {
+const DIR_LIST = Object.keys(DIRS) as FaceDir[];
+
+/** Visible terrain faces, for the whole region or for one rectangle of columns (a map chunk). */
+export function terrainFaces(r: Region, rules: SurfaceRules, area?: { x0: number; z0: number; x1: number; z1: number }): Face[] {
   const faces: Face[] = [];
   const [ox, oz] = r.origin;
-  for (let z = oz; z < oz + r.size[2]; z++) {
-    for (let x = ox; x < ox + r.size[0]; x++) {
+  const zs = Math.max(oz, area?.z0 ?? oz), ze = Math.min(oz + r.size[2] - 1, area?.z1 ?? Infinity);
+  const xs = Math.max(ox, area?.x0 ?? ox), xe = Math.min(ox + r.size[0] - 1, area?.x1 ?? Infinity);
+  for (let z = zs; z <= ze; z++) {
+    for (let x = xs; x <= xe; x++) {
       const top = Math.max(groundHeight(r, x, z), 0);
       for (let y = BEDROCK_Y; y < top; y++) {
-        for (const dir of Object.keys(DIRS) as FaceDir[]) {
+        for (const dir of DIR_LIST) {
           const d = DIRS[dir];
           if (terrainSolid(r, x + d[0], y + d[1], z + d[2])) continue;
           if (dir === 'ny') continue;

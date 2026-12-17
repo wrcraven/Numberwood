@@ -2,9 +2,15 @@
  * The woodland region: one curated, deterministic world (nothing random at
  * run time; every "natural" variation comes from fixed cell noise).
  *
- * 112 × 104 columns, about ten times the first prototype (36 × 32), which
- * survives unchanged as the "core" at x 0..35, z 0..31, so every coordinate
- * in older saves, story data and tests means the same place.
+ * 356 × 328 columns: ten times the 112 × 104 valley of D41, which was ten
+ * times the first prototype (36 × 32). The prototype survives unchanged as the
+ * "core" at x 0..35, z 0..31, and the D41 valley keeps its ground, trees and
+ * places, so every coordinate in older saves, story data and tests means the
+ * same place (D65). (Only the D41 rim of cliffs is gone: it is rolling land now.)
+ *
+ * Everything outside the village and the rim is open land (D65): it can be
+ * built on anywhere, and its wild trees, rocks and bushes can be taken away
+ * with the Remove tool to make room (the save remembers what was cleared).
  *
  * Open-feeling but linear by design:
  * - a stream runs east–west across the whole region (z 13..18); the old
@@ -21,10 +27,10 @@ import { cellKey, type Rotation, type Vec3i } from '../domain/world/grid.ts';
 import type { Surface } from '../domain/world/mesher.ts';
 import { columnKey, type Blueprint, type BlueprintComponent, type Region, type Zone } from '../domain/world/region.ts';
 
-export const ORIGIN_X = -40;
-export const ORIGIN_Z = -40;
-export const SIZE_X = 112;
-export const SIZE_Z = 104;
+export const ORIGIN_X = -160;
+export const ORIGIN_Z = -150;
+export const SIZE_X = 356;
+export const SIZE_Z = 328;
 /** cells y < SIZE_Y can hold blocks (tall builds) */
 export const SIZE_Y = 24;
 export const MAX_X = ORIGIN_X + SIZE_X - 1;
@@ -96,10 +102,32 @@ const inWaterworksClearing = (x: number, z: number): boolean =>
 export const PLANK_STACK = { x: 20, z: 11 } as const;
 /** the plot sign beside the meadow (the "Read the plot sign" spot is near it) */
 export const PLOT_SIGN = { x: 11.6, z: 5.5 } as const;
-/** a still pond in the east meadow (too deep to wade, like the stream) */
-export const POND = { x: 52, z: -6, radius: 4.6 } as const;
-/** a stepped hill in the south-east: every step one cell, so it can be climbed for the view */
-export const LOOKOUT = { x: 46, z: -22, top: 8 } as const;
+/** still ponds (too deep to wade, like the stream); the first is the east meadow's, from D41 */
+export const PONDS: readonly { readonly x: number; readonly z: number; readonly radius: number }[] = [
+  { x: 52, z: -6, radius: 4.6 },
+  { x: -70, z: -40, radius: 7.5 },
+  { x: 110, z: -70, radius: 6.2 },
+  { x: -40, z: -110, radius: 5.4 },
+  { x: 60, z: 95, radius: 8.5 },
+  { x: -95, z: 70, radius: 6.8 },
+  { x: 150, z: 40, radius: 5.6 },
+];
+export const POND = PONDS[0]!;
+/** stepped hills (every step one cell, so they can be climbed for the view); the first is D41's, in the south-east */
+export const LOOKOUTS: readonly { readonly x: number; readonly z: number; readonly top: number }[] = [
+  { x: 46, z: -22, top: 8 },
+  { x: -110, z: -95, top: 11 },
+  { x: 140, z: -120, top: 10 },
+  { x: -120, z: 130, top: 14 },
+  { x: 120, z: 120, top: 13 },
+];
+export const LOOKOUT = LOOKOUTS[0]!;
+/**
+ * The village and its close surroundings (the first prototype, the waterworks
+ * and the regulator, with a margin): only the meadow and the crossing are
+ * built on here. Everything else inside the rim is open land.
+ */
+export const VILLAGE = { min: [-2, -3] as const, max: [46, 34] as const };
 
 /** tree trunk columns in the core (one solid cell, three high), as first authored */
 const CORE_TREES: readonly (readonly [number, number])[] = [
@@ -118,7 +146,25 @@ export const isMeadowColumn = (x: number, z: number): boolean => x >= PLOT.min[0
 /** @deprecated the plot is now the whole builder's meadow */
 export const isPlotColumn = isMeadowColumn;
 const isStream = (z: number): boolean => z >= STREAM_MIN_Z && z <= STREAM_MAX_Z;
-const inPond = (x: number, z: number): boolean => Math.hypot(x + 0.5 - POND.x, z + 0.5 - POND.z) <= POND.radius;
+function pondDistance(x: number, z: number): number {
+  let best = Infinity;
+  for (const p of PONDS) {
+    const dx = x + 0.5 - p.x, dz = z + 0.5 - p.z;
+    const d = Math.sqrt(dx * dx + dz * dz) - p.radius;
+    if (d < best) best = d;
+  }
+  return best;
+}
+const inPond = (x: number, z: number): boolean => pondDistance(x, z) <= 0;
+function lookoutDistance(x: number, z: number): number {
+  let best = Infinity;
+  for (const l of LOOKOUTS) {
+    const dx = x + 0.5 - l.x, dz = z + 0.5 - l.z;
+    best = Math.min(best, Math.sqrt(dx * dx + dz * dz));
+  }
+  return best;
+}
+export const inVillage = (x: number, z: number): boolean => x >= VILLAGE.min[0] && x <= VILLAGE.max[0] && z >= VILLAGE.min[1] && z <= VILLAGE.max[1];
 /** columns from the nearest edge of the region (0 at the edge) */
 const edgeDistance = (x: number, z: number): number => Math.min(x - ORIGIN_X, MAX_X - x, z - ORIGIN_Z, MAX_Z - z);
 
@@ -155,9 +201,16 @@ function distanceFromSettled(x: number, z: number): number {
 /** Wanted ground for the new land (before smoothing): terraces north, rolling hills south, a pond and a lookout. */
 function wildHeight(x: number, z: number): number {
   if (isStream(z) || inPond(x, z)) return 0;
-  const ramp = Math.min(1, distanceFromSettled(x, z) / 10);
-  const hills = Math.floor(valueNoise(x, z, 9, 31) * 3.2 * ramp);
-  const lookout = Math.max(0, LOOKOUT.top - Math.floor(Math.hypot(x + 0.5 - LOOKOUT.x, z + 0.5 - LOOKOUT.z) / 1.5));
+  const far = distanceFromSettled(x, z);
+  const ramp = Math.min(1, far / 10);
+  // beyond the D41 valley the land rolls in longer, higher swells (still smoothed to one-cell steps below)
+  const swell = Math.min(1, Math.max(0, (far - 40) / 40));
+  const hills = Math.floor(valueNoise(x, z, 9, 31) * 3.2 * ramp + valueNoise(x, z, 34, 32) * 6 * swell);
+  let lookout = 0;
+  for (const l of LOOKOUTS) {
+    const dx = x + 0.5 - l.x, dz = z + 0.5 - l.z;
+    lookout = Math.max(lookout, l.top - Math.floor(Math.sqrt(dx * dx + dz * dz) / 1.5));
+  }
   let base = BANK;
   if (z > STREAM_MAX_Z) base = z >= 45 ? 6 : z >= 38 ? 5 : z >= 29 ? 4 : z >= 26 ? 3 : BANK;
   return Math.max(base + hills, lookout);
@@ -229,6 +282,17 @@ const PATH_LINES: readonly (readonly (readonly [number, number])[])[] = [
   [[42, 2], [44, -8], [45, -15], [46, -19]],
   // into the deep woods north of the stream
   [[28, 21], [33, 27], [38, 33], [40, 40]],
+  // the open land (D65): long trails out to the far ponds and hills, so there is always a way back
+  [[-15, -2], [-35, -8], [-55, -25], [-66, -34]],
+  [[-55, -25], [-80, -60], [-100, -85], [-108, -92]],
+  [[-5, -15], [-8, -45], [-25, -80], [-38, -104]],
+  [[47, -2], [70, -15], [95, -45], [106, -64]],
+  [[95, -45], [120, -85], [136, -114]],
+  [[40, 40], [50, 62], [58, 86]],
+  [[50, 62], [20, 90], [-30, 100], [-70, 90], [-90, 76]],
+  [[58, 86], [90, 105], [116, 116]],
+  [[-90, 76], [-110, 105], [-118, 124]],
+  [[46, 30], [90, 35], [144, 40]],
 ];
 
 function rasterizePaths(): ReadonlySet<string> {
@@ -254,12 +318,19 @@ export const PATH_COLUMNS = rasterizePaths();
 function forestDensity(x: number, z: number): number {
   const e = edgeDistance(x, z);
   if (e < RIM) return 0.9; // the rim is forest all round
-  if (z > STREAM_MAX_Z) return z >= 40 ? 0.75 : z >= 30 ? 0.45 : 0.18; // deep woods to the north
-  if (Math.hypot(x + 0.5 - LOOKOUT.x, z + 0.5 - LOOKOUT.z) < 7) return 0.08; // keep the view clear
-  if (Math.hypot(x + 0.5 - POND.x, z + 0.5 - POND.z) < POND.radius + 4) return 0.1;
-  if (x < PLOT.min[0]) return 0.6; // west woods
-  if (z < PLOT.min[2]) return 0.55; // south woods
-  return 0.2; // the east meadow: scattered trees
+  if (lookoutDistance(x, z) < 7) return 0.08; // keep the view clear
+  if (pondDistance(x, z) < 4) return 0.1;
+  let d: number;
+  if (z > STREAM_MAX_Z) d = z >= 40 ? 0.75 : z >= 30 ? 0.45 : 0.18; // deep woods to the north
+  else if (x < PLOT.min[0]) d = 0.6; // west woods
+  else if (z < PLOT.min[2]) d = 0.55; // south woods
+  else d = 0.2; // the east meadow: scattered trees
+  // out in the open land, groves and glades take turns, so there are clearings to build in and woods to wander
+  const out = Math.min(1, Math.max(0, (distanceFromSettled(x, z) - 40) / 30));
+  if (out === 0) return d;
+  const grove = valueNoise(x, z, 22, 45);
+  const wild = grove < 0.35 ? 0.06 : grove < 0.55 ? 0.3 : 0.7;
+  return d + (wild - d) * out;
 }
 
 /**
@@ -290,8 +361,7 @@ export function surfaceAt(x: number, z: number): Surface {
   if (isMeadowColumn(x, z)) return 'meadow';
   if (isBedColumn(x, z)) return 'soil';
   if (PATH_COLUMNS.has(columnKey(x, z))) return 'path';
-  const pond = Math.hypot(x + 0.5 - POND.x, z + 0.5 - POND.z);
-  if (pond <= POND.radius + 1.6) return 'sand';
+  if (pondDistance(x, z) <= 1.6) return 'sand';
   if (forestDensity(x, z) >= 0.55) return 'forest';
   return 'grass';
 }
@@ -311,15 +381,69 @@ export const TREES: readonly (readonly [number, number])[] = [
   ...wildTrees(),
 ];
 
+/** Can this column hold wild things that the explorer may clear away (open land, dry, off the paths)? */
+/** open land stops this far short of the rim, so nothing built or cleared there can lead up the cliffs */
+export const OPEN_LAND_MARGIN = 3;
+export const isOpenLandColumn = (x: number, z: number): boolean =>
+  edgeDistance(x, z) >= RIM + OPEN_LAND_MARGIN && !inVillage(x, z) && !isMeadowColumn(x, z) && !isStream(z) && z !== STREAM_MIN_Z - 1 && z !== STREAM_MAX_Z + 1;
+
+const TREE_COLUMNS: ReadonlySet<string> = new Set(TREES.map(([x, z]) => columnKey(x, z)));
+
+/**
+ * Wild rocks and bushes out in the open land (D65): one cell each, solid (a
+ * child can climb onto a rock), at most one per 4 × 4 block, never on a path,
+ * by water or on a tree. They blend the open land into the woods around it
+ * and can be cleared with the Remove tool, like the wild trees.
+ */
+function wildThings(): { rocks: [number, number][]; bushes: [number, number][] } {
+  const rocks: [number, number][] = [];
+  const bushes: [number, number][] = [];
+  const B = 4;
+  for (let bz = Math.floor(ORIGIN_Z / B); bz * B <= MAX_Z; bz++) {
+    for (let bx = Math.floor(ORIGIN_X / B); bx * B <= MAX_X; bx++) {
+      const x = bx * B + Math.floor(cellNoise(bx, 4, bz, 51) * B);
+      const z = bz * B + Math.floor(cellNoise(bx, 5, bz, 52) * B);
+      if (!isOpenLandColumn(x, z) || inPond(x, z) || pondDistance(x, z) < 1.5 || PATH_COLUMNS.has(columnKey(x, z)) || TREE_COLUMNS.has(columnKey(x, z))) continue;
+      if (x >= PLOT.min[0] - 1 && x <= PLOT.max[0] + 1 && z >= PLOT.min[2] - 1 && z <= PLOT.max[2] + 1) continue;
+      const n = cellNoise(bx, 6, bz, 53);
+      const woods = forestDensity(x, z);
+      if (n < 0.1 + woods * 0.15) rocks.push([x, z]);
+      else if (n < 0.22 + woods * 0.35) bushes.push([x, z]);
+    }
+  }
+  return { rocks, bushes };
+}
+
+const WILD = wildThings();
+export const WILD_ROCKS: readonly (readonly [number, number])[] = WILD.rocks;
+export const WILD_BUSHES: readonly (readonly [number, number])[] = WILD.bushes;
+/** how tall a tree's solid trunk is, in cells */
+export const TREE_CELLS = 3;
+/** The id the save uses for a piece of wild scenery (D65). */
+export const sceneryId = (kind: 'tree' | 'rock' | 'bush', x: number, z: number): string => `${kind}:${x},${z}`;
+/** Can the explorer clear this tree (it stands in the open land)? */
+export const isRemovableTree = (x: number, z: number): boolean => isOpenLandColumn(x, z);
+
 function buildRegion(): Region {
   const water = new Set<string>();
   for (let z = ORIGIN_Z; z <= MAX_Z; z++) {
     for (let x = ORIGIN_X; x <= MAX_X; x++) if ((isStream(z) && edgeDistance(x, z) >= 2) || inPond(x, z)) water.add(columnKey(x, z));
   }
   const solids = new Set<string>();
+  const removable = new Map<string, string>();
   for (const [x, z] of TREES) {
     const h = heightOf(x, z);
-    for (let y = h; y < h + 3; y++) solids.add(cellKey([x, y, z]));
+    for (let y = h; y < h + TREE_CELLS; y++) {
+      solids.add(cellKey([x, y, z]));
+      if (isRemovableTree(x, z)) removable.set(cellKey([x, y, z]), sceneryId('tree', x, z));
+    }
+  }
+  for (const [kind, list] of [['rock', WILD_ROCKS], ['bush', WILD_BUSHES]] as const) {
+    for (const [x, z] of list) {
+      const key = cellKey([x, heightOf(x, z), z]);
+      solids.add(key);
+      removable.set(key, sceneryId(kind, x, z));
+    }
   }
   for (const p of BRIDGE_POSTS) solids.add(cellKey(p));
   // the mill hut, the wheel's axle (too low to step over), the tank, the raised channel and the troughs
@@ -358,6 +482,9 @@ function buildRegion(): Region {
   const zones: Zone[] = [
     PLOT,
     BRIDGE_ZONE,
+    // D65: everything inside the rim is open land, except the village (wilderness wins over open land; the meadow over both)
+    { id: 'open_land', kind: 'open_land', min: [ORIGIN_X + RIM + OPEN_LAND_MARGIN, 0, ORIGIN_Z + RIM + OPEN_LAND_MARGIN], max: [MAX_X - RIM - OPEN_LAND_MARGIN, SIZE_Y - 1, MAX_Z - RIM - OPEN_LAND_MARGIN] },
+    { id: 'village', kind: 'wilderness', min: [VILLAGE.min[0], 0, VILLAGE.min[1]], max: [VILLAGE.max[0], SIZE_Y - 1, VILLAGE.max[1]] },
     { id: 'stream_west', kind: 'protected', min: [ORIGIN_X, 0, 12], max: [16, SIZE_Y - 1, 19] },
     { id: 'stream_east', kind: 'protected', min: [19, 0, 12], max: [MAX_X, SIZE_Y - 1, 19] },
     { id: 'workshop', kind: 'protected', min: [WORKSHOP.min[0], 0, WORKSHOP.min[1]], max: [WORKSHOP.max[0], SIZE_Y - 1, WORKSHOP.max[1]] },
@@ -366,14 +493,16 @@ function buildRegion(): Region {
   return {
     id: 'woodland_hub',
     // m2-1: the mill hut, the waterworks and the gardens are solid (saves from before load unchanged: nothing buildable moved)
-    contentVersion: 'woodland-m2-1',
-    olderContent: ['woodland-m0-1', 'woodland-m1-2'],
+    // m3-1 (D65): ten times the land, open land around the village (the meadow and every place stay where they were)
+    contentVersion: 'woodland-m3-1',
+    olderContent: ['woodland-m0-1', 'woodland-m1-2', 'woodland-m2-1'],
     size: [SIZE_X, SIZE_Y, SIZE_Z],
     origin: [ORIGIN_X, ORIGIN_Z],
     heights: HEIGHTS,
     waterColumns: water,
     waterSurfaceY: 1.35,
     scenerySolids: solids,
+    removableScenery: removable,
     zones,
     spawn: [13.5, BANK, 7.5],
     spawnHeading: 0.6,
