@@ -27,8 +27,22 @@ export const UI_LINES = {
  * twice changes nothing more (the recorder and the game must find the same
  * key), and it never changes a line that is already recorded.
  */
+const FRACTION_WORDS: Readonly<Record<string, readonly [string, string]>> = {
+  '2': ['half', 'halves'], '3': ['third', 'thirds'], '4': ['fourth', 'fourths'], '5': ['fifth', 'fifths'], '12': ['twelfth', 'twelfths'], '100': ['hundredth', 'hundredths'],
+};
+
 export function speakable(text: string): string {
   return text
+    // Fractions are read the way they are taught: "1/3" is "1 third", "2/3" is "2 thirds", "?/12" is "how many twelfths".
+    .replace(/(\d+|\?)\/(\d+)\b/g, (m, top: string, bottom: string) => {
+      const w = FRACTION_WORDS[bottom];
+      if (!w) return m;
+      return top === '?' ? `how many ${w[1]}` : `${top} ${top === '1' ? w[0] : w[1]}`;
+    })
+    .replace(/(\d)\s*%/g, '$1 percent')
+    .replace(/\s*−\s*/g, ' minus ')
+    // a variable: "2x" is read "2 x"
+    .replace(/\b(\d+)x\b/g, '$1 x')
     // A ratio in brackets, as in "three equal shares (1:1:1).", is read as an aside: "shares, 1 to 1 to 1."
     .replace(/(\w?)(\s*)\((\d+(?:\s*:\s*\d+)+)\)/g, (_m, word: string, space: string, chain: string) => (word ? `${word}, ${chain}` : `${space}${chain}`))
     .replace(/(\d)\s*×\s*(\d)/g, '$1 times $2')

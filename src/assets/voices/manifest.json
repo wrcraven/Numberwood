@@ -454,25 +454,25 @@
    "d41ab05bdaa3",
    3.996
   ],
-  "narrator|Count the highlighted deck tiles.": [
-   "a9b364363497",
-   1.811
+  "narrator|Count the deck tiles. How many tiles does the deck need?": [
+   "db2e6d0fbd89",
+   4.155
   ],
-  "narrator|Count one row first. Then keep counting along the next row.": [
-   "c6a2f2e04a5c",
-   4.21
+  "narrator|Touch each tile once and say one number for it. Start with the first row.": [
+   "41b27e7c456d",
+   4.972
   ],
-  "narrator|The first row has 6 tiles. Keep going: 7, 8, ...": [
-   "3588cc9370ea",
-   4.699
+  "narrator|The first row has 6 tiles. Keep counting on the next row: 7, 8, ...": [
+   "e518d1ad26ef",
+   5.245
   ],
-  "narrator|One row has 6 tiles. Counting every row gives 12 tiles.": [
-   "62c580d68d23",
-   4.476
+  "narrator|One row has 6 tiles. Counting every row gives 12 tiles. The last number we say tells how many.": [
+   "d3795e5b131d",
+   7.311
   ],
-  "narrator|Yes! One row has 6 tiles. Counting every row gives 12 tiles.": [
-   "6a58606a22b3",
-   5.189
+  "narrator|Yes! One row has 6 tiles. Counting every row gives 12 tiles. The last number we say tells how many.": [
+   "a027854eca58",
+   8.091
   ],
   "narrator|That is one row. There is another row to count too.": [
    "0d85b7f5d130",
@@ -494,17 +494,17 @@
    "b20e53ee3d58",
    7.242
   ],
-  "narrator|There are 6 tiles in each of 2 rows. How many in all?": [
-   "167658eb317b",
-   4.793
+  "narrator|Each row of the deck needs 6 tiles. There are 2 rows. 6 plus 6 equals what?": [
+   "edb5cf027544",
+   5.705
   ],
-  "narrator|Add the rows together: 6 plus 6.": [
-   "0fddfc337497",
-   2.942
+  "narrator|6 plus 6 is a double. Do you know 5 plus 5? Then each row has 1 more.": [
+   "435bb5e84c42",
+   5.673
   ],
-  "narrator|Start at 6 and count on 6 more.": [
-   "2367324bb8d4",
-   2.425
+  "narrator|Start at 6 and count on 6 more: 7, 8, ...": [
+   "0dce6ec9b8ba",
+   3.593
   ],
   "narrator|6 plus 6 equals 12. The deck needs 12 tiles.": [
    "5f71d2010c5c",
@@ -514,9 +514,13 @@
    "7dd6db54ad90",
    4.56
   ],
-  "narrator|That is how many are in one row. How many in both rows together?": [
-   "7680fd6c195f",
-   5.774
+  "narrator|That is how many are in one row. How many in all the rows together?": [
+   "e00694980c6a",
+   6.059
+  ],
+  "narrator|So close! When we count on from 6, the first number we say is 7.": [
+   "50ad4871dad4",
+   4.987
   ],
   "narrator|This row has 6 tiles.": [
    "a532ff349eee",
@@ -538,69 +542,197 @@
    "f64df515c5d0",
    4.287
   ],
-  "narrator|How many deck tiles are in 2 rows of 6?": [
-   "80f81c17a295",
-   3.202
+  "narrator|The deck has 6 columns, with 2 tiles in each column. Skip-count by 2s on the number line. How many tiles in all?": [
+   "f0b691fb67a6",
+   8.12
   ],
-  "narrator|2 rows of 6 means 2 groups of 6.": [
-   "685e5e6f2165",
-   2.327
+  "narrator|Each jump is one column of 2 tiles. Count by 2s: 2, 4, 6, ...": [
+   "04810968deff",
+   4.92
   ],
-  "narrator|2 times 6 is the same as 6 plus 6.": [
-   "54f758b1723a",
-   2.618
+  "narrator|That is 2 plus 2 plus 2 plus 2 plus 2 plus 2. Make 6 jumps of 2. Where do you land?": [
+   "f7faba6a420a",
+   6.594
   ],
-  "narrator|2 times 6 equals 12. The deck needs 12 tiles.": [
-   "a0ac433d0a1e",
-   3.867
+  "narrator|2 plus 2 plus 2 plus 2 plus 2 plus 2 equals 12. 6 jumps of 2 land on 12, so the deck needs 12 tiles.": [
+   "55ae6e61d423",
+   8.371
   ],
-  "narrator|Yes! 2 times 6 equals 12. The deck needs 12 tiles.": [
-   "027a95c539ce",
-   4.449
+  "narrator|Yes! 2 plus 2 plus 2 plus 2 plus 2 plus 2 equals 12. 6 jumps of 2 land on 12, so the deck needs 12 tiles.": [
+   "d69c9611f602",
+   8.81
   ],
-  "narrator|It looks like the 2 and the 6 were added. Each row has 6 tiles, and there are 2 rows.": [
-   "07154442cb23",
-   5.787
+  "narrator|6 is how many columns there are. Each column has 2 tiles, so count by 2s.": [
+   "c70b69290fe3",
+   5.405
   ],
-  "narrator|2 rows of 6 means 2 equal groups, with 6 in each group.": [
-   "7c6443904864",
-   3.748
+  "narrator|Count the jumps again. Did you make all 6?": [
+   "4ffc33903a84",
+   3.232
   ],
-  "narrator|Here is one group of 6.": [
-   "8a50db4ac814",
-   1.615
+  "narrator|Each jump on the number line is one column of 2 tiles. We start at 0.": [
+   "462e581d2762",
+   5.303
   ],
-  "narrator|And another group of 6.": [
-   "6aa591dbcbc0",
-   1.746
+  "narrator|Jump, and say where you land: 2, 4, 6, 8, 10...": [
+   "4b91dc6fa364",
+   3.421
   ],
-  "narrator|So 2 times 6 is the same as 6 plus 6.": [
-   "1dcb44ea9cd1",
-   3.055
+  "narrator|Make the last jump of 2. Where do you land? That is how many tiles there are.": [
+   "5b88aa51e4b7",
+   5.636
   ],
-  "narrator|What is 2 times 6? You can add the rows if that helps.": [
-   "00bea0388906",
-   3.898
+  "narrator|The deck is 2 tiles wide and 6 tiles long. What is its area in square tiles?": [
+   "af11fd2af68e",
+   5.405
+  ],
+  "narrator|Area is how many square tiles cover the whole deck. Each row has 6 squares.": [
+   "4dfb926ac7c2",
+   5.028
+  ],
+  "narrator|2 rows of 6 squares: 2 times 6.": [
+   "7176c64f67ba",
+   2.776
+  ],
+  "narrator|Area = 2 times 6 equals 12 square tiles. The deck needs 12 tiles.": [
+   "c20e337de103",
+   5.191
+  ],
+  "narrator|Yes! Area = 2 times 6 equals 12 square tiles. The deck needs 12 tiles.": [
+   "2a30e4b27d2f",
+   5.919
+  ],
+  "narrator|That adds the two sides, 2 plus 6. Area counts every square inside, so multiply the rows by the length.": [
+   "16ea7173aa34",
+   7.286
+  ],
+  "narrator|That is the distance all the way around the deck, its perimeter. Area counts the squares inside.": [
+   "b0ca93576714",
+   7.343
+  ],
+  "narrator|Area is how many squares cover the whole deck, with no gaps and no overlaps.": [
+   "5f9a54d16cff",
+   5.496
+  ],
+  "narrator|One row has 6 squares.": [
+   "3b4a6fd973b0",
+   1.547
+  ],
+  "narrator|Every row has 6 squares.": [
+   "9857426b3ddd",
+   1.8
+  ],
+  "narrator|2 rows of 6 squares is 2 times 6. That is the same as 6 plus 6.": [
+   "baa090619ce1",
+   4.514
+  ],
+  "narrator|What is 2 times 6? That many square tiles cover the deck.": [
+   "936e7a778430",
+   3.746
+  ],
+  "narrator|Channel A takes 1 third of the 12 units of stabilizer energy. Channel B takes 2 thirds. How many units go to each channel?": [
+   "fbb14a5008ab",
+   9.372
+  ],
+  "narrator|1 third of 12 means: split 12 into 3 equal parts and take 1 part.": [
+   "9f7feb2780b8",
+   4.787
+  ],
+  "narrator|12 divided by 3 is one third. 2 thirds is 2 of those thirds.": [
+   "f65ee21d7592",
+   4.221
+  ],
+  "narrator|1 third times 12 equals 4, so A gets 4 units. 2 thirds times 12 equals 8, so B gets 8 units. 4 plus 8 equals 12, all the energy.": [
+   "38518ce584dd",
+   9.744
+  ],
+  "narrator|Yes! 1 third times 12 equals 4, so A gets 4 units. 2 thirds times 12 equals 8, so B gets 8 units. 4 plus 8 equals 12, all the energy.": [
+   "4b2802d354be",
+   10.501
+  ],
+  "narrator|Check which channel takes 2 thirds. B takes the bigger share.": [
+   "df36672c6f8a",
+   3.388
+  ],
+  "narrator|Those are the tops of the fractions. Find 1 third of 12 and 2 thirds of 12.": [
+   "d068d98bf780",
+   4.681
+  ],
+  "narrator|A is right! B takes 2 thirds, which is 2 of the thirds, not just 1.": [
+   "604906527851",
+   3.863
+  ],
+  "narrator|1 third and 2 thirds split the whole into 3 equal parts. A takes 1 part and B takes 2 parts.": [
+   "c6dbc46f498d",
+   6.04
+  ],
+  "narrator|Share the 12 units out one at a time: one into each part, round and round.": [
+   "f324297f3846",
+   4.817
+  ],
+  "narrator|Every part got the same amount. Count the units in one part.": [
+   "136a46be3177",
+   4.567
+  ],
+  "narrator|How many units are in one part? Then A gets 1 part, and B gets 2 parts.": [
+   "1f7d4b4b0b7c",
+   5.074
+  ],
+  "narrator|Channel B needs twice as much stabilizer energy as channel A. Together they use all 12 units. How many units does each channel get?": [
+   "66d6d7c57ea8",
+   9.299
+  ],
+  "narrator|Draw a bar model. A is 1 bar. B is twice as much, so B is 2 bars the same size. That makes 3 equal bars.": [
+   "c87b7df8fa61",
+   7.42
+  ],
+  "narrator|12 units divided by 3 bars = the units in one bar.": [
+   "cd9e2e47dddd",
+   3.868
+  ],
+  "narrator|3 equal bars hold 12 units, so 1 bar is 12 divided by 3 equals 4. A gets 4 and B gets 2 times 4 equals 8. Check: 8 is twice 4, and 4 plus 8 equals 12.": [
+   "83f783620c4c",
+   12.305
+  ],
+  "narrator|Yes! 3 equal bars hold 12 units, so 1 bar is 12 divided by 3 equals 4. A gets 4 and B gets 2 times 4 equals 8. Check: 8 is twice 4, and 4 plus 8 equals 12.": [
+   "6ede56f12be3",
+   13.007
+  ],
+  "narrator|Those are equal. B needs twice as much as A.": [
+   "dc983fc412bf",
+   2.755
+  ],
+  "narrator|Close! B is the channel that needs more.": [
+   "a3a7cdc63c14",
+   2.392
+  ],
+  "narrator|B is twice A there, but together that is more than 12. Both channels share the same 12 units.": [
+   "9c8c82dbcf74",
+   5.813
+  ],
+  "narrator|Draw A as 1 bar. B is 2 times as much, so B is 2 bars the same size. That is 3 equal bars.": [
+   "ba4f6be9e2e2",
+   6.822
   ],
   "narrator|Split 12 units of stabilizer energy between channels A and B in a 1 to 2 ratio.": [
    "322000f60e8d",
    6.322
   ],
-  "narrator|1 to 2 means B gets 2 parts for every 1 part A gets. That is 3 parts in all.": [
-   "11d2d750226e",
-   5.347
+  "narrator|1 to 2 means B gets 2 parts for every 1 part A gets. That is 3 parts in all. A tape diagram or a ratio table helps.": [
+   "3c4b78d7277c",
+   8.234
   ],
   "narrator|12 units divided by 3 parts = 4 units in each part.": [
    "8e33522089e7",
    3.908
   ],
-  "narrator|A gets 1 part = 4 units. B gets 2 parts = 8 units. 4 plus 8 equals 12, so no energy is lost or made up.": [
-   "8564acee23fd",
-   9.244
+  "narrator|A gets 1 part = 4 units. B gets 2 parts = 8 units. 4 to 8 is the same ratio as 1 to 2, and 4 plus 8 equals 12, so no energy is lost or made up.": [
+   "986c7b7717d1",
+   11.913
   ],
-  "narrator|Yes! A gets 1 part = 4 units. B gets 2 parts = 8 units. 4 plus 8 equals 12, so no energy is lost or made up.": [
-   "99304fb30779",
-   9.982
+  "narrator|Yes! A gets 1 part = 4 units. B gets 2 parts = 8 units. 4 to 8 is the same ratio as 1 to 2, and 4 plus 8 equals 12, so no energy is lost or made up.": [
+   "e8d54ff3d152",
+   12.553
   ],
   "narrator|Close! Check which channel should get more. B gets the bigger share.": [
    "3909e991605c",
@@ -618,81 +750,61 @@
    "72f7efd682e0",
    5.504
   ],
-  "narrator|Share the 12 units out one at a time: one into each part, round and round.": [
-   "f324297f3846",
-   4.733
+  "narrator|Channel A gets x units and channel B gets 2 x units. Together they use 12 units: x plus 2 x = 12. What is x?": [
+   "228e8cc10d48",
+   8.896
   ],
-  "narrator|Every part got the same amount. Count the units in one part.": [
-   "136a46be3177",
-   4.139
+  "narrator|x plus 2 x is the same as 3 x, because 1 x and 2 more make 3.": [
+   "e9b6bc678c08",
+   4.5
   ],
-  "narrator|How many units are in one part? Then A gets 1 part, and B gets 2 parts.": [
-   "1f7d4b4b0b7c",
-   4.767
+  "narrator|3 x = 12. What number times 3 is 12?": [
+   "0ad097a618ce",
+   3.554
   ],
-  "narrator|What is one third of the 12 deck tiles?": [
-   "7006fff29545",
-   2.273
+  "narrator|x plus 2 x = 3 x, and 3 x = 12, so x = 12 divided by 3 equals 4. A gets 4 units and B gets 2 times 4 equals 8.": [
+   "2096fa31720a",
+   10.452
   ],
-  "narrator|One third means split the tiles into 3 equal groups.": [
-   "510e568e5de1",
-   3.575
+  "narrator|Yes! x plus 2 x = 3 x, and 3 x = 12, so x = 12 divided by 3 equals 4. A gets 4 units and B gets 2 times 4 equals 8.": [
+   "3ab2e3b10a8b",
+   11.231
   ],
-  "narrator|12 tiles in 3 equal groups. How many in each group?": [
-   "a990985bacfb",
-   3.772
+  "narrator|If x were 6, 2 x would be 12, and together that is more than 12.": [
+   "b0e1eb1a2efb",
+   4.297
   ],
-  "narrator|12 divided by 3 equals 4, so one third of 12 is 4.": [
-   "042026e14017",
-   4.039
+  "narrator|That is B's share, 2 x. The question asks for x, channel A's share.": [
+   "6cf498374a6d",
+   3.907
   ],
-  "narrator|Yes! 12 divided by 3 equals 4, so one third of 12 is 4.": [
-   "dafd554179bb",
-   4.853
+  "narrator|x plus 2 x is 3 x: 3 equal parts. A is 1 part, x. B is 2 parts, 2 x.": [
+   "805efdbc3f04",
+   6.077
   ],
-  "narrator|One third is a smaller part of the deck, so the answer is less than 12.": [
-   "abe6e102d7ad",
-   4.304
+  "narrator|How many units are in one part? That is x.": [
+   "538d733deee4",
+   2.987
   ],
-  "narrator|Not quite. Split all 12 tiles into 3 equal groups instead.": [
-   "7c965ee930ef",
-   4.189
+  "narrator|There are 3 groups of water jars. Count all the jars. How many jars are there?": [
+   "ad22f463a993",
+   5.982
   ],
-  "narrator|To find one third, we share all 12 tiles into 3 equal groups.": [
-   "44fc7d07e94e",
-   3.949
-  ],
-  "narrator|Deal them out like cards: one to each group, again and again, until none are left.": [
-   "d99689da3555",
-   5.189
-  ],
-  "narrator|Every group got the same number of tiles. Count the tiles of one colour.": [
-   "cdc1ea37c220",
-   4.757
-  ],
-  "narrator|How many tiles are in one group? That is one third of 12.": [
-   "fd642a92557f",
-   4.058
-  ],
-  "narrator|Count 4 marked containers in each of 3 groups. How many containers in all?": [
-   "de43115847f0",
-   6.835
-  ],
-  "narrator|Count one group, then keep counting into the next group.": [
-   "2cd33b9320e3",
-   4.327
+  "narrator|Count one group, then keep counting into the next group. Do not start again at 1.": [
+   "7b7341ec1e65",
+   6.51
   ],
   "narrator|The first group has 4. Keep going: 5, 6, ...": [
    "c3e3b962dfc7",
    3.505
   ],
-  "narrator|3 groups of 4 containers make 12 containers.": [
-   "dbd1b791ebce",
-   3.686
+  "narrator|3 groups of 4 jars make 12 jars.": [
+   "e710405964eb",
+   2.327
   ],
-  "narrator|Yes! 3 groups of 4 containers make 12 containers.": [
-   "4d5b6d053969",
-   4.478
+  "narrator|Yes! 3 groups of 4 jars make 12 jars.": [
+   "be9986760ac9",
+   3.183
   ],
   "narrator|That is one group. Keep counting the other groups too.": [
    "cd10405387d0",
@@ -714,25 +826,25 @@
    "678a41a1aec3",
    8.053
   ],
-  "narrator|4 plus 4 plus 4 equals what?": [
-   "29645821364d",
-   2.593
+  "narrator|Each of the 3 gardens needs 4 units of water. 4 plus 4 plus 4 equals what?": [
+   "d435045d7fc7",
+   6.395
   ],
   "narrator|Add two of them first: 4 plus 4 equals 8.": [
    "089bd5dcfeae",
    3.532
   ],
-  "narrator|Then add the last 4.": [
-   "93a24ef881ec",
-   1.516
+  "narrator|Then add the last 4. Count on from 8 to 9, 10, ...": [
+   "62033b5d7ec1",
+   3.666
   ],
-  "narrator|4 plus 4 plus 4 equals 12.": [
-   "aa6c69acc7ec",
-   2.508
+  "narrator|4 plus 4 plus 4 equals 12. The tank must give out 12 units.": [
+   "acce2b66e4f9",
+   4.666
   ],
-  "narrator|Yes! 4 plus 4 plus 4 equals 12.": [
-   "98b868864c60",
-   3.255
+  "narrator|Yes! 4 plus 4 plus 4 equals 12. The tank must give out 12 units.": [
+   "ad9cc2a2ea92",
+   5.404
   ],
   "narrator|Count how many 4s there are. Did every one get added?": [
    "774fb1949aee",
@@ -758,45 +870,193 @@
    "416f22309b20",
    5.916
   ],
-  "narrator|Share 12 units equally among 3 gardens. How many per garden?": [
-   "c14b01d6f161",
-   5.794
+  "narrator|The tank holds 12 units of water. Garden 1 gets 4 units and garden 2 gets 4 units. How many units are left for garden 3?": [
+   "4dde0efdfc88",
+   9.934
+  ],
+  "narrator|Step 1: how many do gardens 1 and 2 get together? 4 plus 4 equals what?": [
+   "e1e0144d0b11",
+   5.814
+  ],
+  "narrator|Step 2: take that away from the 12 in the tank.": [
+   "e4e3c287623d",
+   3.8
+  ],
+  "narrator|Step 1 to 4 plus 4 equals 8. Step 2 to 12 minus 8 equals 4. Garden 3 gets 4 units, the same as the others.": [
+   "f3c9aae1333b",
+   8.877
+  ],
+  "narrator|Yes! Step 1 to 4 plus 4 equals 8. Step 2 to 12 minus 8 equals 4. Garden 3 gets 4 units, the same as the others.": [
+   "d5dbfc885f03",
+   9.604
+  ],
+  "narrator|8 is what gardens 1 and 2 get together. Now take that away from 12.": [
+   "a5ccaf7a639e",
+   5.501
+  ],
+  "narrator|Water that goes out leaves less in the tank, so take it away.": [
+   "be851d8d83c8",
+   4.171
+  ],
+  "narrator|Every garden gets the same amount. The garden that is last gets what is left.": [
+   "deffba6dd9a8",
+   6.059
+  ],
+  "narrator|Share the 12 units out one at a time: one to each garden, round and round.": [
+   "e26891a13871",
+   5.129
+  ],
+  "narrator|Every garden got the same amount. Count the units in one garden.": [
+   "bfe74f8b9da6",
+   5.807
+  ],
+  "narrator|How many units does one garden get?": [
+   "636497b36176",
+   2.405
+  ],
+  "narrator|Share 12 units of water equally among 3 gardens. 12 divided by 3 equals what?": [
+   "8cb1c7d60edf",
+   6.568
   ],
   "narrator|Give each garden one unit at a time until all 12 are given out.": [
    "af568ca594a9",
    4.66
   ],
-  "narrator|3 times what equals 12.": [
-   "a07a652b055b",
-   1.883
+  "narrator|Think of the multiplication fact: 3 times what equals 12.": [
+   "ed427bd805d0",
+   4.199
   ],
-  "narrator|12 divided by 3 equals 4. Each garden gets 4 units.": [
-   "1a18fc9ef6f9",
-   4.247
+  "narrator|3 times 4 equals 12, so 12 divided by 3 equals 4. Each garden gets 4 units.": [
+   "9312f3c4c7bc",
+   6.038
   ],
-  "narrator|Yes! 12 divided by 3 equals 4. Each garden gets 4 units.": [
-   "7b88e18f58ce",
-   4.985
+  "narrator|Yes! 3 times 4 equals 12, so 12 divided by 3 equals 4. Each garden gets 4 units.": [
+   "cba2ecc1e425",
+   6.708
   ],
   "narrator|Sharing equally means splitting into equal groups, not taking some away.": [
    "5506a424664f",
    5.865
   ],
+  "narrator|Each garden gets only part of the 12 units, so the answer is less than 12.": [
+   "e6044cb0b279",
+   5.127
+  ],
   "narrator|Sharing equally means every garden gets the same amount.": [
    "beb99dbc4003",
    4.75
   ],
-  "narrator|Share the 12 units out one at a time: one to each garden, round and round.": [
-   "e26891a13871",
-   5.018
+  "narrator|Each garden gets 1 third of the tank. The tank holds 12 units, so 1 unit is 1 twelfth of the tank. Fill in: 1 third = how many twelfths.": [
+   "5ea12d935632",
+   9.429
   ],
-  "narrator|Every garden got the same amount. Count the units in one garden.": [
-   "bfe74f8b9da6",
-   4.499
+  "narrator|To get 12 on the bottom, multiply 3 by some number: 3 times what equals 12.": [
+   "b8bb3cdc4f68",
+   5.596
   ],
-  "narrator|How many units does one garden get?": [
-   "636497b36176",
-   2.298
+  "narrator|Multiply the top by that same number. The fraction stays the same size.": [
+   "c81f8a3286c8",
+   4.423
+  ],
+  "narrator|3 times 4 equals 12, so multiply the top and the bottom of 1 third by 4. 1 third = 4 twelfths. Each garden gets 4 twelfths of the tank, 4 units.": [
+   "20c84967435b",
+   10.28
+  ],
+  "narrator|Yes! 3 times 4 equals 12, so multiply the top and the bottom of 1 third by 4. 1 third = 4 twelfths. Each garden gets 4 twelfths of the tank, 4 units.": [
+   "cac7d18ee572",
+   11.01
+  ],
+  "narrator|1 twelfth is just one twelfth, a much smaller part. Multiply the top and the bottom by the same number.": [
+   "f749816476a2",
+   6.162
+  ],
+  "narrator|What do you multiply 3 by to get 12? Multiply the top by that number too.": [
+   "5ca7bf63118c",
+   5.33
+  ],
+  "narrator|1 third means the whole is split into 3 equal parts. Each of the 12 units is 1 twelfth of the whole.": [
+   "971c364759b0",
+   6.286
+  ],
+  "narrator|Each part is 1 third. Count the units in one part: each one is 1 twelfth.": [
+   "70f571412b91",
+   4.694
+  ],
+  "narrator|How many of those little parts are in one part? That is the top number in 1 third = how many twelfths.": [
+   "419fa1582396",
+   6.738
+  ],
+  "narrator|Gardens 1 and 2 each get 1 third of the tank. What fraction of the tank is left for garden 3, and how many of the 12 units is that?": [
+   "184b0e276ed4",
+   8.906
+  ],
+  "narrator|The full tank is 1 whole, 3 thirds. Together the first 2 gardens get 1 third plus 1 third.": [
+   "373514de83f4",
+   5.875
+  ],
+  "narrator|1 minus 2 thirds is the fraction left. Then find that fraction of 12 units.": [
+   "a59738501d2f",
+   5.007
+  ],
+  "narrator|1 third plus 1 third = 2 thirds. 1 minus 2 thirds = 1 third, and 1 third of 12 is 12 divided by 3 equals 4 units.": [
+   "25d9a7a42fc3",
+   9.098
+  ],
+  "narrator|Yes! 1 third plus 1 third = 2 thirds. 1 minus 2 thirds = 1 third, and 1 third of 12 is 12 divided by 3 equals 4 units.": [
+   "4975e0353e7a",
+   9.958
+  ],
+  "narrator|That is what the first 2 gardens get together. How much of the tank is left?": [
+   "59c7f546466e",
+   5.057
+  ],
+  "narrator|The fraction is right! Now find 1 third of 12: split 12 into 3 equal parts.": [
+   "1cf62fb2b147",
+   5.314
+  ],
+  "narrator|The whole water is 3 thirds. Each garden gets 1 third.": [
+   "9ecccf62919c",
+   3.312
+  ],
+  "narrator|2 gardens take 1 third each. Cover their parts with your hand.": [
+   "54250a7ed6f0",
+   3.534
+  ],
+  "narrator|What fraction is left, and how many units are in it?": [
+   "63448e057788",
+   3.403
+  ],
+  "narrator|The tank sends 12 units of water to 3 gardens, the same to each. What is the unit rate, in units per garden?": [
+   "73db3205b493",
+   7.346
+  ],
+  "narrator|A unit rate tells how much for 1. Here: how many units for 1 garden?": [
+   "51847d68c06b",
+   4.864
+  ],
+  "narrator|12 units for 3 gardens is the same rate as what units for 1 garden. Divide both numbers by 3.": [
+   "26c811cd7abf",
+   6.328
+  ],
+  "narrator|12 units for 3 gardens: 12 divided by 3 equals 4, so the unit rate is 4 units per garden.": [
+   "718eeaa60d1a",
+   6.629
+  ],
+  "narrator|Yes! 12 units for 3 gardens: 12 divided by 3 equals 4, so the unit rate is 4 units per garden.": [
+   "2f22971d3382",
+   7.442
+  ],
+  "narrator|That is gardens per unit of water. The question asks for units per garden.": [
+   "e9ecc126d35b",
+   4.834
+  ],
+  "narrator|One garden gets only part of the 12 units, so the rate is less than 12.": [
+   "0f0df0a6d6f6",
+   4.538
+  ],
+  "narrator|How many units for 1 garden? That is the unit rate.": [
+   "5cd028130157",
+   4.188
   ],
   "narrator|Split 12 units into three equal shares, 1 to 1 to 1. Give all three shares.": [
    "60173d5e3ee1",
@@ -826,41 +1086,9 @@
    "dd97e08e8e58",
    4.062
   ],
-  "narrator|Each garden receives one third of 12 units. How many units is that?": [
-   "a8c848c11827",
-   4.929
-  ],
-  "narrator|One third means 3 equal parts.": [
-   "d13ce0ce6f49",
-   2.108
-  ],
-  "narrator|12 split into 3 equal parts: how many in each?": [
-   "72a21ca79d04",
-   3.575
-  ],
-  "narrator|One part is smaller than the whole 12.": [
-   "d34f8b9c8481",
-   2.273
-  ],
-  "narrator|One third means we share all 12 units into 3 equal parts.": [
-   "0de0dcb3d05e",
-   3.773
-  ],
-  "narrator|Deal them out like cards: one to each part, again and again, until none are left.": [
-   "2b5dedb96108",
-   5.186
-  ],
-  "narrator|Every part got the same number of units. Count the units in one part.": [
-   "a68f7f2ac479",
-   5.586
-  ],
-  "narrator|How many units are in one part? That is one third of 12.": [
-   "dc26cdec17e2",
-   4.247
-  ],
-  "narrator|The dial has 4 sections, with 3 marks in each. Count all the marks.": [
-   "1180b7502188",
-   5.631
+  "narrator|The dial has 4 sections of marks. Count all the marks. How many marks are there?": [
+   "8bdd448ccc90",
+   6.91
   ],
   "narrator|Count one section first. Then keep counting into the next section.": [
    "b86e0885e56f",
@@ -898,73 +1126,109 @@
    "81e623e8beb9",
    6.434
   ],
-  "narrator|4 sections of 3 marks: 3 plus 3 plus 3 plus 3 equals what?": [
-   "5718e1c70be4",
-   4.91
+  "narrator|A full dial has 12 lit marks. One turn lets out one section of 3 marks. How many marks stay lit? 12 minus 3 equals what?": [
+   "dccfb77911e1",
+   9.631
   ],
-  "narrator|Add two sections first: 3 plus 3 equals 6.": [
-   "2b19da938a48",
-   3.261
+  "narrator|Start at 12 and count back 3 to 11, 10, ...": [
+   "fe2823b45c63",
+   3.718
   ],
-  "narrator|Keep adding 3 for each section that is left.": [
-   "0a508232cbdf",
-   2.804
+  "narrator|Or think: 3 plus what equals 12.": [
+   "316f0ce19fbd",
+   2.517
   ],
-  "narrator|3 plus 3 plus 3 plus 3 equals 12. One turn of the dial lets out one section: 3 units of energy.": [
-   "ce9f3748b3e3",
-   9.028
+  "narrator|12 minus 3 equals 9. 9 marks stay lit, because 3 plus 9 equals 12. One turn of the dial lets out one section: 3 units of energy.": [
+   "e8d7714e05a0",
+   11.049
   ],
-  "narrator|Yes! 3 plus 3 plus 3 plus 3 equals 12. One turn of the dial lets out one section: 3 units of energy.": [
-   "0255866cd876",
-   9.822
+  "narrator|Yes! 12 minus 3 equals 9. 9 marks stay lit, because 3 plus 9 equals 12. One turn of the dial lets out one section: 3 units of energy.": [
+   "c396d947018e",
+   11.852
+  ],
+  "narrator|Letting energy out takes marks away, so fewer stay lit.": [
+   "a0adcda5e153",
+   4.075
+  ],
+  "narrator|So close! When we count back from 12, the first number we say is 11.": [
+   "a3176953c318",
+   5.288
+  ],
+  "narrator|A full dial: every one of its marks is lit.": [
+   "3404b5f68139",
+   3.688
+  ],
+  "narrator|One turn lets this section of 3 go out.": [
+   "1ec3d544d350",
+   3.042
+  ],
+  "narrator|To take away 3, count back 3 from 12 to 11, 10, and one more.": [
+   "3c17e504143d",
+   5.378
+  ],
+  "narrator|How many marks are not in the section that goes out? That is how many stay lit.": [
+   "4b4f716a44c2",
+   5.777
+  ],
+  "narrator|The dial has 4 sections with 3 marks in each. 3 plus 3 plus 3 plus 3 equals what? Jump by 3s on the number line.": [
+   "7f61f73cf5a3",
+   8.615
+  ],
+  "narrator|Skip-count by 3s: 3, 6, ...": [
+   "2a826b33f090",
+   2.273
+  ],
+  "narrator|Or use doubles: 3 plus 3 equals 6. Then double that.": [
+   "ce9c8cb6124a",
+   4.077
+  ],
+  "narrator|3 plus 3 plus 3 plus 3 equals 12. 4 jumps of 3 land on 12. One turn of the dial lets out one section: 3 units of energy.": [
+   "7d18caf7b8ef",
+   9.864
+  ],
+  "narrator|Yes! 3 plus 3 plus 3 plus 3 equals 12. 4 jumps of 3 land on 12. One turn of the dial lets out one section: 3 units of energy.": [
+   "24af9b313c6d",
+   10.557
   ],
   "narrator|Count how many 3s there are. Did every one get added?": [
    "81cb06d5f815",
-   4.567
+   4.61
   ],
-  "narrator|That is two sections. There are 4 sections to add.": [
-   "bff123243c12",
-   3.714
+  "narrator|That adds 3 and 4. There are 4 groups of 3: add 3 again for every section.": [
+   "c1bb2599d537",
+   6.088
   ],
-  "narrator|This section has 3 marks.": [
-   "1778abb0c680",
-   1.724
+  "narrator|Each jump on the number line is one section of 3 marks. We start at 0.": [
+   "23ca56e576be",
+   5.242
   ],
-  "narrator|The other sections have 3 marks too.": [
-   "b75200d40f5e",
-   2.456
+  "narrator|Jump, and say where you land: 3, 6, 9...": [
+   "d9539ff70f55",
+   2.824
   ],
-  "narrator|3 plus 3 plus 3 plus 3 means: start at 3, then count on 3 more for each of the other 3 sections.": [
-   "032080948689",
-   7.55
+  "narrator|Make the last jump of 3. Where do you land? That is how many marks there are.": [
+   "4972b453fd34",
+   5.694
   ],
-  "narrator|3... then 4, 5, 6, 7, 8, 9, 10, 11...": [
-   "09d286254137",
-   5.223
-  ],
-  "narrator|What number comes on the last mark? That is 3 plus 3 plus 3 plus 3.": [
-   "885a498cd374",
-   5.407
-  ],
-  "narrator|The dial's 12 marks are in 4 equal sections. How many marks are in one section?": [
-   "6d8580d11f8f",
-   5.89
+  "narrator|The dial's 12 marks are in 4 equal sections. 4 times what equals 12. How many marks are in one section?": [
+   "94c94ba871ec",
+   7.525
   ],
   "narrator|Put the marks into the 4 sections one at a time until all 12 are used.": [
    "fa991b4b5753",
    4.901
   ],
-  "narrator|4 times what equals 12.": [
-   "6487cb6e0a37",
-   1.933
+  "narrator|Count by 4s until you reach 12 to 4, 8, ... How many 4s did you say?": [
+   "2701ee7ac50a",
+   5.283
   ],
-  "narrator|12 divided by 4 equals 3. One turn of the dial lets out one section: 3 units of energy.": [
-   "10a2767f2fdc",
-   8.09
+  "narrator|4 times 3 equals 12, so 12 divided by 4 equals 3. One turn of the dial lets out one section: 3 units of energy.": [
+   "a18e898f7d01",
+   9.16
   ],
-  "narrator|Yes! 12 divided by 4 equals 3. One turn of the dial lets out one section: 3 units of energy.": [
-   "0b0f7266d396",
-   8.79
+  "narrator|Yes! 4 times 3 equals 12, so 12 divided by 4 equals 3. One turn of the dial lets out one section: 3 units of energy.": [
+   "706969c05040",
+   9.823
   ],
   "narrator|Equal sections means splitting into equal groups, not taking some away.": [
    "a89ec5e8c74a",
@@ -990,41 +1254,121 @@
    "f7b3f148521d",
    2.274
   ],
-  "narrator|One section is one quarter of the dial's 12 marks. How many marks is that?": [
-   "01b2f81d4a48",
-   5.232
+  "narrator|One section is 1 fourth of the dial. Each mark is 1 twelfth of the dial. Fill in: 1 fourth = how many twelfths.": [
+   "1a41b04c1aa4",
+   7.692
   ],
-  "narrator|One quarter means 4 equal parts.": [
-   "5d0ffe8d338f",
-   1.988
+  "narrator|To get 12 on the bottom, multiply 4 by some number: 4 times what equals 12.": [
+   "086f7fb987ca",
+   5.568
   ],
-  "narrator|12 split into 4 equal parts: how many in each?": [
-   "6136b062ec63",
-   3.573
+  "narrator|4 times 3 equals 12, so multiply the top and the bottom of 1 fourth by 3. 1 fourth = 3 twelfths. One section is 3 marks. One turn of the dial lets out one section: 3 units of energy.": [
+   "238d6b69c264",
+   13.232
   ],
-  "narrator|12 divided by 4 equals 3, so one quarter of 12 is 3. One turn of the dial lets out one section: 3 units of energy.": [
-   "4048e1997d39",
-   9.799
+  "narrator|Yes! 4 times 3 equals 12, so multiply the top and the bottom of 1 fourth by 3. 1 fourth = 3 twelfths. One section is 3 marks. One turn of the dial lets out one section: 3 units of energy.": [
+   "00600c0f5e1f",
+   13.775
   ],
-  "narrator|Yes! 12 divided by 4 equals 3, so one quarter of 12 is 3. One turn of the dial lets out one section: 3 units of energy.": [
-   "d48b13d29a8c",
-   10.568
+  "narrator|1 twelfth is just one mark. One section is bigger. Multiply the top and the bottom by the same number.": [
+   "334207018f95",
+   6.78
   ],
-  "narrator|Not quite. Split all 12 marks into 4 equal parts instead.": [
-   "c121d6b0d7bc",
-   3.987
+  "narrator|What do you multiply 4 by to get 12? Multiply the top by that number too.": [
+   "23e8848088d3",
+   5.556
   ],
-  "narrator|One quarter means we share all 12 marks into 4 equal parts.": [
-   "d299beb57906",
-   3.93
+  "narrator|1 fourth means the whole is split into 4 equal parts. Each of the 12 marks is 1 twelfth of the whole.": [
+   "e1a89f1b7a95",
+   6.045
+  ],
+  "narrator|Share the 12 marks out one at a time: one into each part, round and round.": [
+   "055e743f4900",
+   4.672
+  ],
+  "narrator|Each part is 1 fourth. Count the marks in one part: each one is 1 twelfth.": [
+   "fbea1264e7e0",
+   4.719
+  ],
+  "narrator|How many of those little parts are in one part? That is the top number in 1 fourth = how many twelfths.": [
+   "4795992d6a43",
+   6.842
+  ],
+  "narrator|One turn lets out 0.25 of the full store. The full store is 12 units. 0.25 times 12 equals what?": [
+   "1472e65baa7e",
+   7.842
+  ],
+  "narrator|0.25 is 25 hundredths, the same as 1 fourth.": [
+   "78340eb3793b",
+   3.997
+  ],
+  "narrator|So find 1 fourth of 12 to 12 divided by 4.": [
+   "a750962a5fa7",
+   3.355
+  ],
+  "narrator|0.25 equals 25 hundredths = 1 fourth, and 1 fourth of 12 is 12 divided by 4 equals 3. So 0.25 times 12 equals 3. One turn of the dial lets out one section: 3 units of energy.": [
+   "e57bbeb2be0d",
+   15.444
+  ],
+  "narrator|Yes! 0.25 equals 25 hundredths = 1 fourth, and 1 fourth of 12 is 12 divided by 4 equals 3. So 0.25 times 12 equals 3. One turn of the dial lets out one section: 3 units of energy.": [
+   "3ca0536fd8e2",
+   15.946
+  ],
+  "narrator|That is 25 times 12. 0.25 is less than 1, so the answer is less than 12.": [
+   "381ca59c3c78",
+   6.194
+  ],
+  "narrator|Multiplying by a number less than 1 makes it smaller, so the answer is less than 12.": [
+   "13d90218dfd8",
+   5.333
+  ],
+  "narrator|0.25 is 25 hundredths. 4 times 0.25 equals 1 whole, so 0.25 is one fourth.": [
+   "ab2916ec890b",
+   8.171
+  ],
+  "narrator|Deal them out like cards: one to each part, again and again, until none are left.": [
+   "2b5dedb96108",
+   4.976
   ],
   "narrator|Every part got the same number of marks. Count the marks in one part.": [
    "9dee9c6ee2a5",
-   4.587
+   4.433
   ],
-  "narrator|How many marks are in one part? That is one quarter of 12.": [
-   "98d7fff0a71e",
-   4.207
+  "narrator|How many marks are in one part? That is one fourth of 12.": [
+   "8b1aa42931d1",
+   3.48
+  ],
+  "narrator|One turn lets out 25 percent of the full store. The full store holds 12 units. How many units is 25 percent of 12?": [
+   "cac9c2f32e5d",
+   8.389
+  ],
+  "narrator|25 percent means 25 out of 100. That is the same as 1 fourth, because 4 times 25 percent = 100 percent.": [
+   "85a244651f5c",
+   8.872
+  ],
+  "narrator|So 25 percent of 12 is 1 fourth of 12.": [
+   "eb4948d78e07",
+   3.218
+  ],
+  "narrator|25 percent = 1 fourth, and 1 fourth of 12 is 12 divided by 4 equals 3 units. One turn of the dial lets out one section: 3 units of energy.": [
+   "a4c8d43eeb12",
+   10.477
+  ],
+  "narrator|Yes! 25 percent = 1 fourth, and 1 fourth of 12 is 12 divided by 4 equals 3 units. One turn of the dial lets out one section: 3 units of energy.": [
+   "2cc03d12a2ae",
+   11.215
+  ],
+  "narrator|25 is the percent, not the units. Find 25 out of every 100, from a store of 12.": [
+   "4d7cdbc5c4a4",
+   6.606
+  ],
+  "narrator|9 is what stays in the store, 75 percent. One turn lets out 25 percent.": [
+   "e030fa7bf502",
+   5.467
+  ],
+  "narrator|25 percent means 25 out of every 100. 4 times 25 percent = 100 percent, the whole, so 25 percent is one fourth.": [
+   "01c1f8b56d49",
+   10.084
   ]
  }
 }

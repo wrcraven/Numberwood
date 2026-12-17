@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { flush, isTouch, place, readConversation, snap, start, talk, type Snapshot } from './helpers.ts';
+import { flush, isTouch, place, questionAnswer, readConversation, snap, start, talk, type Snapshot } from './helpers.ts';
 
 const QUEST = 'q_regulator_01';
 type Hooks = { __nw: { finishBridge(): boolean; finishWheel(): boolean; ready: boolean } };
@@ -38,8 +38,7 @@ async function go(page: Page, name: string) {
 /** Answer the open dial question, whatever the variant: count or add (12 marks) or share or fraction (3 in one section). */
 async function solveDial(page: Page) {
   await expect(page.locator('#challenge-title')).toHaveText("The regulator's dial");
-  const prompt = (await page.locator('#challenge-prompt').textContent()) ?? '';
-  await page.locator('#challenge-answers input').first().fill(/Count all|= \?/.test(prompt) ? '12' : '3');
+  await page.locator('#challenge-answers input').first().fill((await questionAnswer(page))![0]!);
   await page.locator('#btn-check').click();
   await expect(page.locator('#challenge-feedback')).toContainText('Yes!');
   await expect(page.locator('#btn-use-plan')).toHaveText('Turn the dial');
@@ -154,6 +153,28 @@ test.describe('M2 the old regulator', () => {
     expect((await readConversation(page)).join(' ')).toMatch(/Not a single thump/);
     await expect(page.locator('#encounter')).toBeHidden();
     expect((await snap(page)).progress.xp).toBe(140);
+    expect(errors.filter((e) => !e.includes('GPU stall'))).toEqual([]);
+  });
+
+  test('leave it half done and walk off past the field mouse: bumping into the regulator again starts the encounter again', async ({ page }, info) => {
+    test.skip(isTouch(info.project.name), 'rule check, one size is enough');
+    test.setTimeout(240_000);
+    const errors: string[] = [];
+    await start(page, errors);
+    await wheelDone(page);
+    await reachEncounter(page);
+    await go(page, 'Calm it');
+    await page.locator('#btn-encounter-leave').click();
+    await expect(page.locator('#encounter')).toBeHidden();
+    // off along the bank: by the troughs another target is always near, so "nothing near" never happens on the way
+    await place(page, 38.5, 22.6);
+    await expect(page.locator('#btn-interact')).toBeVisible();
+    await page.waitForTimeout(400);
+    // walk back into it: no button press, the lines and then the encounter come back by themselves
+    await place(page, 41.6, 20.3);
+    expect((await readConversation(page)).join(' ')).toMatch(/still far too full/);
+    await expect(page.locator('#encounter')).toBeVisible();
+    expect(await state(page)).toMatchObject({ disturbance: 4, turn: 1 });
     expect(errors.filter((e) => !e.includes('GPU stall'))).toEqual([]);
   });
 

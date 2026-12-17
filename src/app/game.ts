@@ -719,7 +719,7 @@ export class Game {
         if (this.undoStack.length > UNDO_LIMIT) this.undoStack.shift();
         this.redoStack.length = 0;
       }
-      // the next spot is straight ahead, so a line of pieces is one tap each (D63)
+      // the next spot is straight ahead, so a line of pieces is one tap each (D65)
       if (this.build.tool === 'place') {
         this.build.cursor = this.nextAfterPlace(c);
         this.lastPlaced = c;

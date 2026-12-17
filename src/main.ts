@@ -694,6 +694,7 @@ async function boot(): Promise<void> {
       v.rig.pitch = Math.min(CAMERA_LIMITS.maxPitch, Math.max(CAMERA_LIMITS.minPitch, v.rig.pitch + dy * 0.006));
     },
     onZoom: (d) => handleAction(d > 0 ? 'zoomOut' : 'zoomIn'),
+    canFloat: () => !game.build.active,
     onTap: (x, y) => {
       look = null;
       if (!game.build.active) return;
@@ -796,7 +797,12 @@ async function boot(): Promise<void> {
     }
     // walk into the goal and it happens: talk or look (once per approach). Planks are picked up and laid by bumping, in the game itself.
     const goal = game.goal();
-    if (!near) bumped = null; // re-arm once the explorer walks away
+    // re-arm once the explorer has walked out of the goal's reach, even if another target is near there
+    // (the field mouse stands right beside the regulator, so "nothing near" may never happen on the way out)
+    if (bumped !== null) {
+      const away = !goal || goal.id !== bumped || Math.hypot(game.avatar.pos[0] - goal.x, game.avatar.pos[2] - goal.z) > goal.reach + 1.2;
+      if (away) bumped = null;
+    }
     if (near && near.id !== bumped && !blocked && speech.hidden && !game.build.active && goal && near.id === goal.id) {
       bumped = near.id;
       if (game.hasNews(near.id)) handleAction('interact');
@@ -933,6 +939,10 @@ async function boot(): Promise<void> {
       census: () => v.census(),
       renderInfo: () => ({ ...v.renderer.info.render, geometries: v.renderer.info.memory.geometries, programs: v.renderer.info.programs?.length ?? 0 }),
       flush: () => game.flush(),
+      /** the open question's exact answer, one string per box (tests answer whatever grade's question is asked) */
+      answer: () => game.challengeView()?.variant.answer.map((a) => (a.den === 1n ? a.num.toString() : `${a.num}/${a.den}`)) ?? null,
+      /** the open question's grade and skill */
+      question: () => { const v = game.challengeView()?.variant; return v ? { grade: v.grade, skill: v.skillId, standard: v.standard } : null; },
       /** test only: try a world edit with the game's own rules (shows the finished deck refuses changes) */
       tryEdit: (cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }) => {
         const r = game.tryEditForTest(cmd);

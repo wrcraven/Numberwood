@@ -38,14 +38,16 @@ function compareVariants(label: string, fixture: unknown, generated: VariantInst
   if (!Array.isArray(fixture)) return void errors.push(`${label}.variants must be an array`);
   if (fixture.length !== generated.length) errors.push(`${label}: expected ${generated.length} variants, fixture has ${fixture.length}`);
   for (const g of generated) {
-    const f = fixture.find((v: unknown) => isObj(v) && v.skill_id === g.skillId) as Record<string, unknown> | undefined;
+    const f = fixture.find((v: unknown) => isObj(v) && v.skill_id === g.skillId && v.grade === g.grade) as Record<string, unknown> | undefined;
     if (!f) {
-      errors.push(`${label}: fixture missing variant ${g.skillId}`);
+      errors.push(`${label}: fixture missing variant ${g.skillId} (grade ${g.grade})`);
       continue;
     }
     if (f.prompt !== g.prompt) errors.push(`${label}/${g.skillId}: prompt differs from generator: "${String(f.prompt)}" vs "${g.prompt}"`);
     const fixtureAnswer = Array.isArray(f.answer) ? f.answer : [f.answer];
-    const ok = fixtureAnswer.length === g.answer.length && fixtureAnswer.every((a, i) => Number.isSafeInteger(a) && equals(rational(a as number), g.answer[i]!));
+    // whole numbers as numbers, fractions as "1/3" strings
+    const asRational = (a: unknown) => (Number.isSafeInteger(a) ? rational(a as number) : typeof a === 'string' && /^\d+\/[1-9]\d*$/.test(a) ? rational(Number(a.split('/')[0]), Number(a.split('/')[1])) : null);
+    const ok = fixtureAnswer.length === g.answer.length && fixtureAnswer.every((a, i) => { const r = asRational(a); return r !== null && equals(r, g.answer[i]!); });
     if (!ok) errors.push(`${label}/${g.skillId}: answer ${JSON.stringify(f.answer)} but oracle says ${g.answer.map(toString).join(', ')}`);
     if (graph && !graph.skills.has(g.skillId)) errors.push(`${label}/${g.skillId}: skill not in starter graph`);
   }
@@ -90,7 +92,7 @@ export function validateSliceContract(raw: unknown, graph: SkillGraph | null, re
     const source = num(bridge.source_energy);
     const config = bridge.energy_configuration;
     if (!Array.isArray(config) || config.reduce((a: number, b) => a + num(b), 0) !== source) errors.push('bridge: energy configuration does not conserve source energy');
-    const generated = bridgeVariants({ rows: dx, length: dz, fractionDenominator: 3, sourceEnergy: source, ratio: [1, 2] });
+    const generated = bridgeVariants({ rows: dx, length: dz, sourceEnergy: source, ratio: [1, 2] });
     compareVariants('bridge', bridge.variants, generated, graph, errors);
     const ratio = generated.find((g) => g.skillId === 'ratio_share')!;
     if (!Array.isArray(config) || !config.every((v, i) => equals(rational(num(v)), ratio.answer[i]!))) errors.push('bridge: ratio variant does not equal energy configuration');

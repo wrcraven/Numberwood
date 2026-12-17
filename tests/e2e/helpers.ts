@@ -164,11 +164,24 @@ export async function talk(page: Page) {
   if (!(await page.locator('#speech').isVisible()) && !(await page.locator('#challenge').isVisible())) await page.locator('#btn-interact').click();
 }
 
-/** Answer the open plan question correctly, whatever the variant (count, add, multiply, fraction or ratio). */
-export async function solvePlan(page: Page) {
+/** The open question's exact answer (from the game's own question data), one string per box. */
+export const questionAnswer = (page: Page) => page.evaluate(() => (window as unknown as { __nw: { answer(): string[] | null } }).__nw.answer());
+export const questionInfo = (page: Page) => page.evaluate(() => (window as unknown as { __nw: { question(): { grade: number; skill: string; standard: string } | null } }).__nw.question());
+
+/** Type the open question's answer into its boxes and check it, whatever grade's question it is. */
+export async function answerQuestion(page: Page) {
+  const values = (await questionAnswer(page))!;
   const boxes = page.locator('#challenge-answers input');
-  const prompt = (await page.locator('#challenge-prompt').textContent()) ?? '';
-  const values = (await boxes.count()) === 2 ? ['4', '8'] : /one third/i.test(prompt) ? ['4'] : ['12'];
+  await expect(boxes).toHaveCount(values.length);
+  for (const [i, v] of values.entries()) await boxes.nth(i).fill(v);
+  await page.locator('#btn-check').click();
+  await expect(page.locator('#challenge-feedback')).toContainText('Yes!');
+}
+
+/** Answer the open plan question correctly, whatever grade's question it is. */
+export async function solvePlan(page: Page) {
+  const values = (await questionAnswer(page))!;
+  const boxes = page.locator('#challenge-answers input');
   for (const [i, v] of values.entries()) await boxes.nth(i).fill(v);
   await page.locator('#btn-check').click();
   await expect(page.locator('#challenge-feedback')).toContainText('Yes!');

@@ -6,9 +6,9 @@
  * times the first prototype (36 × 32). The prototype survives unchanged as the
  * "core" at x 0..35, z 0..31, and the D41 valley keeps its ground, trees and
  * places, so every coordinate in older saves, story data and tests means the
- * same place (D63). (Only the D41 rim of cliffs is gone: it is rolling land now.)
+ * same place (D65). (Only the D41 rim of cliffs is gone: it is rolling land now.)
  *
- * Everything outside the village and the rim is open land (D63): it can be
+ * Everything outside the village and the rim is open land (D65): it can be
  * built on anywhere, and its wild trees, rocks and bushes can be taken away
  * with the Remove tool to make room (the save remembers what was cleared).
  *
@@ -282,7 +282,7 @@ const PATH_LINES: readonly (readonly (readonly [number, number])[])[] = [
   [[42, 2], [44, -8], [45, -15], [46, -19]],
   // into the deep woods north of the stream
   [[28, 21], [33, 27], [38, 33], [40, 40]],
-  // the open land (D63): long trails out to the far ponds and hills, so there is always a way back
+  // the open land (D65): long trails out to the far ponds and hills, so there is always a way back
   [[-15, -2], [-35, -8], [-55, -25], [-66, -34]],
   [[-55, -25], [-80, -60], [-100, -85], [-108, -92]],
   [[-5, -15], [-8, -45], [-25, -80], [-38, -104]],
@@ -390,7 +390,7 @@ export const isOpenLandColumn = (x: number, z: number): boolean =>
 const TREE_COLUMNS: ReadonlySet<string> = new Set(TREES.map(([x, z]) => columnKey(x, z)));
 
 /**
- * Wild rocks and bushes out in the open land (D63): one cell each, solid (a
+ * Wild rocks and bushes out in the open land (D65): one cell each, solid (a
  * child can climb onto a rock), at most one per 4 × 4 block, never on a path,
  * by water or on a tree. They blend the open land into the woods around it
  * and can be cleared with the Remove tool, like the wild trees.
@@ -419,7 +419,7 @@ export const WILD_ROCKS: readonly (readonly [number, number])[] = WILD.rocks;
 export const WILD_BUSHES: readonly (readonly [number, number])[] = WILD.bushes;
 /** how tall a tree's solid trunk is, in cells */
 export const TREE_CELLS = 3;
-/** The id the save uses for a piece of wild scenery (D63). */
+/** The id the save uses for a piece of wild scenery (D65). */
 export const sceneryId = (kind: 'tree' | 'rock' | 'bush', x: number, z: number): string => `${kind}:${x},${z}`;
 /** Can the explorer clear this tree (it stands in the open land)? */
 export const isRemovableTree = (x: number, z: number): boolean => isOpenLandColumn(x, z);
@@ -482,7 +482,7 @@ function buildRegion(): Region {
   const zones: Zone[] = [
     PLOT,
     BRIDGE_ZONE,
-    // D63: everything inside the rim is open land, except the village (wilderness wins over open land; the meadow over both)
+    // D65: everything inside the rim is open land, except the village (wilderness wins over open land; the meadow over both)
     { id: 'open_land', kind: 'open_land', min: [ORIGIN_X + RIM + OPEN_LAND_MARGIN, 0, ORIGIN_Z + RIM + OPEN_LAND_MARGIN], max: [MAX_X - RIM - OPEN_LAND_MARGIN, SIZE_Y - 1, MAX_Z - RIM - OPEN_LAND_MARGIN] },
     { id: 'village', kind: 'wilderness', min: [VILLAGE.min[0], 0, VILLAGE.min[1]], max: [VILLAGE.max[0], SIZE_Y - 1, VILLAGE.max[1]] },
     { id: 'stream_west', kind: 'protected', min: [ORIGIN_X, 0, 12], max: [16, SIZE_Y - 1, 19] },
@@ -493,7 +493,7 @@ function buildRegion(): Region {
   return {
     id: 'woodland_hub',
     // m2-1: the mill hut, the waterworks and the gardens are solid (saves from before load unchanged: nothing buildable moved)
-    // m3-1 (D63): ten times the land, open land around the village (the meadow and every place stay where they were)
+    // m3-1 (D65): ten times the land, open land around the village (the meadow and every place stay where they were)
     contentVersion: 'woodland-m3-1',
     olderContent: ['woodland-m0-1', 'woodland-m1-2', 'woodland-m2-1'],
     size: [SIZE_X, SIZE_Y, SIZE_Z],

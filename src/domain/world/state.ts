@@ -29,7 +29,7 @@ export interface WorldState {
   readonly edits: ReadonlyMap<string, BlockEdit>;
   /** recent command ids, for idempotent replays */
   readonly recentCommands: readonly string[];
-  /** wild scenery in the open land that the explorer cleared away (scenery ids, D63); missing = none */
+  /** wild scenery in the open land that the explorer cleared away (scenery ids, D65); missing = none */
   readonly cleared?: ReadonlySet<string>;
 }
 

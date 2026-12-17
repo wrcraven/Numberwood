@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { flush, isTouch, place, readConversation, snap, start, talk, walk, type Snapshot } from './helpers.ts';
+import { flush, isTouch, place, questionAnswer, readConversation, snap, start, talk, walk, type Snapshot } from './helpers.ts';
 
 const WHEEL = 'q_wheel_01';
 type Hooks = { __nw: { finishBridge(): void; ready: boolean } };
@@ -34,8 +34,7 @@ async function reachSharing(page: Page, reducedMotion = false) {
 /** Answer the sharing question, whatever the variant: count or add (12 in all), share or fraction (4 each), or a 1:1:1 split. */
 async function solveSharing(page: Page) {
   const boxes = page.locator('#challenge-answers input');
-  const prompt = (await page.locator('#challenge-prompt').textContent()) ?? '';
-  const values = (await boxes.count()) === 3 ? ['4', '4', '4'] : /containers in all|= \?/.test(prompt) ? ['12'] : ['4'];
+  const values = (await questionAnswer(page))!;
   for (const [i, v] of values.entries()) await boxes.nth(i).fill(v);
   await page.locator('#btn-check').click();
   await expect(page.locator('#challenge-feedback')).toContainText('Yes!');
@@ -184,7 +183,8 @@ test.describe('M2 the backwards wheel', () => {
         await page.locator('#btn-use-plan').click();
         await expect(page.locator('#challenge')).toBeHidden();
       } else {
-        await expect(page.locator('#challenge-answers input')).toHaveCount(3); // Garden 1, 2 and 3
+        await expect(page.locator('#challenge-prompt')).toContainText('unit rate'); // grade 6: units per garden
+        await expect(page.locator('#challenge-answers input')).toHaveCount(1);
         await solveSharing(page);
       }
       // set the gates by hand with the keyboard: Tab to a gate's plus, Enter four times, then the next gate

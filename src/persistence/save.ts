@@ -25,7 +25,7 @@ import { validateSession, type EncounterDef, type EncounterSession } from '../do
  * v7: building pieces have a shape (slab, stairs, flower...) and an optional paint colour.
  * v8: earned rewards (XP and the receipt for each finished quest).
  * v9: an encounter in progress (the regulator: where each gauge stands, which try this is).
- *     D63 adds an optional `cleared` list to v9 (the open land's wild trees, rocks and bushes taken away);
+ *     D65 adds an optional `cleared` list to v9 (the open land's wild trees, rocks and bushes taken away);
  *     a save without it has cleared nothing, so no version step is needed.
  */
 export const SAVE_SCHEMA_VERSION = 9;
@@ -50,7 +50,7 @@ export interface Save {
   readonly writeCount: number;
   readonly worldRevision: number;
   readonly edits: readonly { readonly cell: Vec3i; readonly material: string; readonly rotation: Rotation; readonly shape: ShapeId; readonly color: string | null }[];
-  /** wild scenery ids cleared from the open land (D63); missing in saves from before it */
+  /** wild scenery ids cleared from the open land (D65); missing in saves from before it */
   readonly cleared?: readonly string[];
   readonly checkpoint: readonly [number, number, number];
   readonly heading: number;

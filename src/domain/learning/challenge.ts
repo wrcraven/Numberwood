@@ -19,8 +19,9 @@ export const READINESS: readonly Readiness[] = ['counting', 'adding', 'multiplyi
 
 /**
  * The grade the child (or a grown-up) gives at the start. Optional, kept only
- * in the local save, never shown as a label; it only picks the starting tier,
- * then performance adapts (chooseTier). Same outcomes and rewards for all.
+ * in the local save, never shown as a label; it picks the starting tier (each
+ * job has a question written for every grade, tier = grade), then performance
+ * adapts grade by grade (chooseTier). Same outcomes and rewards for all.
  */
 export type Grade = 'K' | '1' | '2' | '3' | '4' | '5' | '6';
 export const GRADES: readonly Grade[] = ['K', '1', '2', '3', '4', '5', '6'];
@@ -66,6 +67,8 @@ export interface Pending {
   readonly submissionIds: readonly string[];
   /** the animated explainer was shown (support, like a hint; it never states the answer) */
   readonly explained?: boolean;
+  /** asked one grade below the working grade as spaced review (repeatable jobs); never moves the working grade */
+  readonly review?: boolean;
 }
 
 export interface AttemptRecord {
@@ -81,6 +84,8 @@ export interface AttemptRecord {
   readonly hintsShown: number;
   readonly misconception: string | null;
   readonly at: number;
+  /** the grade the question was written for (missing on records from before grade questions) */
+  readonly grade?: number;
 }
 
 export interface ResolutionRecord {
@@ -89,6 +94,8 @@ export interface ResolutionRecord {
   readonly skillId: string;
   readonly result: ResultType;
   readonly at: number;
+  /** the grade the question was written for (missing on records from before grade questions) */
+  readonly grade?: number;
 }
 
 export interface Token {
@@ -118,7 +125,12 @@ export const initialLearning = (readiness: Readiness = 'unsure', grade: Grade | 
   readiness, grade, counter: 0, pending: null, attempts: [], resolutions: [], tokens: [],
 });
 
-const START_TIER: Readonly<Record<Readiness, number>> = { counting: 0, adding: 1, multiplying: 2, fractions_ratios: 3, unsure: 1 };
+/** Starting tier (= grade) when no grade was given, from the older readiness choice. */
+const START_TIER: Readonly<Record<Readiness, number>> = { counting: 0, adding: 1, multiplying: 3, fractions_ratios: 5, unsure: 1 };
+const GRADE_INDEX: Readonly<Record<Grade, number>> = { K: 0, '1': 1, '2': 2, '3': 3, '4': 4, '5': 5, '6': 6 };
+
+/** The tier a child starts from: the grade they gave, or their readiness. */
+export const startTier = (ls: Pick<LearningState, 'grade' | 'readiness'>): number => (ls.grade ? GRADE_INDEX[ls.grade] : START_TIER[ls.readiness]);
 
 export function variantFor(ctx: ChallengeContext, p: Pick<Pending, 'skillId' | 'tier'>): VariantInstance {
   const v = ctx.tiers.find((t) => t.skillId === p.skillId) ?? ctx.alternates.find((t) => t.skillId === p.skillId);
@@ -126,22 +138,61 @@ export function variantFor(ctx: ChallengeContext, p: Pick<Pending, 'skillId' | '
   return v;
 }
 
+/** Adaptation thresholds (versioned with the learning engine, design/LEARNING_ENGINE.md). */
+export const ADAPT = { stepDownErrors: 2, errorWindow: 3, stepUpIndependent: 2, reviewEvery: 3 } as const;
+
 /**
- * Deterministic adaptation v1: start from the readiness tier; after 2
- * first-attempt errors in the last 3 comparable items, step down one tier;
- * after 2 independent successes at that tier, probe one tier up. One error
- * never changes placement.
+ * The child's working grade, adapted from their starting grade (v2).
+ * Replays the evidence in time order: at the working grade, 2 first-attempt
+ * errors among the last 3 first answers step down one grade; 2 independent
+ * solves (no hint, first answer right) step up one grade. Each step starts a
+ * fresh count. Only questions written for the working grade count (review
+ * questions from the grade below never move it). One error never changes
+ * placement. Records from before grade questions carry no grade and are
+ * ignored. Evidence from every job counts, so the grade follows the child,
+ * not the job.
  */
+export function workingGrade(ls: LearningState, maxGrade = 6): number {
+  let g = Math.min(maxGrade, startTier(ls));
+  type Ev = { at: number; kind: 'first_error' | 'first_right' | 'independent' };
+  const events: (Ev & { grade: number })[] = [];
+  for (const a of ls.attempts) if (a.grade !== undefined && a.attemptNumber === 1) events.push({ at: a.at, grade: a.grade, kind: a.correct ? 'first_right' : 'first_error' });
+  for (const r of ls.resolutions) if (r.grade !== undefined && r.result === 'independent') events.push({ at: r.at, grade: r.grade, kind: 'independent' });
+  // stable sort keeps an attempt before the resolution it led to
+  events.sort((x, y) => x.at - y.at);
+  let firsts: boolean[] = [];
+  let independent = 0;
+  for (const e of events) {
+    if (e.grade !== g) continue;
+    if (e.kind === 'independent') independent++;
+    else firsts = [...firsts, e.kind === 'first_right'].slice(-ADAPT.errorWindow);
+    if (firsts.filter((ok) => !ok).length >= ADAPT.stepDownErrors && g > 0) {
+      g--;
+      firsts = [];
+      independent = 0;
+    } else if (independent >= ADAPT.stepUpIndependent && g < maxGrade) {
+      g++;
+      firsts = [];
+      independent = 0;
+    }
+  }
+  return g;
+}
+
+/** The tier to ask in this context now: the working grade (contexts have one tier per grade). */
 export function chooseTier(ls: LearningState, ctx: ChallengeContext): number {
-  const max = ctx.tiers.length - 1;
-  let tier = Math.min(max, START_TIER[ls.readiness]);
-  const skill = ctx.tiers[tier]!.skillId;
-  const firsts = ls.attempts.filter((a) => a.skillId === skill && a.attemptNumber === 1).slice(-3);
-  const errors = firsts.filter((a) => !a.correct).length;
-  const independent = new Set(ls.resolutions.filter((r) => r.skillId === skill && r.result === 'independent').map((r) => r.instanceId)).size;
-  if (errors >= 2) tier = Math.max(0, tier - 1);
-  else if (independent >= 2) tier = Math.min(max, tier + 1);
-  return tier;
+  return Math.min(ctx.tiers.length - 1, workingGrade(ls, ctx.tiers.length - 1));
+}
+
+/**
+ * Spaced, interleaved review for a job asked again and again (the dial):
+ * every third question in it comes from one grade below the working grade,
+ * so earlier skills are retrieved again between the new ones.
+ */
+export function isReviewTurn(ls: LearningState, ctx: ChallengeContext): boolean {
+  if (!ctx.repeatable) return false;
+  const done = ls.resolutions.filter((r) => r.contextId === ctx.id && r.result !== 'abandoned').length;
+  return done % ADAPT.reviewEvery === ADAPT.reviewEvery - 1;
 }
 
 export type RequestResult =
@@ -164,17 +215,19 @@ export function requestChallenge(ls: LearningState, ctx: ChallengeContext, profi
   if (ls.pending && ls.pending.contextId === ctx.id) {
     if (ls.pending.contextVersion === ctx.version) return { kind: 'resumed', state: ls, pending: ls.pending, variant: variantFor(ctx, ls.pending) };
   }
-  return startPending(ls, ctx, profileId, chooseTier(ls, ctx));
+  const tier = chooseTier(ls, ctx);
+  if (tier > 0 && isReviewTurn(ls, ctx)) return startPending(ls, ctx, profileId, tier - 1, undefined, true);
+  return startPending(ls, ctx, profileId, tier);
 }
 
-function startPending(ls: LearningState, ctx: ChallengeContext, profileId: string, tier: number, skill?: SliceSkillId): RequestResult & { kind: 'new' } {
+function startPending(ls: LearningState, ctx: ChallengeContext, profileId: string, tier: number, skill?: SliceSkillId, review = false): RequestResult & { kind: 'new' } {
   const variant = skill ? variantFor(ctx, { skillId: skill, tier }) : ctx.tiers[tier]!;
   const counter = ls.counter + 1;
   const instanceId = `${ctx.id}#${counter}`;
   const pending: Pending = {
     instanceId, contextId: ctx.id, contextVersion: ctx.version, skillId: variant.skillId, tier,
     seed: hashSeed(`${profileId}:${instanceId}`), attempts: 0, firstCorrect: null, hintsBeforeFirst: 0,
-    hintsShown: 0, revealed: false, solved: false, submissionIds: [],
+    hintsShown: 0, revealed: false, solved: false, submissionIds: [], ...(review ? { review: true } : {}),
   };
   return { kind: 'new', state: { ...ls, counter, pending }, pending, variant };
 }
@@ -227,7 +280,7 @@ export function submitAnswer(ls: LearningState, ctx: ChallengeContext, inputs: r
   const record: AttemptRecord = {
     attemptId: `${p.instanceId}:${attemptNumber}`, instanceId: p.instanceId, skillId: v.skillId, templateId: v.templateId,
     representation: v.representation.kind, seed: p.seed, response: evaluation.normalized, correct, attemptNumber,
-    hintsShown: p.hintsShown, misconception: mis?.tag ?? null, at: now,
+    hintsShown: p.hintsShown, misconception: mis?.tag ?? null, at: now, ...(p.review ? {} : { grade: v.grade }),
   };
   const next: Pending = {
     ...p, submissionIds, attempts: attemptNumber, solved: correct,
@@ -283,7 +336,7 @@ export function resolveChallenge(ls: LearningState, ctx: ChallengeContext, now: 
   const result = classify(p);
   if (!result) return { state: ls, token: null };
   const token: Token = { id: `tok:${p.instanceId}`, contextId: ctx.id, contextVersion: ctx.version, instanceId: p.instanceId, result, energy: [...ctx.energyConfiguration], consumed: false };
-  const resolution: ResolutionRecord = { instanceId: p.instanceId, contextId: ctx.id, skillId: p.skillId, result, at: now };
+  const resolution: ResolutionRecord = { instanceId: p.instanceId, contextId: ctx.id, skillId: p.skillId, result, at: now, ...(p.review ? {} : { grade: variantFor(ctx, p).grade }) };
   return { state: { ...ls, pending: null, tokens: [...pruneUsed(ls.tokens, ctx), token], resolutions: [...ls.resolutions, resolution] }, token };
 }
 
@@ -296,16 +349,17 @@ function pruneUsed(tokens: readonly Token[], ctx: ChallengeContext): readonly To
   return tokens.filter((t) => !drop.has(t.id));
 }
 
-/** Swap to a different question for the same job (easier one step, or the next kind at the lowest tier). */
+/** Swap to a different question for the same job: a same-grade alternative first (e.g. an equation instead of a ratio), then one grade easier (from kindergarten, grade 1). */
 export function switchQuestion(ls: LearningState, ctx: ChallengeContext, profileId: string, now: number): RequestResult {
   const p = ls.pending;
   if (!p || p.contextId !== ctx.id || p.solved) return requestChallenge(ls, ctx, profileId);
   const abandoned: ResolutionRecord = { instanceId: p.instanceId, contextId: ctx.id, skillId: p.skillId, result: 'abandoned', at: now };
   const base: LearningState = { ...ls, pending: null, resolutions: [...ls.resolutions, abandoned] };
   const top = ctx.tiers.length - 1;
-  // at the top tier, offer the same-level alternative first (e.g. fractions instead of ratio)
-  const alt = p.tier === top ? ctx.alternates.find((a) => a.skillId !== p.skillId) : undefined;
-  if (alt) return startPending(base, ctx, profileId, top, alt.skillId);
+  const current = variantFor(ctx, p);
+  // from a grade's main question, its same-grade alternative comes first; from an alternative, one grade easier
+  const alt = ctx.tiers[current.grade]?.skillId === p.skillId ? ctx.alternates.find((a) => a.grade === current.grade) : undefined;
+  if (alt) return startPending(base, ctx, profileId, current.grade, alt.skillId);
   const tier = p.tier > 0 ? p.tier - 1 : Math.min(top, 1);
   return startPending(base, ctx, profileId, tier);
 }
@@ -352,19 +406,24 @@ export function validateLearningState(raw: unknown, contexts: readonly Challenge
     if (typeof p.revealed !== 'boolean' || typeof p.solved !== 'boolean' || !(p.firstCorrect === null || typeof p.firstCorrect === 'boolean')) return null;
     if (p.explained !== undefined && typeof p.explained !== 'boolean') return null;
     if (typeof p.instanceId !== 'string' || !Array.isArray(p.submissionIds) || !p.submissionIds.every((x) => typeof x === 'string')) return null;
+    if (p.review !== undefined && typeof p.review !== 'boolean') return null;
+    let v: VariantInstance | null;
     try {
-      const v = variantFor(ctx, { skillId: p.skillId as SliceSkillId, tier: p.tier });
-      if (p.hintsShown > v.hints.length) return null;
+      v = variantFor(ctx, { skillId: p.skillId as SliceSkillId, tier: p.tier });
     } catch {
-      return null;
+      // a question from before the grade questions: it is no longer asked, so it is dropped and the next visit asks this grade's question
+      v = null;
     }
-    pending = p as unknown as Pending;
+    if (v && p.hintsShown > v.hints.length) return null;
+    pending = v ? ({ ...p, tier: v.grade } as unknown as Pending) : null;
   }
   for (const a of raw.attempts) {
     if (!isObj(a) || typeof a.attemptId !== 'string' || typeof a.skillId !== 'string' || typeof a.correct !== 'boolean' || !isInt(a.attemptNumber) || typeof a.response !== 'string') return null;
+    if (a.grade !== undefined && !(isInt(a.grade) && a.grade <= 6)) return null;
   }
   for (const r of raw.resolutions) {
     if (!isObj(r) || typeof r.instanceId !== 'string' || !RESULTS.includes(String(r.result))) return null;
+    if (r.grade !== undefined && !(isInt(r.grade) && r.grade <= 6)) return null;
   }
   const tokenIds = new Set<string>();
   for (const t of raw.tokens) {

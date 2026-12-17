@@ -1,5 +1,5 @@
 import { expect, test, type Page } from '@playwright/test';
-import { flush, isTouch, place, readConversation, reachPlan, snap, start, talk } from './helpers.ts';
+import { answerQuestion, flush, isTouch, place, questionInfo, readConversation, reachPlan, snap, start, talk } from './helpers.ts';
 
 const answer = async (page: Page, values: string[]) => {
   const boxes = page.locator('#challenge-answers input');
@@ -23,7 +23,7 @@ test.describe('M1 bridge plan question', () => {
     const errors: string[] = [];
     await start(page, errors, 'K');
     await reachPlan(page);
-    await expect(page.locator('#challenge-prompt')).toHaveText('Count the highlighted deck tiles.');
+    await expect(page.locator('#challenge-prompt')).toHaveText('Count the deck tiles. How many tiles does the deck need?');
     await expect(page.locator('#challenge-picture .tile')).toHaveCount(12);
     await expectPanelFits(page);
     await page.screenshot({ path: `artifacts/screens/${info.project.name}-plan-counting.png` });
@@ -82,7 +82,7 @@ test.describe('M1 bridge plan question', () => {
     test.skip(isTouch(info.project.name), 'same logic as desktop; phone layout is covered above');
     await start(page, [], '1');
     await reachPlan(page);
-    await expect(page.locator('#challenge-prompt')).toContainText('How many in all?');
+    await expect(page.locator('#challenge-prompt')).toContainText('6 + 6 = ?');
     await page.locator('#btn-hint').click();
     await answer(page, ['7']);
     await expect(page.locator('#challenge-feedback')).toContainText('Not quite');
@@ -100,7 +100,7 @@ test.describe('M1 bridge plan question', () => {
     await place(page, 18.6, 7.4);
     await talk(page); // walking up to the inventor starts the conversation by itself
     await readConversation(page);
-    await expect(page.locator('#challenge-prompt')).toContainText('How many in all?');
+    await expect(page.locator('#challenge-prompt')).toContainText('6 + 6 = ?');
     await expect(page.locator('#challenge-hints li')).toHaveCount(1);
     await expect(page.locator('#btn-reveal')).toBeHidden();
 
@@ -136,5 +136,37 @@ test.describe('M1 bridge plan question', () => {
     const s = await snap(page);
     expect(s.learning.pending?.solved).toBe(true);
     expect(s.story.quests['q_bridge_01']!.stage).toBe('plan');
+  });
+
+  test('every starting grade gets its own deck question, picture and answer boxes, and each fits on screen', async ({ browser }, info) => {
+    test.setTimeout(300_000);
+    const expected: [string, RegExp, string, number][] = [
+      ['K', /Count the deck tiles/, 'K.CC.B.5', 1],
+      ['1', /6 \+ 6 = \?/, '1.OA.C.6', 1],
+      ['2', /Skip-count by 2s on the number line/, '2.OA.C.4', 1],
+      ['3', /area in square tiles/, '3.MD.C.7', 1],
+      ['4', /takes 1\/3 of the 12 units/, '4.NF.B.4', 2],
+      ['5', /twice as much/, '5.NF.B.5', 2],
+      ['6', /1:2 ratio/, '6.RP.A.3', 2],
+    ];
+    for (const [grade, prompt, standard, boxes] of expected) {
+      const { viewport, baseURL, hasTouch, isMobile } = info.project.use;
+      const context = await browser.newContext({ ...(viewport ? { viewport } : {}), ...(baseURL ? { baseURL } : {}), hasTouch: !!hasTouch, isMobile: !!isMobile }); // a new player
+      const page = await context.newPage();
+      const errors: string[] = [];
+      await start(page, errors, grade);
+      await reachPlan(page);
+      await expect(page.locator('#challenge-prompt')).toHaveText(prompt);
+      expect(await questionInfo(page)).toMatchObject({ grade: grade === 'K' ? 0 : Number(grade), standard });
+      await expect(page.locator('#challenge-answers input')).toHaveCount(boxes);
+      if (grade === '2') await expect(page.locator('#challenge-picture svg.numline .hop')).toHaveCount(6);
+      await expectPanelFits(page);
+      await page.screenshot({ path: `artifacts/screens/${info.project.name}-grade-${grade}-plan.png` });
+      await answerQuestion(page);
+      const s = await snap(page);
+      expect(s.learning.grade).toBe(grade);
+      expect(errors.filter((e) => !e.includes('GPU stall'))).toEqual([]);
+      await context.close();
+    }
   });
 });

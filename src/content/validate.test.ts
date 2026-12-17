@@ -13,7 +13,7 @@ describe('content validation', () => {
     expect(r.errors).toEqual([]);
   });
   it.each<[string, (s: Record<string, any>) => void, RegExp]>([ // eslint-disable-line @typescript-eslint/no-explicit-any
-    ['wrong bridge answer', (s) => (s.bridge.variants[2].answer = 13), /multiply_facts: answer 13/],
+    ['wrong bridge answer', (s) => (s.bridge.variants[2].answer = 13), /equal_groups: answer 13/],
     ['prompt drift', (s) => (s.bridge.variants[1].prompt = 'There are 6 tiles in 3 rows. How many in all?'), /prompt differs/],
     ['non-conserving energy', (s) => (s.bridge.energy_configuration = [4, 9]), /conserve/],
     ['unequal wheel shares', (s) => (s.wheel.branches = [3, 4, 5]), /equal shares/],

@@ -27,6 +27,8 @@ export interface InputCallbacks {
   onOrbit(dx: number, dy: number): void;
   onZoom(delta: number): void;
   onTap(clientX: number, clientY: number): void;
+  /** may a touch on the open world bring the joystick to the finger? (walking, not building) */
+  canFloat(): boolean;
 }
 
 export class InputController {
@@ -96,20 +98,29 @@ export class InputController {
     onEl(joystick, 'pointermove', (e) => { if (e.pointerId === this.joy.pointer) this.updateJoy(e); });
     const endJoy = (e: PointerEvent) => {
       if (e.pointerId !== this.joy.pointer) return;
-      this.joy = { x: 0, y: 0, pointer: -1 };
-      this.knob.style.transform = 'translate(-50%, -50%)';
+      this.resetJoy();
     };
     onEl(joystick, 'pointerup', endJoy);
     onEl(joystick, 'pointercancel', endJoy);
     onEl(joystick, 'lostpointercapture', endJoy);
 
-    // canvas: drag orbits, a short tap picks
+    // canvas: a touch while walking brings the joystick under the finger (it follows wherever the
+    // player touches); otherwise a drag orbits (a second finger, or the mouse) and a short tap picks
     onEl(canvas, 'pointerdown', (e) => {
+      if (e.pointerType !== 'mouse' && this.joy.pointer === -1 && this.cb.canFloat()) {
+        e.preventDefault();
+        this.floatJoy(e.clientX, e.clientY);
+        this.joy.pointer = e.pointerId;
+        canvas.setPointerCapture(e.pointerId);
+        this.updateJoy(e);
+        return;
+      }
       if (this.drag.pointer !== -1) return;
       this.drag = { pointer: e.pointerId, startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, moved: false };
       canvas.setPointerCapture(e.pointerId);
     });
     onEl(canvas, 'pointermove', (e) => {
+      if (e.pointerId === this.joy.pointer) return this.updateJoy(e);
       const d = this.drag;
       if (e.pointerId !== d.pointer) return;
       if (!d.moved && Math.hypot(e.clientX - d.startX, e.clientY - d.startY) > 8) d.moved = true;
@@ -118,6 +129,7 @@ export class InputController {
       d.lastY = e.clientY;
     });
     const endDrag = (e: PointerEvent, cancelled: boolean) => {
+      if (e.pointerId === this.joy.pointer) return this.resetJoy();
       const d = this.drag;
       if (e.pointerId !== d.pointer) return;
       if (!d.moved && !cancelled) this.cb.onTap(e.clientX, e.clientY);
@@ -125,12 +137,38 @@ export class InputController {
     };
     onEl(canvas, 'pointerup', (e) => endDrag(e, false));
     onEl(canvas, 'pointercancel', (e) => endDrag(e, true));
-    onEl(canvas, 'lostpointercapture', (e) => { if (e.pointerId === this.drag.pointer) this.drag.pointer = -1; });
+    onEl(canvas, 'lostpointercapture', (e) => {
+      if (e.pointerId === this.joy.pointer) this.resetJoy();
+      if (e.pointerId === this.drag.pointer) this.drag.pointer = -1;
+    });
     onEl(canvas, 'wheel', (e) => {
       e.preventDefault();
       this.cb.onZoom(Math.sign(e.deltaY));
     }, { passive: false });
     onEl(canvas, 'contextmenu', (e) => e.preventDefault());
+  }
+
+  /** Move the joystick so its centre sits under the finger. */
+  private floatJoy(clientX: number, clientY: number): void {
+    const host = (this.joystick.offsetParent as HTMLElement | null) ?? document.body;
+    const h = host.getBoundingClientRect();
+    const r = this.joystick.getBoundingClientRect();
+    const half = r.width / 2 || 66;
+    const st = this.joystick.style;
+    st.left = `${clientX - h.left - half}px`;
+    st.top = `${clientY - h.top - half}px`;
+    st.right = 'auto';
+    st.bottom = 'auto';
+    this.joystick.classList.add('floating');
+  }
+
+  /** Let go: the knob centres and the joystick goes back to its resting place. */
+  private resetJoy(): void {
+    this.joy = { x: 0, y: 0, pointer: -1 };
+    this.knob.style.transform = 'translate(-50%, -50%)';
+    const st = this.joystick.style;
+    st.left = st.top = st.right = st.bottom = '';
+    this.joystick.classList.remove('floating');
   }
 
   private updateJoy(e: PointerEvent): void {
@@ -172,8 +210,7 @@ export class InputController {
   clear(): void {
     this.held.clear();
     this.jumpQueued = false;
-    this.joy = { x: 0, y: 0, pointer: -1 };
-    this.knob.style.transform = 'translate(-50%, -50%)';
+    this.resetJoy();
     this.drag.pointer = -1;
   }
 

@@ -1,5 +1,5 @@
 /**
- * Models for the big builder's kit (D64): every piece in
+ * Models for the big builder's kit (D66): every piece in
  * src/domain/world/kitShapes.ts, made from the same small procedural parts
  * as the first kit (original shapes, no external assets). The body layer
  * takes the chosen material or paint; trim keeps its own colours; glow

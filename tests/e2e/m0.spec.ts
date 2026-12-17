@@ -58,6 +58,34 @@ test.describe('M0 woodland', () => {
     expect(after.onGround).toBe(true);
   });
 
+  test('touch anywhere on the world while walking: the joystick comes to the finger and walks; letting go sends it back', async ({ page }, info) => {
+    test.skip(!isTouch(info.project.name), 'touch only');
+    const errors: string[] = [];
+    await start(page, errors);
+    const rest = (await page.locator('#joystick').boundingBox())!;
+    const vp = page.viewportSize()!;
+    // well away from the joystick's resting place: the upper middle of the screen
+    const x = Math.round(vp.width * 0.55), y = Math.round(vp.height * 0.45);
+    const before = await snap(page);
+    const cdp = await page.context().newCDPSession(page);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x, y }] });
+    const j = (await page.locator('#joystick').boundingBox())!;
+    expect(Math.abs(j.x + j.width / 2 - x)).toBeLessThan(3);
+    expect(Math.abs(j.y + j.height / 2 - y)).toBeLessThan(3);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x, y: y - j.height / 2 }] });
+    await page.waitForTimeout(700);
+    await cdp.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] });
+    await cdp.detach();
+    await page.waitForTimeout(200);
+    const after = await snap(page);
+    expect(Math.hypot(after.avatar[0] - before.avatar[0], after.avatar[2] - before.avatar[2])).toBeGreaterThan(1);
+    expect(after.avatar[2]).toBeGreaterThan(before.avatar[2]);
+    const back = (await page.locator('#joystick').boundingBox())!;
+    expect(back.x).toBeCloseTo(rest.x, 0);
+    expect(back.y).toBeCloseTo(rest.y, 0);
+    expect(errors.filter((e) => !e.includes('GPU stall'))).toEqual([]);
+  });
+
   test('build, save, reload: the block persists; invalid edit is explained and changes nothing', async ({ page }, info) => {
     const errors: string[] = [];
     await start(page, errors);

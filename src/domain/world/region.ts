@@ -9,7 +9,7 @@ import { cellKey, type Rotation, type Vec3i } from './grid.ts';
  * protected: the village's own (never built on); community_project: a guided
  * repair; personal_plot: the explorer's meadow; wilderness: looked at, not
  * built on; open_land: the wide land around the village, free to build on,
- * with wild scenery that can be cleared (D63). Unzoned cells are wilderness.
+ * with wild scenery that can be cleared (D65). Unzoned cells are wilderness.
  */
 export type ZoneKind = 'protected' | 'community_project' | 'personal_plot' | 'wilderness' | 'open_land';
 export type Permission = ZoneKind | 'out_of_bounds';
@@ -55,7 +55,7 @@ export interface Region {
   readonly waterSurfaceY: number;
   /** authored solid scenery cells (tree trunks, workshop walls) keyed by cellKey */
   readonly scenerySolids: ReadonlySet<string>;
-  /** scenery cells the explorer may clear (wild trees, rocks, bushes in the open land): cellKey → scenery id (D63) */
+  /** scenery cells the explorer may clear (wild trees, rocks, bushes in the open land): cellKey → scenery id (D65) */
   readonly removableScenery?: ReadonlyMap<string, string>;
   readonly zones: readonly Zone[];
   readonly spawn: readonly [number, number, number];
