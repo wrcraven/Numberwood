@@ -1073,6 +1073,9 @@ async function boot(): Promise<void> {
       finishMoss: () => game.finishMossForTest(),
       finishChapterOne: () => game.finishChapterOneForTest(),
       finishNotes: () => game.finishNotesForTest(),
+      finishOrchestra: () => game.finishOrchestraForTest(),
+      finishPost: () => game.finishPostForTest(),
+      finishRecord: () => game.finishRecordForTest(),
       /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
       placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),
       /** test setup only: turn the camera so "forward" is a known compass direction (and optionally tilt and pull back) */

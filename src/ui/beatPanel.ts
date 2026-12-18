@@ -6,7 +6,7 @@
  * decides whether the board is right: the Game (and rhythm.ts) does.
  */
 import type { Game, ListenResult } from '../app/game.ts';
-import { BOARD_TEXT } from '../domain/magic/rhythm.ts';
+import { boardText, BOARD_TEXT } from '../domain/magic/rhythm.ts';
 
 export interface BeatPanelDeps {
   game: Game;
@@ -31,13 +31,15 @@ export class BeatPanel {
   /** a playback or "listen along" in progress (the bells wait while it plays) */
   private busy = false;
   private run = 0;
+  /** the lines for the board being set */
+  private text: ReturnType<typeof boardText> = BOARD_TEXT;
 
   constructor(deps: BeatPanelDeps) {
     this.deps = deps;
     $('btn-board-listen').addEventListener('click', () => void this.listen());
     $('btn-board-help').addEventListener('click', () => void this.help());
     $('btn-board-close').addEventListener('click', () => this.close());
-    $('btn-board-read').addEventListener('click', () => this.deps.speakAll([BOARD_TEXT.intro, ...($('board-feedback').textContent ? [$('board-feedback').textContent!] : [])]));
+    $('btn-board-read').addEventListener('click', () => this.deps.speakAll([this.text.intro, ...($('board-feedback').textContent ? [$('board-feedback').textContent!] : [])]));
     this.el.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();
@@ -62,15 +64,20 @@ export class BeatPanel {
   show(): boolean {
     const { game } = this.deps;
     if (!game.boardReady()) return false;
-    const v = game.stationView();
-    $('board-plan').textContent = `Hang a cup on every bell where the chime-wings chime. They chime every ${v.chimes[0]} beats.`;
-    this.build(v.cups.length);
+    const r = game.boardRhythm()!;
+    const v = r.voice;
+    $('board-plan').textContent = v
+      ? `Hang a cup on every bell where the ${v.who} ${v.does}. ${v.plural ? 'They' : 'It'} ${v.does} every ${r.every} beats.`
+      : `Hang a cup on every bell where the chime-wings chime. They chime every ${r.every} beats.`;
+    $('board-title').textContent = v ? `The ${v.who}'s row` : 'The beat board';
+    this.text = boardText(r);
+    this.build(r.beats);
     this.setFeedback('', 'info');
     $('btn-board-help').hidden = true;
     this.render();
     this.el.hidden = false;
     this.el.querySelector<HTMLButtonElement>('.bell')?.focus({ preventScroll: true });
-    this.deps.speak(BOARD_TEXT.intro);
+    this.deps.speak(this.text.intro);
     return true;
   }
 
@@ -147,7 +154,9 @@ export class BeatPanel {
   private async listen(): Promise<void> {
     if (this.busy) return;
     const { game } = this.deps;
-    const chimes = game.stationView().chimes;
+    const r0 = game.boardRhythm();
+    if (!r0) return;
+    const chimes = Array.from({ length: Math.floor(r0.beats / r0.every) }, (_, i) => (i + 1) * r0.every);
     const id = ++this.run;
     this.busy = true;
     this.render();
@@ -158,10 +167,10 @@ export class BeatPanel {
     const r = game.listen();
     if (!r) return;
     if (r.kind === 'refused') {
-      const text = r.offerHelp ? `${r.text} ${BOARD_TEXT.help_hint}` : r.text;
+      const text = r.offerHelp ? `${r.text} ${this.text.help_hint}` : r.text;
       this.setFeedback(text, 'try_again');
       $('btn-board-help').hidden = !r.offerHelp;
-      this.deps.speakAll(r.offerHelp ? [r.text, BOARD_TEXT.help_hint] : [r.text]);
+      this.deps.speakAll(r.offerHelp ? [r.text, this.text.help_hint] : [r.text]);
       this.render();
       return;
     }
@@ -177,8 +186,8 @@ export class BeatPanel {
     if (!steps.length) return;
     const id = ++this.run;
     this.busy = true;
-    this.setFeedback(BOARD_TEXT.helping, 'info');
-    this.deps.speak(BOARD_TEXT.helping);
+    this.setFeedback(this.text.helping, 'info');
+    this.deps.speak(this.text.helping);
     if (!this.deps.reducedMotion()) {
       this.render(steps[0]!.map(() => false));
       for (const s of steps) {

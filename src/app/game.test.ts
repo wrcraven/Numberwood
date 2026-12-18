@@ -5,7 +5,7 @@ import { STORY } from '../content/story.ts';
 import { CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { ENCOUNTERS } from '../content/encounters.ts';
 import { PROJECTS } from '../content/projects.ts';
-import { WOODLAND } from '../content/woodland.ts';
+import { secondPostCells, WOODLAND } from '../content/woodland.ts';
 import type { Vec3i } from '../domain/world/grid.ts';
 import { MemoryBackend, SaveStore, worldFromSave, type Save, type Settings } from '../persistence/save.ts';
 import { isSolid } from '../domain/world/state.ts';
@@ -944,7 +944,7 @@ describe('chapter 2, quest 1: chimes after dark (listening station)', () => {
     expect(game.progress.xp).toBe(160);
     // fix it by hand: take down the wrong cups, hang 3 and 9
     for (const b of [2, 4, 8, 10, 3, 9]) game.toggleCup(b);
-    expect(game.stationView()).toEqual({ listening: false, cups: [false, false, true, false, false, true, false, false, true, false, false, true], chimes: [3, 6, 9, 12] });
+    expect(game.stationView()).toMatchObject({ listening: false, cups: [false, false, true, false, false, true, false, false, true, false, false, true], chimes: [3, 6, 9, 12], knocksSet: false });
     r = game.listen()!;
     expect(r.kind).toBe('listening');
     if (r.kind !== 'listening') return;
@@ -977,6 +977,176 @@ describe('chapter 2, quest 1: chimes after dark (listening station)', () => {
     expect(ctx.tiers).toHaveLength(7);
     expect(ctx.tiers.map((v) => v.standard)).toEqual(['K.CC.B.5', '1.OA.C.6', '2.OA.C.4', '3.OA.A.2', '4.OA.B.4', '5.OA.B.3', '6.RP.A.2']);
     expect(ctx.tiers.map((v) => v.answer.map(toString).join(', '))).toEqual(['12', '6', '12', '4', '12', '3, 12', '3']);
+    expect(ctx.energyConfiguration).toEqual([3, 6, 9, 12]);
+  });
+});
+
+describe('chapter 2, quest 2: the crow\'s orchestra (the shutter\'s row)', () => {
+  it('the crow sends you to the shutter; its own row of cups, wrong then right; then the latch; paid once', async () => {
+    const first = finishingGame(await chapterOneDoneSave());
+    expect(first.game.finishNotesForTest()).toBe(true);
+    await first.game.flush();
+    const { game, backend, rewards } = finishingGame({ ...first.game.snapshot(), schemaVersion: 9, writeCount: 7 });
+    expect(game.activeQuestId()).toBe('q_notes_02');
+    expect(game.goal()?.id).toBe('npc_crow');
+    game.placeAvatarForTest(17.6, 28.8);
+    expect(said(game.interact('npc_crow'))).toMatch(/drummer/);
+    expect(game.goal()?.id).toBe('poi_mill_shutter');
+    game.placeAvatarForTest(29.5, 24.6);
+    expect(game.nearbyTarget()?.id).toBe('poi_mill_shutter');
+    expect(said(game.interact())).toMatch(/shutter on the mill hut swings loose/);
+    expect(game.story.journal).toContain('j_shutter_seen');
+    game.placeAvatarForTest(22.6, 28.4);
+    expect(game.interact()).toMatchObject({ challenge: 'knock_plan' });
+    expect(game.toggleCup(4)).toBeNull();
+    const view = game.openChallenge('knock_plan')!;
+    expect(view.title).toBe("The shutter's row");
+    expect(game.submitChallenge('knock_plan', view.variant.answer.map(toString))?.tone).toBe('correct');
+    game.applyChallenge('knock_plan');
+    expect(game.boardRhythm()?.every).toBe(4);
+    expect(game.interact()).toMatchObject({ board: true });
+    // the chime-wings' beats are the wrong row here
+    for (const b of [3, 6, 9, 12]) game.toggleCup(b);
+    let r = game.listen()!;
+    expect(r).toMatchObject({ kind: 'refused', text: 'Beat 3 rang, but the shutter was quiet then. Its first knock comes after 4 beats.' });
+    for (const b of [3, 6, 9, 4]) game.toggleCup(b);
+    r = game.listen()!;
+    expect(r).toMatchObject({ kind: 'refused', text: 'The shutter knocked on beat 8, but there was no cup there to catch it.', offerHelp: true });
+    game.toggleCup(8);
+    expect(game.stationView()).toMatchObject({ listening: true, knocks: [false, false, false, true, false, false, false, true, false, false, false, true], knockBeats: [4, 8, 12], knocksSet: false, shutter: 'knocking' });
+    r = game.listen()!;
+    expect(r.kind).toBe('listening');
+    if (r.kind !== 'listening') return;
+    expect(said(r)).toMatch(/on beat 12, both at once/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_notes_02_v1']);
+    expect(game.progress.xp).toBe(240);
+    expect(game.story.quests['q_notes_02']!.stage).toBe('latch');
+    expect(game.stationView().knocksSet).toBe(true);
+    expect(game.goal()?.id).toBe('poi_mill_shutter');
+    game.placeAvatarForTest(29.5, 24.6);
+    expect(said(game.interact())).toMatch(/latch the shutter.*what are they keeping time with/);
+    expect(game.story.quests['q_notes_02']!.stage).toBe('done');
+    expect(game.stationView().shutter).toBe('latched');
+    expect(game.story.journal).toEqual(expect.arrayContaining(['j_two_patterns', 'j_crow_rethinks']));
+    expect(said(game.interact())).toMatch(/Not a knock/);
+    expect(game.progress.xp).toBe(240);
+    await game.flush();
+    const later = await reloadGame(backend);
+    expect(later.game.stationView()).toMatchObject({ listening: true, knocksSet: true });
+    expect(later.game.story.flags).toContain('shutter_latched');
+  });
+
+  it('a child who listens along slowly finishes the same way', async () => {
+    const { game } = finishingGame(await chapterOneDoneSave());
+    expect(game.finishNotesForTest()).toBe(true);
+    expect(game.finishOrchestraForTest()).toBe(true);
+    expect(game.progress.xp).toBe(240);
+  });
+
+  it('every grade asks about the same two patterns and needs the same knock cups', () => {
+    const ctx = CHALLENGE_CONTEXTS.find((c) => c.id === 'knock_plan')!;
+    expect(ctx.tiers.map((v) => v.standard)).toEqual(['K.CC.A.2', '1.OA.A.2', '2.OA.C.4', '3.OA.A.2', '4.OA.C.5', '5.OA.B.3', '6.RP.A.1']);
+    expect(ctx.tiers.map((v) => v.answer.map(toString).join(', '))).toEqual(['8', '12', '12', '3', '16, 20', '4, 3', '4, 3']);
+    expect(ctx.energyConfiguration).toEqual([4, 8, 12]);
+  });
+});
+
+describe('chapter 2, quest 3: a second listening post', () => {
+  it('the hedgehog sends you to the plot; the post must really be built; the bells ring; paid once', async () => {
+    const first = finishingGame(await chapterOneDoneSave());
+    expect(first.game.finishNotesForTest()).toBe(true);
+    expect(first.game.finishOrchestraForTest()).toBe(true);
+    await first.game.flush();
+    const { game, backend, rewards } = finishingGame({ ...first.game.snapshot(), schemaVersion: 9, writeCount: 7 });
+    expect(game.activeQuestId()).toBe('q_notes_03');
+    expect(game.goal()?.id).toBe('npc_hedgehog');
+    expect(game.stationView().post).toEqual({ stakes: false, outline: [], bells: false });
+    game.placeAvatarForTest(23.9, 24.0);
+    expect(said(game.interact('npc_hedgehog'))).toMatch(/second listening post/);
+    expect(game.goal()?.id).toBe('poi_post_plot');
+    expect(game.stationView().post.stakes).toBe(true);
+    game.placeAvatarForTest(48.5, 24.4);
+    expect(game.nearbyTarget()?.id).toBe('poi_post_plot');
+    expect(said(game.interact())).toMatch(/3 blocks long and 2 blocks wide/);
+    expect(game.interact()).toMatchObject({ challenge: 'post_plan' });
+    expect(game.stationView().post.outline).toEqual(Array(12).fill(true));
+    const view = game.openChallenge('post_plan')!;
+    expect(view.title).toBe('The second post');
+    expect(game.submitChallenge('post_plan', view.variant.answer.map(toString))?.tone).toBe('correct');
+    game.applyChallenge('post_plan');
+    const cells = secondPostCells();
+    for (const c of cells.slice(0, 11)) expect(game.tryEditForTest({ type: 'place', cell: c, material: 'timber' }).kind).toBe('applied');
+    expect(game.stationView().post.outline.filter(Boolean)).toHaveLength(1);
+    // one spot still empty: nothing is paid
+    game.interact('poi_post_plot');
+    expect(rewards).toEqual([]);
+    expect(game.tryEditForTest({ type: 'place', cell: cells[11]!, material: 'timber' }).kind).toBe('applied');
+    expect(said(game.interact('poi_post_plot'))).toMatch(/They are following it/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_notes_03_v1']);
+    expect(game.progress.xp).toBe(280);
+    expect(game.story.quests['q_notes_03']!.stage).toBe('done');
+    expect(game.stationView().post).toEqual({ stakes: true, outline: [], bells: true });
+    expect(said(game.interact('poi_post_plot'))).toMatch(/ring every 3 beats/);
+    expect(game.progress.xp).toBe(280);
+    await game.flush();
+    const later = await reloadGame(backend);
+    expect(later.game.stationView().post.bells).toBe(true);
+    expect(later.game.activeQuestId()).toBe('q_notes_04');
+  });
+
+  it('every grade asks about the same 3 × 2 × 2 post', () => {
+    const ctx = CHALLENGE_CONTEXTS.find((c) => c.id === 'post_plan')!;
+    expect(ctx.tiers.map((v) => v.standard)).toEqual(['K.CC.B.5', '1.OA.C.6', '2.OA.C.4', '3.MD.C.7', '4.MD.A.3', '5.MD.C.5', '6.EE.B.7']);
+    expect(ctx.tiers.map((v) => v.answer.map(toString).join(', '))).toEqual(['6', '12', '12', '6', '10', '12', '2']);
+  });
+});
+
+describe('chapter 2, quest 4: the midnight record', () => {
+  it('the records, the second post\'s row on the board, the third mark; chapter 2 complete; paid once', async () => {
+    const first = finishingGame(await chapterOneDoneSave());
+    expect(first.game.finishNotesForTest()).toBe(true);
+    expect(first.game.finishOrchestraForTest()).toBe(true);
+    expect(first.game.finishPostForTest()).toBe(true);
+    await first.game.flush();
+    const { game, backend, rewards } = finishingGame({ ...first.game.snapshot(), schemaVersion: 9, writeCount: 9 });
+    expect(game.activeQuestId()).toBe('q_notes_04');
+    game.placeAvatarForTest(23.9, 24.0);
+    expect(said(game.interact('npc_hedgehog'))).toMatch(/side by side/);
+    game.placeAvatarForTest(22.6, 28.4);
+    expect(game.interact()).toMatchObject({ challenge: 'record_plan' });
+    const view = game.openChallenge('record_plan')!;
+    expect(view.title).toBe('The midnight record');
+    expect(game.submitChallenge('record_plan', view.variant.answer.map(toString))?.tone).toBe('correct');
+    game.applyChallenge('record_plan');
+    expect(game.boardRhythm()?.id).toBe('record_board_01');
+    for (const b of [4, 8, 12]) game.toggleCup(b);
+    let r = game.listen()!;
+    expect(r).toMatchObject({ kind: 'refused', text: 'Beat 4 rang, but the second post was quiet then. After beat 3, it waits 3 beats.' });
+    for (const b of [4, 8, 12, 3, 6, 9, 12]) game.toggleCup(b);
+    r = game.listen()!;
+    expect(r.kind).toBe('listening');
+    if (r.kind !== 'listening') return;
+    expect(said(r)).toMatch(/They match, beat for beat/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_notes_04_v1']);
+    expect(game.progress.xp).toBe(320);
+    expect(game.story.quests['q_notes_04']!.stage).toBe('mark');
+    expect(said(game.interact())).toMatch(/ring with three dots/);
+    expect(game.story.flags).toContain('chapter2_complete');
+    expect(game.story.quests['q_notes_04']!.stage).toBe('done');
+    expect(game.activeQuestId()).toBe('q_notes_04');
+    expect(game.goal()).toBeNull();
+    expect(said(game.interact())).toMatch(/stays quiet/);
+    expect(game.progress.xp).toBe(320);
+    await game.flush();
+    const later = await reloadGame(backend);
+    expect(later.game.story.flags).toContain('chapter2_complete');
+    expect(later.game.progress.xp).toBe(320);
+  });
+
+  it('every grade reads the same records', () => {
+    const ctx = CHALLENGE_CONTEXTS.find((c) => c.id === 'record_plan')!;
+    expect(ctx.tiers.map((v) => v.standard)).toEqual(['K.CC.B.5', '1.OA.A.2', '2.NBT.B.5', '3.MD.B.3', '4.OA.A.2', '5.OA.A.1', '6.SP.B.5c']);
+    expect(ctx.tiers.map((v) => v.answer.map(toString).join(', '))).toEqual(['12', '12', '24', '12', '9', '24', '5']);
     expect(ctx.energyConfiguration).toEqual([3, 6, 9, 12]);
   });
 });

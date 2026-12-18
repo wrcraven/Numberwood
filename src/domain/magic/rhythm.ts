@@ -13,7 +13,26 @@ export interface RhythmDef {
   readonly beats: number;
   /** the chime comes on every this-many-th beat */
   readonly every: number;
+  /** what makes the sound, as the board talks about it (default: the chime-wings) */
+  readonly voice?: RhythmVoice;
 }
+
+/** How the board names what it listens to: "the chime-wings chime", "the shutter knocks". */
+export interface RhythmVoice {
+  /** 'chime-wings', 'shutter' */
+  readonly who: string;
+  /** more than one of them (they / their) or one (it / its) */
+  readonly plural: boolean;
+  /** present tense with `who`: 'chime', 'knocks' */
+  readonly does: string;
+  /** past tense: 'chimed', 'knocked' */
+  readonly did: string;
+  /** one sound: 'chime', 'knock' */
+  readonly noun: string;
+}
+
+export const CHIME_WINGS: RhythmVoice = { who: 'chime-wings', plural: true, does: 'chime', did: 'chimed', noun: 'chime' };
+const voiceOf = (def: RhythmDef): RhythmVoice => def.voice ?? CHIME_WINGS;
 
 /** Beats (1-based) that chime: every, 2·every, … up to the board's last bell. */
 export function chimeBeats(def: RhythmDef): number[] {
@@ -60,18 +79,20 @@ export function checkBoard(def: RhythmDef, board: readonly boolean[]): BoardChec
  * answer; the child can listen again as often as they like.
  */
 export function boardFeedback(def: RhythmDef, c: BoardCheck): string {
-  if (c.ok) return 'Every cup rang with the chime-wings!';
+  const v = voiceOf(def);
+  const [they, their, wait, was] = v.plural ? ['they', 'Their', 'wait', 'were'] : ['it', 'Its', 'waits', 'was'];
+  if (c.ok) return `Every cup rang with the ${v.who}!`;
   const chimes = chimeBeats(def);
-  if (c.extra.length === 0 && c.silent.length === chimes.length) return 'No cups yet: the station stayed silent. Tap the bells where the chime-wings chime.';
+  if (c.extra.length === 0 && c.silent.length === chimes.length) return `No cups yet: the station stayed silent. Tap the bells where the ${v.who} ${v.does}.`;
   if (c.extra.length > 0) {
     const b = c.extra[0]!;
     const before = [...chimes].reverse().find((x) => x < b);
     return before === undefined
-      ? `Beat ${b} rang, but the chime-wings were quiet then. Their first chime comes after ${def.every} beats.`
-      : `Beat ${b} rang, but the chime-wings were quiet then. After beat ${before}, they wait ${def.every} beats.`;
+      ? `Beat ${b} rang, but the ${v.who} ${was} quiet then. ${their} first ${v.noun} comes after ${def.every} beats.`
+      : `Beat ${b} rang, but the ${v.who} ${was} quiet then. After beat ${before}, ${they} ${wait} ${def.every} beats.`;
   }
   const b = c.silent[0]!;
-  return `The chime-wings chimed on beat ${b}, but there was no cup there to catch it.`;
+  return `The ${v.who} ${v.did} on beat ${b}, but there was no cup there to catch it.`;
 }
 
 /** The cups going on one at a time along the pattern, for the panel's slow "listen with me" help. */
@@ -92,9 +113,24 @@ export const BOARD_TEXT = {
   helping: 'Count with me from 0. One, two, three: chime! Hang a cup there. Then count three more.',
 } as const;
 
-/** Every sentence boardFeedback can say for this board (so each one can be recorded ahead of time). */
+const WORDS = ['zero', 'one', 'two', 'three', 'four', 'five', 'six'];
+
+/** The panel's lines for one board (the chime-wings' board keeps its first wording). */
+export function boardText(def: RhythmDef): { intro: string; help_hint: string; helping: string } {
+  const v = voiceOf(def);
+  if (v === CHIME_WINGS && def.every === 3) return BOARD_TEXT;
+  const count = WORDS.slice(1, def.every + 1);
+  const cap = (w: string) => w[0]!.toUpperCase() + w.slice(1);
+  return {
+    intro: BOARD_TEXT.intro,
+    help_hint: `Want to listen along with me? We count the beats, and hang a cup each time the ${v.who} ${v.does}.`,
+    helping: `Count with me from 0. ${cap(count.slice(0, -1).join(', '))}, ${count.at(-1)}: ${v.noun}! Hang a cup there. Then count ${WORDS[def.every]} more.`,
+  };
+}
+
+/** Every sentence boardFeedback and the panel can say for this board (so each one can be recorded ahead of time). */
 export function allBoardFeedback(def: RhythmDef): string[] {
-  const out = new Set<string>();
+  const out = new Set<string>(Object.values(boardText(def)));
   const chimes = chimeBeats(def);
   out.add(boardFeedback(def, checkBoard(def, emptyBoard(def))));
   out.add(boardFeedback(def, { ok: true, silent: [], extra: [] }));

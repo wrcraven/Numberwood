@@ -19,7 +19,8 @@ import { columnKey, groundHeight, isAuthoredSolid, zoneAt, type Region } from '.
 import { emptyWorld, isMixedColor, isSolid } from '../domain/world/state.ts';
 import { MATERIAL_IDS, MATERIALS } from './materials.ts';
 import { BRIDGE_ENERGY_CONFIGURATION, BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, REGULATOR_DRAW, WHEEL_PLAN } from './challenges.ts';
-import { CHIME_RHYTHM, DEVICES, WHEEL_DEVICE } from './devices.ts';
+import { BOARDS, DEVICES, SECOND_POST_PROJECT, WHEEL_DEVICE } from './devices.ts';
+import { BANK, SECOND_POST, secondPostCells } from './woodland.ts';
 import { deviceProblems } from '../domain/magic/flow.ts';
 import { validateStory } from '../domain/narrative/story.ts';
 import { inBoundsXZ } from '../domain/world/region.ts';
@@ -231,12 +232,26 @@ export function validateStoryContent(raw: unknown, region: Region): ContentRepor
   for (const quest of q) {
     const c = quest.completion;
     const known = region.zones.some((z) => z.id === c?.project && z.kind === 'community_project') || DEVICES.some((d) => d.id === c?.project) || ENCOUNTERS.some((e) => e.id === c?.project)
-      || r.value.companions.some((m) => m.habitat.id === c?.project) || c?.project === CHIME_RHYTHM.id;
+      || r.value.companions.some((m) => m.habitat.id === c?.project) || BOARDS.some((b) => b.rhythm.id === c?.project) || SECOND_POST_PROJECT.id === c?.project;
     if (c && !known) errors.push(`story: ${quest.id} completes unknown project ${c.project}`);
+    // the second post is finished only by building it on its plot, after the plan
+    if (c && c.project === SECOND_POST_PROJECT.id) {
+      if (quest.id !== SECOND_POST_PROJECT.quest || c.challenge !== SECOND_POST_PROJECT.challenge) errors.push(`completion: ${quest.id} finishes ${c.project}, which belongs to ${SECOND_POST_PROJECT.quest}`);
+      if (!c.requires.includes('post_built') || !c.requires.includes('learning_resolution')) errors.push(`completion: ${quest.id} must check post_built and learning_resolution`);
+      for (const cell of secondPostCells()) {
+        const [x, y, z] = cell;
+        if (zoneAt(region, cell).permission !== 'open_land') errors.push(`second post: ${cellKey(cell)} is not open land the explorer can build on`);
+        if (isAuthoredSolid(region, cell)) errors.push(`second post: ${cellKey(cell)} is inside scenery`);
+        if (y === BANK && groundHeight(region, x, z) !== BANK) errors.push(`second post: the plot is not flat at ${x},${z}`);
+      }
+      if (!errors.length) facts.push(`completion: ${quest.id} pays ${c.rewardXp} XP once, only when all ${secondPostCells().length} cells of the ${SECOND_POST.length} × ${SECOND_POST.width} × ${SECOND_POST.layers} post hold a block`);
+    }
     // the listening station is finished only by its board: cups on exactly the chiming beats, after the plan
-    if (c?.project === CHIME_RHYTHM.id) {
+    const board = BOARDS.find((b) => b.rhythm.id === c?.project);
+    if (c && board) {
+      if (board.quest !== quest.id || board.challenge !== c.challenge) errors.push(`completion: ${quest.id} finishes ${board.rhythm.id}, which belongs to ${board.quest} and ${board.challenge}`);
       if (!c.requires.includes('pattern_matched') || !c.requires.includes('learning_resolution')) errors.push(`completion: ${quest.id} must check pattern_matched and learning_resolution`);
-      else facts.push(`completion: ${quest.id} pays ${c.rewardXp} XP once, only when the cups hang on the chiming beats (every ${CHIME_RHYTHM.every} of ${CHIME_RHYTHM.beats})`);
+      else facts.push(`completion: ${quest.id} pays ${c.rewardXp} XP once, only when the cups hang on the beats that sound (every ${board.rhythm.every} of ${board.rhythm.beats})`);
     }
   }
   // a companion's habitat is a real piece of the builder's kit, one the explorer can stand by and place on their own land
