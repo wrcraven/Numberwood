@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { boardFeedback, checkBoard, chimeBeats, cupSteps, emptyBoard, toggleBeat, type RhythmDef } from './rhythm.ts';
+import { allBoardFeedback, boardFeedback, checkBoard, chimeBeats, cupSteps, emptyBoard, toggleBeat, type RhythmDef } from './rhythm.ts';
 
 const DEF: RhythmDef = { id: 'chime_wings', beats: 12, every: 3 };
 const board = (...beats: number[]) => beats.reduce((b, n) => toggleBeat(DEF, b, n), emptyBoard(DEF));
@@ -29,6 +29,16 @@ describe('the beat board', () => {
     expect(boardFeedback(DEF, checkBoard(DEF, board(3, 6, 9)))).toBe('The chime-wings chimed on beat 12, but there was no cup there to catch it.');
     // counting by twos (a common slip) is caught at the first wrong cup
     expect(boardFeedback(DEF, checkBoard(DEF, board(2, 4, 6, 8, 10, 12)))).toMatch(/^Beat 2 rang/);
+  });
+
+  it('lists every sentence the board can say, so each can be recorded', () => {
+    const all = allBoardFeedback(DEF);
+    expect(all).toHaveLength(2 + 12);
+    // whatever board is set, what it says is on the list
+    for (let mask = 0; mask < 1 << 12; mask += 37) {
+      const b = Array.from({ length: 12 }, (_, i) => (mask & (1 << i)) !== 0);
+      expect(all).toContain(boardFeedback(DEF, checkBoard(DEF, b)));
+    }
   });
 
   it('can hang the cups one at a time along the pattern', () => {

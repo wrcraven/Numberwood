@@ -620,3 +620,18 @@ body.creating #hud > *:not(.top-right) { visibility: hidden; }
 .numline .nl-label { font: 800 15px system-ui, sans-serif; fill: #2b2b2b; text-anchor: middle; }
 @keyframes hop-pop { from { stroke-width: 8; } to { stroke-width: 4; } }
 @media (prefers-reduced-motion: reduce) { .numline .hop.pop { animation: none; } }
+
+/* ---------------------------------------------------------------- the listening station's beat board */
+.board-bells { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 8px; padding: 10px; background: #5b3d22; border-radius: 14px; }
+.bell { position: relative; min-height: 64px; border-radius: 12px; border: 2px solid #8a6a2a; background: #f4e7c8; color: #3b2a12; font: inherit; font-weight: 800; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; cursor: pointer; }
+.bell .bell-icon { font-size: 1.35rem; line-height: 1; }
+.bell .beat-no { font-size: 0.85rem; }
+.bell .cup { font-size: 0.8rem; visibility: hidden; color: #1f6f93; }
+.bell[aria-pressed='true'] { background: #ffe58a; border-color: #b8891c; box-shadow: inset 0 -4px 0 #e2b63c; }
+.bell[aria-pressed='true'] .cup { visibility: visible; }
+.bell.now { outline: 4px solid #4aa3c9; outline-offset: 1px; }
+.bell.chime::after { content: '✦'; position: absolute; top: 2px; right: 6px; color: #7fd0ff; font-size: 1rem; }
+.bell.ring { animation: bell-ring 0.35s ease-in-out; }
+@keyframes bell-ring { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
+@media (orientation: landscape) and (max-height: 560px) { .board-bells { gap: 5px; padding: 6px; } .bell { min-height: 48px; } .bell .bell-icon { font-size: 1.05rem; } }
+@media (prefers-reduced-motion: reduce) { .bell.ring { animation: none; } }

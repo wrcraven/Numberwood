@@ -84,3 +84,23 @@ export function cupSteps(def: RhythmDef): boolean[][] {
   }
   return steps;
 }
+
+/** What the beat board panel says (read aloud as the narrator, so every line is recorded). */
+export const BOARD_TEXT = {
+  intro: 'Tap a bell to hang a catch-cup on it. Tap it again to take the cup off. Then press Listen.',
+  help_hint: 'Want to listen along with me? We count the beats, and hang a cup each time the chime-wings chime.',
+  helping: 'Count with me from 0. One, two, three: chime! Hang a cup there. Then count three more.',
+} as const;
+
+/** Every sentence boardFeedback can say for this board (so each one can be recorded ahead of time). */
+export function allBoardFeedback(def: RhythmDef): string[] {
+  const out = new Set<string>();
+  const chimes = chimeBeats(def);
+  out.add(boardFeedback(def, checkBoard(def, emptyBoard(def))));
+  out.add(boardFeedback(def, { ok: true, silent: [], extra: [] }));
+  for (let b = 1; b <= def.beats; b++) {
+    if (chimes.includes(b)) out.add(boardFeedback(def, { ok: false, silent: [b], extra: [] }));
+    else out.add(boardFeedback(def, { ok: false, silent: [], extra: [b] }));
+  }
+  return [...out];
+}
