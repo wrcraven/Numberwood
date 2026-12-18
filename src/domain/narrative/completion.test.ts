@@ -134,6 +134,7 @@ describe('stored rewards', () => {
       ['rcpt_q_wheel_01_v1', { source: WHEEL_QUEST, xp: 40 }],
       ['rcpt_q_regulator_01_v1', { source: 'q_regulator_01', xp: 60 }],
       ['rcpt_q_moss_01_v1', { source: 'q_moss_01', xp: 20 }],
+      ['rcpt_q_notes_01_v1', { source: 'q_notes_01', xp: 40 }],
     ]);
   });
   it('accepts exactly what was paid and refuses anything else', () => {

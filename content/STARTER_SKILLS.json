@@ -332,6 +332,31 @@
       "implemented": false
     },
     {
+      "id": "factors_multiples",
+      "objective": "Find multiples of whole numbers and common multiples of two numbers",
+      "typical_grade_hint": 4,
+      "prerequisites": [
+        "multiply_facts"
+      ],
+      "template_ids": [
+        "first_common_multiple"
+      ],
+      "implemented": false
+    },
+    {
+      "id": "numerical_patterns",
+      "objective": "Generate two numerical patterns from rules and relate corresponding terms",
+      "typical_grade_hint": 5,
+      "prerequisites": [
+        "sequence_pattern",
+        "multiply_facts"
+      ],
+      "template_ids": [
+        "corresponding_terms"
+      ],
+      "implemented": false
+    },
+    {
       "id": "sequence_pattern",
       "objective": "Recognize and extend numerical patterns",
       "typical_grade_hint": 2,

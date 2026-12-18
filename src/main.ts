@@ -13,7 +13,7 @@ import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
 import { isMeadowColumn, PLOT, REGULATOR_SITE, WOODLAND } from './content/woodland.ts';
-import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, CHAPTER_TITLE, REGULATOR_FLAP, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
+import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, CHAPTER_TITLE, LISTENING_STATION, REGULATOR_FLAP, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { ENCOUNTERS, REGULATOR, REGULATOR_TEXT } from './content/encounters.ts';
 import { PROJECTS } from './content/projects.ts';
@@ -33,6 +33,7 @@ import { IconPainter } from './render/icons.ts';
 import type { ShapeId } from './domain/world/shapes.ts';
 import { ExplainerView } from './ui/explainerView.ts';
 import { WaterPanel } from './ui/waterPanel.ts';
+import { BeatPanel } from './ui/beatPanel.ts';
 import { EncounterPanel } from './ui/encounterPanel.ts';
 import { ReadAloud } from './audio/voice.ts';
 import { UI_LINES } from './audio/lines.ts';
@@ -544,6 +545,7 @@ async function boot(): Promise<void> {
       refreshObjective();
       // the sharing plan is ready and the explorer is by the tank: set the gates straight away
       if (game.waterReady() && game.nearbyTarget()?.id === WHEEL_TANK && water.show()) return;
+      if (game.boardReady() && game.nearbyTarget()?.id === LISTENING_STATION && board.show()) return;
       canvas.focus({ preventScroll: true });
     },
   });
@@ -558,6 +560,22 @@ async function boot(): Promise<void> {
       canvas.focus({ preventScroll: true });
     },
     onShared: (r) => {
+      voice.stop();
+      openConversation(r.lines);
+    },
+  });
+  const board = new BeatPanel({
+    game,
+    speak: (t) => voice.say(t, 'narrator'),
+    speakAll: (ts) => voice.sayAll(ts.map((text) => ({ text }))),
+    ring: () => cues.play('chime'),
+    reducedMotion: () => game.settings.reducedMotion,
+    onClosed: () => {
+      voice.stop();
+      refreshObjective();
+      canvas.focus({ preventScroll: true });
+    },
+    onListening: (r) => {
       voice.stop();
       openConversation(r.lines);
     },
@@ -718,7 +736,7 @@ async function boot(): Promise<void> {
   };
 
   const handleAction = (a: Action) => {
-    const modal = !settings.hidden || !progressEl.hidden || !journal.hidden || panel.open || water.open || encounter.open || !welcome.hidden || !intro.hidden || creator.open;
+    const modal = !settings.hidden || !progressEl.hidden || !journal.hidden || panel.open || water.open || board.open || encounter.open || !welcome.hidden || !intro.hidden || creator.open;
     if (!modal && !(a === 'interact' && !speech.hidden)) look = null; // reading on through the lines (or a panel's keys) keeps the look
     if (modal && a !== 'escape') return;
     switch (a) {
@@ -727,6 +745,7 @@ async function boot(): Promise<void> {
         if (!speech.hidden) return showLine(); // E also advances the conversation
         const c = game.interact();
         if (c?.water) water.show();
+        else if (c?.board) board.show();
         else if (c && c.lines.length) {
           if (c.target === WHEEL_POI || c.target === WHEEL_TANK) wheelLookPending = true; // see what the lines are about
           if (c.target === REGULATOR_POI || c.target === REGULATOR_FLAP) regulatorLookPending = true;
@@ -856,7 +875,7 @@ async function boot(): Promise<void> {
     const simpler = budget?.push(elapsed) ?? null;
     if (simpler !== null) v.setQualityLevel(simpler);
     const { ticks } = step.advance(elapsed);
-    const blocked = !settings.hidden || !progressEl.hidden || !journal.hidden || panel.open || water.open || encounter.open || !welcome.hidden || !intro.hidden || creator.open; // reasoning pauses the world
+    const blocked = !settings.hidden || !progressEl.hidden || !journal.hidden || panel.open || water.open || board.open || encounter.open || !welcome.hidden || !intro.hidden || creator.open; // reasoning pauses the world
     for (let i = 0; i < ticks; i++) {
       const intent = blocked ? { forward: 0, right: 0 } : input.moveIntent();
       const { forward, right } = v.cameraBasis();
@@ -886,8 +905,8 @@ async function boot(): Promise<void> {
       bumped = near.id;
       if (game.hasNews(near.id)) handleAction('interact');
     }
-    if ((panel.open || water.open) !== musicQuiet) {
-      musicQuiet = panel.open || water.open;
+    if ((panel.open || water.open || board.open) !== musicQuiet) {
+      musicQuiet = panel.open || water.open || board.open;
       music.setQuiet(musicQuiet);
     }
     const buildLabel = game.build.active ? 'Building' : 'Build';
@@ -950,6 +969,7 @@ async function boot(): Promise<void> {
       focusRig,
       npcs: game.npcPlaces(),
       wheel: game.wheelView(),
+      station: game.stationView(),
       // it thumps on its own, except while the explorer is choosing a move or answering (then once per turn)
       regulator: { ...game.regulatorView(), periodic: !encounter.open && !drawing, thumpAt },
     }, sec);
@@ -1002,6 +1022,7 @@ async function boot(): Promise<void> {
         wheel: { ...game.wheelView(), drawn: v.wheelState(), stage: game.wheelStage(), ready: game.waterReady() },
         gates: [...game.gates],
         regulator: { ...game.regulatorView(), drawn: v.regulatorState() },
+        station: { ...game.stationView(), drawn: v.stationState() },
         encounter: game.encounterView(),
         encounterPanel: encounter.open ? {
           say: $('encounter-say').textContent,
@@ -1009,6 +1030,10 @@ async function boot(): Promise<void> {
           go: !$('btn-encounter-go').hidden, done: !$('btn-encounter-done').hidden,
         } : null,
         drawing,
+        boardPanel: board.open ? {
+          feedback: $('board-feedback').textContent, helpOffered: !$('btn-board-help').hidden,
+          cups: [...document.querySelectorAll('#board-bells .bell')].map((b) => b.getAttribute('aria-pressed') === 'true'),
+        } : null,
         waterPanel: water.open ? {
           left: $('water-left').textContent, feedback: $('water-feedback').textContent, dealOffered: !$('btn-water-deal').hidden,
           counts: [...document.querySelectorAll('#water-gates output')].map((o) => Number(o.textContent)),
@@ -1046,6 +1071,8 @@ async function boot(): Promise<void> {
       finishRegulator: () => game.finishRegulatorForTest(),
       /** test setup only: the moss carrier freed and at home in a nook on the meadow (after finishRegulator) */
       finishMoss: () => game.finishMossForTest(),
+      finishChapterOne: () => game.finishChapterOneForTest(),
+      finishNotes: () => game.finishNotesForTest(),
       /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
       placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),
       /** test setup only: turn the camera so "forward" is a known compass direction (and optionally tilt and pull back) */

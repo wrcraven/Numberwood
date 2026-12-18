@@ -19,7 +19,7 @@ import { columnKey, groundHeight, isAuthoredSolid, zoneAt, type Region } from '.
 import { emptyWorld, isMixedColor, isSolid } from '../domain/world/state.ts';
 import { MATERIAL_IDS, MATERIALS } from './materials.ts';
 import { BRIDGE_ENERGY_CONFIGURATION, BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, REGULATOR_DRAW, WHEEL_PLAN } from './challenges.ts';
-import { DEVICES, WHEEL_DEVICE } from './devices.ts';
+import { CHIME_RHYTHM, DEVICES, WHEEL_DEVICE } from './devices.ts';
 import { deviceProblems } from '../domain/magic/flow.ts';
 import { validateStory } from '../domain/narrative/story.ts';
 import { inBoundsXZ } from '../domain/world/region.ts';
@@ -231,8 +231,13 @@ export function validateStoryContent(raw: unknown, region: Region): ContentRepor
   for (const quest of q) {
     const c = quest.completion;
     const known = region.zones.some((z) => z.id === c?.project && z.kind === 'community_project') || DEVICES.some((d) => d.id === c?.project) || ENCOUNTERS.some((e) => e.id === c?.project)
-      || r.value.companions.some((m) => m.habitat.id === c?.project);
+      || r.value.companions.some((m) => m.habitat.id === c?.project) || c?.project === CHIME_RHYTHM.id;
     if (c && !known) errors.push(`story: ${quest.id} completes unknown project ${c.project}`);
+    // the listening station is finished only by its board: cups on exactly the chiming beats, after the plan
+    if (c?.project === CHIME_RHYTHM.id) {
+      if (!c.requires.includes('pattern_matched') || !c.requires.includes('learning_resolution')) errors.push(`completion: ${quest.id} must check pattern_matched and learning_resolution`);
+      else facts.push(`completion: ${quest.id} pays ${c.rewardXp} XP once, only when the cups hang on the chiming beats (every ${CHIME_RHYTHM.every} of ${CHIME_RHYTHM.beats})`);
+    }
   }
   // a companion's habitat is a real piece of the builder's kit, one the explorer can stand by and place on their own land
   for (const m of r.value.companions) {

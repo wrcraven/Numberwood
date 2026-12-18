@@ -48,14 +48,15 @@ test.describe('M2 the chapter ending', () => {
     s = await snap(page);
     expect(s.cues).toEqual(expect.arrayContaining(['chime', 'chapter'])); // the hedgehog's chime, then the chapter's bells (D71)
     expect(s.story.quests[QUEST]!.stage).toBe('done');
-    expect(s.goal).toBeNull();
+    // chapter 2 begins: the hedgehog has been listening
+    expect(s.goal?.id).toBe('npc_hedgehog');
     expect(s.progress.xp).toBe(160);
-    await expect(page.locator('#objective-title')).toHaveText('Chapter 1 complete');
+    await expect(page.locator('#objective-title')).toHaveText('Chimes after dark');
 
     await reload(page);
     s = await snap(page);
     expect(s.story.flags).toContain('chapter1_complete');
-    expect(s.goal).toBeNull();
+    expect(s.goal?.id).toBe('npc_hedgehog');
     await expect(page.locator('#btn-build')).toBeVisible();
 
     // the private progress view (D70): from Settings, plain counts per skill, no grade shown, Back returns to Settings

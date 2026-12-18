@@ -3,9 +3,10 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { validateAll } from '../src/content/validate.ts';
 import { WOODLAND } from '../src/content/woodland.ts';
 import { lineKey, spokenLines } from '../src/audio/lines.ts';
+import { STORY_RAW } from '../src/content/story.ts';
 
 const read = (p: string): unknown => JSON.parse(readFileSync(new URL(`../${p}`, import.meta.url), 'utf8'));
-const report = validateAll(read('content/STARTER_SKILLS.json'), read('content/SLICE_CONTRACT.json'), WOODLAND, read('src/content/story/chapter1.json'));
+const report = validateAll(read('content/STARTER_SKILLS.json'), read('content/SLICE_CONTRACT.json'), WOODLAND, STORY_RAW);
 // recorded voices: every line the game can say must have a recording once the voice pack exists
 const lines = spokenLines();
 const manifestUrl = new URL('../src/assets/voices/manifest.json', import.meta.url);

@@ -22,6 +22,7 @@ import { buildAvatar, buildNpcs, buildPlanPreview, buildScenery, buildTerrain, b
 import { WHEEL_DEVICE } from '../content/devices.ts';
 import type { WheelFrame } from './waterworks.ts';
 import type { RegulatorFrame } from './regulator.ts';
+import type { StationFrame } from './station.ts';
 
 export interface CameraRig {
   yaw: number;
@@ -79,11 +80,14 @@ export interface FrameInput {
   readonly wheel?: WheelFrame;
   /** the old regulator: its store, the thump's strength, and whether it is calm */
   readonly regulator?: RegulatorFrame;
+  /** the listening station's cups, and whether it is listening */
+  readonly station?: StationFrame;
 }
 
 /** before the game says otherwise: all the water in the tank, the wheel turning backward */
 const WHEEL_AT_START: WheelFrame = { fixed: false, tank: WHEEL_DEVICE.source, troughs: WHEEL_DEVICE.shares.map(() => 0), shares: WHEEL_DEVICE.shares };
 /** before the game says otherwise: packed full and thumping */
+const STATION_AT_START: StationFrame = { cups: [], listening: false, chimes: [3, 6, 9, 12] };
 const REGULATOR_AT_START: RegulatorFrame = { calm: false, store: 12, strength: 1, periodic: true, thumpAt: null };
 
 export interface WalkerFrame {
@@ -601,6 +605,7 @@ export class WorldView {
     // the stream) and shudders with each thump either way
     const pulseAge = this.scenery.regulator.update(f.regulator ?? REGULATOR_AT_START, t, dt, f.reducedMotion);
     this.scenery.waterworks.update(f.wheel ?? WHEEL_AT_START, t, dt, f.reducedMotion, pulseAge);
+    this.scenery.station.update(f.station ?? STATION_AT_START, t, f.reducedMotion);
     if (this.scenery.gear && !f.reducedMotion) this.scenery.gear.rotation.z = t * 0.8;
     // residents stand where the story has them now (their news marker goes with them)
     for (const n of this.npcs) {
@@ -823,6 +828,11 @@ export class WorldView {
   /** Test hook: what the regulator shows right now (lit marks, thumps so far, calm, pointer in marks). */
   regulatorState(): ReturnType<Scenery['regulator']['state']> {
     return this.scenery.regulator.state();
+  }
+
+  /** Test hook: what the listening station shows right now (cups, listening, the beat, bells glowing). */
+  stationState(): ReturnType<Scenery['station']['state']> {
+    return this.scenery.station.state();
   }
 
   /** The regulator's dial, for the camera's look during its conversations and the encounter. */

@@ -8,14 +8,34 @@
 import themeUrl from '../assets/audio/theme.m4a?url';
 
 /** Read an asset URL into bytes; the single-file preview inlines assets as data: URLs. */
+/** voice packs of the hosted preview, fetched once each (see scripts/inline-preview.ts) */
+const packs = new Map<string, Promise<string[]>>();
+
+function base64Bytes(b64: string): ArrayBuffer {
+  const bin = atob(b64);
+  const out = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
+  return out.buffer;
+}
+
 export async function loadBytes(url: string): Promise<ArrayBuffer> {
-  if (url.startsWith('data:')) {
-    const b64 = url.slice(url.indexOf(',') + 1);
-    const bin = atob(b64);
-    const out = new Uint8Array(bin.length);
-    for (let i = 0; i < bin.length; i++) out[i] = bin.charCodeAt(i);
-    return out.buffer;
+  // hosted preview: "voicepack:<file>:<index>" is one clip of a JSON pack beside the page
+  if (url.startsWith('voicepack:')) {
+    const [, file = '', index = '0'] = url.split(':');
+    let pack = packs.get(file);
+    if (!pack) {
+      pack = fetch(file).then((res) => {
+        if (!res.ok) throw new Error(`audio ${res.status}`);
+        return res.json() as Promise<string[]>;
+      });
+      pack.catch(() => packs.delete(file));
+      packs.set(file, pack);
+    }
+    const clip = (await pack)[Number(index)];
+    if (clip === undefined) throw new Error(`no clip ${url}`);
+    return base64Bytes(clip);
   }
+  if (url.startsWith('data:')) return base64Bytes(url.slice(url.indexOf(',') + 1));
   const res = await fetch(url);
   if (!res.ok) throw new Error(`audio ${res.status}`);
   return res.arrayBuffer();

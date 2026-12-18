@@ -11,7 +11,7 @@ describe('starter skill graph', () => {
     const r = validateSkillGraph(skillsJson);
     expect(r.ok).toBe(true);
     if (!r.ok) return;
-    expect(r.value.skills.size).toBe(31);
+    expect(r.value.skills.size).toBe(33);
     const pos = new Map(r.value.order.map((id, i) => [id, i]));
     for (const s of r.value.skills.values()) for (const p of s.prerequisites) expect(pos.get(p)!).toBeLessThan(pos.get(s.id)!);
   });

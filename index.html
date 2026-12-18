@@ -192,6 +192,23 @@
       </div>
     </section>
 
+    <section class="card water board" id="board" role="dialog" aria-modal="true" aria-labelledby="board-title" hidden>
+      <div class="challenge-head">
+        <h2 id="board-title">The beat board</h2>
+        <button type="button" class="icon-btn" id="btn-board-read" title="Read it to me"><span aria-hidden="true">🔊</span><span class="sr-only">Read it to me</span></button>
+      </div>
+      <p class="water-plan" id="board-plan"></p>
+      <div class="board-bells" id="board-bells" role="group" aria-label="One bell for each beat"></div>
+      <p class="feedback" id="board-feedback" role="status" aria-live="polite"></p>
+      <div class="row">
+        <button type="button" class="action primary" id="btn-board-listen">Listen</button>
+        <button type="button" class="action" id="btn-board-help" hidden>Listen along with me</button>
+      </div>
+      <div class="row secondary">
+        <button type="button" class="action subtle" id="btn-board-close">Close for now</button>
+      </div>
+    </section>
+
     <section class="card encounter" id="encounter" role="dialog" aria-modal="true" aria-labelledby="encounter-title" hidden>
       <div class="challenge-head">
         <h2 id="encounter-title">The old regulator</h2>

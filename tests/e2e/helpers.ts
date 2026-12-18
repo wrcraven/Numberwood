@@ -52,6 +52,9 @@ export type Snapshot = {
   encounterPanel: null | { say: string; moves: { move: string; checked: boolean; refused: boolean }[]; go: boolean; done: boolean };
   drawing: boolean;
   waterPanel: { left: string; feedback: string; dealOffered: boolean; counts: number[] } | null;
+  /** the listening station: what the game says and what is drawn (chapter 2) */
+  station: { listening: boolean; cups: boolean[]; chimes: number[]; drawn: { cups: number; listening: boolean; beat: number; glowing: number } };
+  boardPanel: { feedback: string; helpOffered: boolean; cups: boolean[] } | null;
   interactLabel: string | null;
   challengeTitle: string | null;
   learning: {

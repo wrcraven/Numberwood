@@ -67,6 +67,18 @@ CAST: dict[str, dict] = {
         'seed': 8,
         'wpm': {None: 140},
     },
+    # THE CROW (chapter 2): collects oddments and builds grand theories, loves her favourite
+    # explanation (the secret orchestra) a little too much; theatrical, never mean. An older,
+    # raspier alto, unlike the narrator's and the mouse's lighter voices.
+    'npc_crow': {
+        'design': ('A woman in her sixties with a deep, husky, low alto voice, a cartoon crow who adores her '
+                   'own theories. Slow, rich and dramatic, very sure of herself, savouring every word like a '
+                   'storyteller, with a gravelly, throaty texture. Low-pitched and calm, never shrill.'),
+        'ref_text': ('Ah, you hear it too! A secret orchestra, right here in the meadow. I have not seen the '
+                     'conductor yet, but mark my words, there is always a conductor.'),
+        'seed': 2,
+        'wpm': {None: 150},
+    },
 }
 
 MAX_STRETCH = 1.2

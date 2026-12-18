@@ -35,6 +35,8 @@ export interface CompletionFacts {
   readonly encounterWon: boolean;
   /** the habitat piece stands on the explorer's own meadow (in the world, not a counter) */
   readonly habitatPlaced?: boolean;
+  /** the listening station's cups hang on exactly the beats that chime (rhythm.ts) */
+  readonly patternMatched?: boolean;
 }
 
 export type Missing = CompletionRequirement | 'wrong_stage';
@@ -65,6 +67,7 @@ export function completeQuest(defs: StoryDefs, questId: string, s: QuestSnapshot
     allocation_matched: facts.allocation,
     encounter_won: facts.encounterWon,
     habitat_placed: facts.habitatPlaced === true,
+    pattern_matched: facts.patternMatched === true,
   };
   const missing = c.requires.filter((r) => !holds[r]);
   // a quest with a question needs its plan's token (one without, such as a habitat, needs none)
@@ -110,7 +113,9 @@ export function activeQuest(defs: StoryDefs, s: Pick<QuestSnapshot, 'story' | 'p
   let last: string | null = null;
   for (const q of defs.quests.values()) {
     if (!questOpen(defs, s.story, q.id)) continue;
-    if (!hasReceipt(s.progress, q.rewardReceiptId) || !q.completion) return q.id;
+    // a quest with no completion (the chapter ending) is finished once it reaches its last stage
+    const finished = q.completion ? hasReceipt(s.progress, q.rewardReceiptId) : s.story.quests[q.id]?.stage === q.stages.at(-1)?.id;
+    if (!finished) return q.id;
     last = q.id;
   }
   return last;

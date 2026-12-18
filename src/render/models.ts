@@ -20,6 +20,7 @@ import {
 import { WHEEL_DEVICE } from '../content/devices.ts';
 import { buildWaterworks, type Waterworks } from './waterworks.ts';
 import { buildRegulator, type Regulator } from './regulator.ts';
+import { buildStation, type Station } from './station.ts';
 import { carvedMark } from './mark.ts';
 
 const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
@@ -880,6 +881,8 @@ export interface Scenery {
   waterworks: Waterworks;
   /** the old regulator in the stream's edge past the troughs (the thump's source) */
   regulator: Regulator;
+  /** the chime hollow and the hedgehog's listening station (chapter 2) */
+  station: Station;
   gear: THREE.Object3D | undefined;
   poiMarkers: Map<string, THREE.Object3D>;
   crossing: Crossing;
@@ -902,6 +905,8 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
   group.add(waterworks.group);
   const regulator = buildRegulator();
   group.add(regulator.group);
+  const station = buildStation();
+  group.add(station.group);
   const poiMarkers = new Map<string, THREE.Object3D>();
   const markerMat = std(0xffe08a, { emissive: 0xffc84a, emissiveIntensity: 0.9 });
   for (const p of [...story.npcs.map((n) => ({ id: n.id, at: n.position, h: 1.55 })), ...story.inspectables.map((i) => ({ id: i.id, at: i.position, h: 1.8 }))]) {
@@ -912,7 +917,7 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
     poiMarkers.set(p.id, m);
     group.add(m);
   }
-  return { group, forest, wild, details, waterworks, regulator, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
+  return { group, forest, wild, details, waterworks, regulator, station, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
 }
 
 // ---------------------------------------------------------------------------
@@ -1354,6 +1359,68 @@ function hedgehog(): { root: THREE.Group; body: THREE.Group } {
   return { root, body };
 }
 
+/** The crow: glossy blue-black, a stout beak, a little bag of collected oddments, standing tall on thin legs. */
+function crow(): { root: THREE.Group; body: THREE.Group } {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const feather = std(0x1d2230, { roughness: 0.45, metalness: 0.1 });
+  const sheen = std(0x2f3d5c, { roughness: 0.35, metalness: 0.15 });
+  const beakMat = std(0x3a3a3a, { roughness: 0.4 });
+  const legMat = std(0x4a4036, { roughness: 0.7 });
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.24, 16, 12), feather);
+  torso.scale.set(0.9, 1.15, 1.25);
+  torso.position.y = 0.5;
+  torso.rotation.x = -0.35;
+  torso.castShadow = true;
+  body.add(torso);
+  // folded wings along each side, and a fanned tail behind
+  for (const sx of [-1, 1]) {
+    const wing = new THREE.Mesh(new THREE.SphereGeometry(0.2, 12, 8), sheen);
+    wing.scale.set(0.35, 0.8, 1.35);
+    wing.position.set(0.17 * sx, 0.5, -0.05);
+    wing.rotation.x = -0.4;
+    wing.castShadow = true;
+    body.add(wing);
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.018, 0.28, 6), legMat);
+    leg.position.set(0.08 * sx, 0.14, 0.02);
+    body.add(leg);
+    const foot = new THREE.Mesh(new THREE.BoxGeometry(0.07, 0.02, 0.12), legMat);
+    foot.position.set(0.08 * sx, 0.01, 0.05);
+    body.add(foot);
+  }
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.13, 0.36, 8), feather);
+  tail.scale.set(1, 1, 0.3);
+  tail.rotation.x = -1.9;
+  tail.position.set(0, 0.36, -0.32);
+  body.add(tail);
+  const head = new THREE.Group();
+  head.position.set(0, 0.86, 0.16);
+  head.name = 'head';
+  body.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), feather);
+  skull.castShadow = true;
+  head.add(skull);
+  const beak = new THREE.Mesh(new THREE.ConeGeometry(0.06, 0.24, 10), beakMat);
+  beak.rotation.x = Math.PI / 2;
+  beak.position.set(0, -0.02, 0.22);
+  head.add(beak);
+  eyes(head, 0.075, 0.03, 0.11, 0.032);
+  // the satchel of oddments: a strap across the chest and a small bag with a brass button and a feather poking out
+  const strap = new THREE.Mesh(new THREE.TorusGeometry(0.22, 0.015, 6, 20), std(0x8a5a2b, { roughness: 0.8 }));
+  strap.rotation.set(0.5, 0, 0.6);
+  strap.position.set(0, 0.55, 0.03);
+  body.add(strap);
+  const bag = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.12, 0.08), std(0x9b6a36, { roughness: 0.85 }));
+  bag.position.set(0.2, 0.36, 0.08);
+  body.add(bag);
+  const button = new THREE.Mesh(new THREE.CylinderGeometry(0.025, 0.025, 0.01, 10), std(0xd9b04a, { metalness: 0.6, roughness: 0.3 }));
+  button.rotation.x = Math.PI / 2;
+  button.position.set(0.2, 0.38, 0.125);
+  body.add(button);
+  return { root, body };
+}
+
 /** The model for a resident who walks a route, or a companion that follows (the otter for anything else). */
 export function buildWalker(species: string): WalkerModel {
   return species === 'moss_carrier' ? mossCarrier() : otter();
@@ -1361,7 +1428,7 @@ export function buildWalker(species: string): WalkerModel {
 
 export function buildNpcs(story: StoryDefs): NpcModel[] {
   return story.npcs.map((def) => {
-    const m = def.species === 'beaver' ? beaver() : def.species === 'hedgehog' ? hedgehog() : fieldMouse();
+    const m = def.species === 'beaver' ? beaver() : def.species === 'hedgehog' ? hedgehog() : def.species === 'crow' ? crow() : fieldMouse();
     m.root.position.set(def.position[0], def.position[1], def.position[2]);
     m.root.rotation.y = def.facing;
     m.root.name = def.id;

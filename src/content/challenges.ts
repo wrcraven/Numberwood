@@ -5,8 +5,9 @@
  * real deck, energy or water. Tier = starting grade (0 = kindergarten).
  */
 import type { ChallengeContext } from '../domain/learning/challenge.ts';
-import { bridgeVariants, byGrade, dialVariants, wheelVariants } from '../domain/learning/sliceVariants.ts';
-import { WHEEL_DEVICE } from './devices.ts';
+import { beatVariants, bridgeVariants, byGrade, dialVariants, wheelVariants } from '../domain/learning/sliceVariants.ts';
+import { chimeBeats } from '../domain/magic/rhythm.ts';
+import { CHIME_RHYTHM, CROW_TAPS, WHEEL_DEVICE } from './devices.ts';
 import { REGULATOR, REGULATOR_DIAL } from './encounters.ts';
 import { WOODLAND } from './woodland.ts';
 
@@ -58,4 +59,20 @@ export const REGULATOR_DRAW: ChallengeContext = {
   repeatable: true,
 };
 
-export const CHALLENGE_CONTEXTS: readonly ChallengeContext[] = [BRIDGE_PLAN, WHEEL_PLAN, REGULATOR_DRAW];
+/**
+ * The listening station's beat board (chapter 2): every grade's question is
+ * about the same 12 bells and the chime-wings' 3-beat wait. Whatever the
+ * question, the cups must then be hung on the chiming beats (3, 6, 9, 12)
+ * before the station can listen; the plan records those beats.
+ */
+const listen = byGrade(beatVariants({ beats: CHIME_RHYTHM.beats, every: CHIME_RHYTHM.every, other: CROW_TAPS.every, rows: 2 }));
+
+export const LISTEN_PLAN: ChallengeContext = {
+  id: 'listen_plan',
+  version: 1,
+  title: 'The beat board',
+  ...listen,
+  energyConfiguration: chimeBeats(CHIME_RHYTHM),
+};
+
+export const CHALLENGE_CONTEXTS: readonly ChallengeContext[] = [BRIDGE_PLAN, WHEEL_PLAN, REGULATOR_DRAW, LISTEN_PLAN];
