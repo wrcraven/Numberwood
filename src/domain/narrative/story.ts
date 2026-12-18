@@ -55,8 +55,8 @@ export interface JournalDef {
  * bridge.completion_requires, plus the wheel's "commit only actual correct
  * allocation": every stored unit reaches a branch, each branch gets its share).
  */
-export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection' | 'allocation_matched' | 'encounter_won' | 'habitat_placed' | 'pattern_matched' | 'post_built';
-export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection', 'allocation_matched', 'encounter_won', 'habitat_placed', 'pattern_matched', 'post_built'];
+export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection' | 'allocation_matched' | 'encounter_won' | 'habitat_placed' | 'pattern_matched' | 'site_built';
+export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection', 'allocation_matched', 'encounter_won', 'habitat_placed', 'pattern_matched', 'site_built'];
 
 /**
  * How a quest is finished: one atomic transaction, run when the player talks
@@ -237,6 +237,16 @@ export function mergeChapters(chapters: readonly unknown[]): unknown {
     const lists = objs.map((c) => (Array.isArray(c[key]) ? (c[key] as unknown[]) : []));
     out[key] = (key === 'triggers' ? [...lists].reverse() : lists).flat();
   }
+  // a later chapter can move an earlier chapter's resident: its npc_stations are added to that resident's own stations (in order, so later ones win)
+  const npcs = (out.npcs as unknown[]).map((n) => (isObj(n) ? { ...n, stations: Array.isArray(n.stations) ? [...(n.stations as unknown[])] : [] } : n));
+  for (const c of objs) {
+    for (const st of Array.isArray(c.npc_stations) ? c.npc_stations : []) {
+      const npc = isObj(st) ? npcs.find((n) => isObj(n) && n.id === st.npc) : undefined;
+      if (isObj(st) && isObj(npc)) (npc.stations as unknown[]).push({ flag: st.flag, position: st.position, facing: st.facing });
+      else out.schema_version = -1; // a station for a resident nobody defines
+    }
+  }
+  out.npcs = npcs;
   if (objs.some((c) => c.schema_version !== out.schema_version)) out.schema_version = -1;
   return out;
 }

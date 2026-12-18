@@ -5,11 +5,11 @@
  * real deck, energy or water. Tier = starting grade (0 = kindergarten).
  */
 import type { ChallengeContext } from '../domain/learning/challenge.ts';
-import { beatVariants, bridgeVariants, knockVariants, postVariants, recordVariants, byGrade, dialVariants, wheelVariants } from '../domain/learning/sliceVariants.ts';
+import { beatVariants, bedVariants, bridgeVariants, fairVariants, knockVariants, orchardVariants, postVariants, recordVariants, surgeVariants, byGrade, dialVariants, wheelVariants } from '../domain/learning/sliceVariants.ts';
 import { chimeBeats } from '../domain/magic/rhythm.ts';
-import { CHIME_RHYTHM, CROW_TAPS, RECORD_RHYTHM, SHUTTER_RHYTHM, WHEEL_DEVICE } from './devices.ts';
+import { CHIME_RHYTHM, CROW_TAPS, ORCHARD_FAIR, ORCHARD_ROWS, RECORD_RHYTHM, SHUTTER_RHYTHM, SLUICE_RHYTHM, WHEEL_DEVICE } from './devices.ts';
 import { REGULATOR, REGULATOR_DIAL } from './encounters.ts';
-import { SECOND_POST, WOODLAND } from './woodland.ts';
+import { ORCHARD_BEDS, SECOND_POST, WOODLAND } from './woodland.ts';
 
 export const BRIDGE_SOURCE_ENERGY = 12;
 export const BRIDGE_RATIO: readonly [number, number] = [1, 2];
@@ -108,4 +108,32 @@ export const RECORD_PLAN: ChallengeContext = {
   energyConfiguration: chimeBeats(RECORD_RHYTHM),
 };
 
-export const CHALLENGE_CONTEXTS: readonly ChallengeContext[] = [BRIDGE_PLAN, WHEEL_PLAN, REGULATOR_DRAW, LISTEN_PLAN, KNOCK_PLAN, POST_PLAN, RECORD_PLAN];
+/** Chapter 3, quest 1: the sluice's 12 units shared equally between the orchard's 4 rows. */
+export const ORCHARD_PLAN: ChallengeContext = {
+  id: 'orchard_plan', version: 1, title: "The orchard's water",
+  ...byGrade(orchardVariants({ source: ORCHARD_ROWS.source, rows: ORCHARD_ROWS.shares.length })),
+  energyConfiguration: ORCHARD_ROWS.shares,
+};
+
+/** Chapter 3, quest 2: two sapling beds, 4 blocks long. */
+export const BEDS_PLAN: ChallengeContext = {
+  id: 'beds_plan', version: 1, title: 'The sapling beds',
+  ...byGrade(bedVariants({ beds: ORCHARD_BEDS.length, length: ORCHARD_BEDS[0].length })),
+  energyConfiguration: ORCHARD_BEDS.map((b) => b.length),
+};
+
+/** Chapter 3, quest 3: the sluice surges every 3 beats on the 12-beat board. */
+export const SURGE_PLAN: ChallengeContext = {
+  id: 'surge_plan', version: 1, title: "The sluice's pulse",
+  ...byGrade(surgeVariants({ beats: SLUICE_RHYTHM.beats, every: SLUICE_RHYTHM.every, pumpEvery: 6, longer: 30 })),
+  energyConfiguration: chimeBeats(SLUICE_RHYTHM),
+};
+
+/** Chapter 3, quest 4: fair, not equal: 16 units as 3, 3, 3, 3, 2, 2. */
+export const FAIR_PLAN: ChallengeContext = {
+  id: 'fair_plan', version: 1, title: 'Fair, not equal',
+  ...byGrade(fairVariants({ rows: 4, treesPerRow: 3, beds: ORCHARD_BEDS.length, saplingsPerBed: ORCHARD_BEDS[0].length })),
+  energyConfiguration: ORCHARD_FAIR.shares,
+};
+
+export const CHALLENGE_CONTEXTS: readonly ChallengeContext[] = [BRIDGE_PLAN, WHEEL_PLAN, REGULATOR_DRAW, LISTEN_PLAN, KNOCK_PLAN, POST_PLAN, RECORD_PLAN, ORCHARD_PLAN, BEDS_PLAN, SURGE_PLAN, FAIR_PLAN];

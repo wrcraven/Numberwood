@@ -13,7 +13,7 @@ import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
 import { isMeadowColumn, PLOT, REGULATOR_SITE, WOODLAND } from './content/woodland.ts';
-import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, CHAPTER_TITLE, LISTENING_STATION, REGULATOR_FLAP, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
+import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, CHAPTER_TITLE, REGULATOR_FLAP, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { ENCOUNTERS, REGULATOR, REGULATOR_TEXT } from './content/encounters.ts';
 import { PROJECTS } from './content/projects.ts';
@@ -544,8 +544,9 @@ async function boot(): Promise<void> {
     onApplied: () => {
       refreshObjective();
       // the sharing plan is ready and the explorer is by the tank: set the gates straight away
-      if (game.waterReady() && game.nearbyTarget()?.id === WHEEL_TANK && water.show()) return;
-      if (game.boardReady() && game.nearbyTarget()?.id === LISTENING_STATION && board.show()) return;
+      const near = game.nearbyTarget()?.id;
+      if (near && game.activeGates()?.target === near && water.show()) return;
+      if (near && game.activeBoard()?.target === near && board.show()) return;
       canvas.focus({ preventScroll: true });
     },
   });
@@ -970,6 +971,7 @@ async function boot(): Promise<void> {
       npcs: game.npcPlaces(),
       wheel: game.wheelView(),
       station: game.stationView(),
+      orchard: game.orchardView(),
       // it thumps on its own, except while the explorer is choosing a move or answering (then once per turn)
       regulator: { ...game.regulatorView(), periodic: !encounter.open && !drawing, thumpAt },
     }, sec);
@@ -1023,6 +1025,7 @@ async function boot(): Promise<void> {
         gates: [...game.gates],
         regulator: { ...game.regulatorView(), drawn: v.regulatorState() },
         station: { ...game.stationView(), drawn: v.stationState() },
+        orchard: { ...game.orchardView(), drawn: v.orchardState() },
         encounter: game.encounterView(),
         encounterPanel: encounter.open ? {
           say: $('encounter-say').textContent,
@@ -1076,6 +1079,10 @@ async function boot(): Promise<void> {
       finishOrchestra: () => game.finishOrchestraForTest(),
       finishPost: () => game.finishPostForTest(),
       finishRecord: () => game.finishRecordForTest(),
+      finishOrchard: () => game.finishOrchardForTest(),
+      finishBeds: () => game.finishBedsForTest(),
+      finishSurge: () => game.finishSurgeForTest(),
+      finishFair: () => game.finishFairForTest(),
       /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
       placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),
       /** test setup only: turn the camera so "forward" is a known compass direction (and optionally tilt and pull back) */

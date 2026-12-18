@@ -6,8 +6,8 @@ import { BASIC_MATERIAL_IDS, MATERIAL_BY_ID } from '../content/materials.ts';
 import { paintName, PALETTE_IDS } from '../content/palette.ts';
 import { PIECE_BY_ID } from '../content/catalog.ts';
 import type { CompanionDef } from '../domain/narrative/story.ts';
-import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT, secondPostCells } from '../content/woodland.ts';
-import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, LISTENING_STATION, REGULATOR_QUEST, STORY, WHEEL_QUEST, WHEEL_TANK } from '../content/story.ts';
+import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT, orchardBedCells, secondPostCells } from '../content/woodland.ts';
+import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, LISTENING_STATION, REGULATOR_QUEST, STORY, WHEEL_QUEST } from '../content/story.ts';
 import {
   applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, npcPlace, questOpen,
   type EncounterStoryDef, type Line, type StoryState, type WalkerDef,
@@ -15,7 +15,7 @@ import {
 import { activeQuest, completeQuest, encounterAllowed, questDone, type CompletionFacts, type CompletionResult, type Missing } from '../domain/narrative/completion.ts';
 import { initialProgress, type ProgressState, type Receipt } from '../domain/progress/progress.ts';
 import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, CHALLENGE_CONTEXTS, LISTEN_PLAN, WHEEL_PLAN } from '../content/challenges.ts';
-import { BOARDS, CHIME_RHYTHM, SECOND_POST_PROJECT, SHUTTER_RHYTHM, WHEEL_DEVICE, type BoardDef } from '../content/devices.ts';
+import { BOARDS, BUILD_SITES, GATE_SETS, type GateSetDef, CHIME_RHYTHM, ORCHARD_BEDS_PROJECT, ORCHARD_FAIR, SLUICE_RHYTHM, SECOND_POST_PROJECT, SHUTTER_RHYTHM, WHEEL_DEVICE, type BoardDef, type BuildSiteDef } from '../content/devices.ts';
 import { boardFeedback, checkBoard, chimeBeats, cupSteps, emptyBoard, toggleBeat, type BoardCheck } from '../domain/magic/rhythm.ts';
 import { ENCOUNTERS, REGULATOR } from '../content/encounters.ts';
 import {
@@ -154,6 +154,24 @@ export interface StationView {
   readonly post: PostView;
 }
 
+/** The old orchard as the view draws it (chapter 3). */
+export interface OrchardView {
+  /** 1 = the apple rows lean right over (before the water is shared), then nearly upright */
+  readonly lean: number;
+  /** water down each row's channel (units) */
+  readonly rows: readonly number[];
+  /** water along each sapling bed (units) */
+  readonly beds: readonly number[];
+  /** the inventor's boards are on the sluice */
+  readonly booster: boolean;
+  readonly saplings: boolean;
+  /** surging every few beats once the pulse has been seen */
+  readonly surgeEvery: number | null;
+  readonly mark: boolean;
+  /** while the beds are being built: for each bed cell, whether it still needs a block */
+  readonly outline: readonly boolean[];
+}
+
 /** The second listening post as the view draws it (chapter 2, quest 3). */
 export interface PostView {
   /** the hedgehog's stakes and string stand on the plot */
@@ -209,11 +227,11 @@ const NOT_READY_TEXT: Readonly<Record<Missing, string>> = {
   learning_resolution: 'The repair needs its plan first.',
   energy_configuration: 'The stabilizer is not set up yet.',
   walkable_connection: 'Something is in the way on the crossing.',
-  allocation_matched: 'Set the three gates first, so every unit goes to a trough.',
+  allocation_matched: 'Set the gates first, so every unit goes where it is needed.',
   encounter_won: 'The regulator is still thumping.',
   habitat_placed: 'Make a moss nook on your meadow first.',
   pattern_matched: 'Hang the cups on the right beats first, then listen.',
-  post_built: 'Fill every outlined spot on the plot with a block first.',
+  site_built: 'Fill every outlined spot with a block first.',
   wrong_stage: 'That is not ready yet.',
 };
 
@@ -322,8 +340,8 @@ export class Game {
   private npcCells: ReadonlySet<string> = new Set();
   /** which station each NPC stands at (see refreshNpcs) */
   private npcKey = '';
-  /** the tank's gates while the child sets them (not saved: after a reload they start shut) */
-  gates: readonly number[] = WHEEL_DEVICE.shares.map(() => 0);
+  /** each set of gates while the child sets them, by quest (not saved: after a reload they start shut) */
+  private readonly gateAlloc = new Map<string, readonly number[]>();
   /** tries at opening the gates with a share that does not work (after two, the panel offers to deal them out) */
   private gateTries = 0;
   /** each board's cups while the child hangs them, by quest (not saved: after a reload a board starts empty) */
@@ -801,6 +819,62 @@ export class Game {
     return this.story.flags.includes('chapter2_complete');
   }
 
+  /** Test builds only: walk to each spot and talk or look there, in order. */
+  private visitForTest(steps: readonly (readonly [number, number, string])[]): void {
+    for (const [x, z, id] of steps) {
+      this.placeAvatarForTest(x, z);
+      this.interact(id);
+    }
+  }
+
+  /** Test builds only: answer a challenge with its own answer and use it. */
+  private answerForTest(id: string): void {
+    const view = this.openChallenge(id);
+    if (view) this.submitChallenge(id, view.variant.answer.map(rationalText));
+    this.applyChallenge(id);
+  }
+
+  /** Test builds only: chapter 3's first quest played through (after chapter 2): mouse, trees, inventor, sluice, question, the four gates shared. */
+  finishOrchardForTest(): boolean {
+    this.visitForTest([[51.6, 23.4, 'npc_field_mouse'], [54.5, 23.4, 'poi_orchard'], [59.4, 23.4, 'npc_inventor'], [51.9, 23.4, 'poi_sluice'], [51.9, 23.4, 'poi_sluice']]);
+    this.answerForTest('orchard_plan');
+    this.dealGates();
+    return this.openGates()?.kind === 'shared' && this.story.flags.includes('orchard_watered');
+  }
+
+  /** Test builds only: chapter 3's second quest played through (after finishOrchard): mouse, plot, question, the 8 bed blocks, the beds. */
+  finishBedsForTest(): boolean {
+    this.visitForTest([[51.6, 23.4, 'npc_field_mouse'], [53.9, 27.5, 'poi_bed_plot'], [53.9, 27.5, 'poi_bed_plot']]);
+    this.answerForTest(ORCHARD_BEDS_PROJECT.challenge);
+    this.placeAvatarForTest(51.0, 27.0);
+    for (const cell of orchardBedCells()) {
+      const r = applyEdit(this.world, { type: 'place', commandId: `test-bed-${cellKey(cell)}`, expectedRevision: this.world.revision, cell, material: 'timber', rotation: 0 }, this.buildContext());
+      if (r.kind !== 'applied') return false;
+      this.world = r.state;
+    }
+    this.events.worldChanged(this.world);
+    this.placeAvatarForTest(53.9, 27.5);
+    return this.interact('poi_bed_plot')?.completed != null && questDone(STORY, this, ORCHARD_BEDS_PROJECT.quest);
+  }
+
+  /** Test builds only: chapter 3's third quest played through (after finishBeds): hedgehog, sluice, question, the surge row. */
+  finishSurgeForTest(): boolean {
+    this.visitForTest([[51.8, 21.6, 'npc_hedgehog'], [51.9, 23.4, 'poi_sluice'], [51.9, 23.4, 'poi_sluice']]);
+    this.answerForTest('surge_plan');
+    this.helpCups();
+    return this.listen()?.kind === 'listening' && this.story.flags.includes('surges_heard');
+  }
+
+  /** Test builds only: chapter 3's last quest played through (after finishSurge): the neighbours, question, the six gates, the mark. */
+  finishFairForTest(): boolean {
+    this.visitForTest([[51.6, 23.4, 'npc_field_mouse'], [59.4, 23.4, 'npc_inventor'], [51.9, 23.4, 'poi_sluice']]);
+    this.answerForTest('fair_plan');
+    this.dealGates();
+    if (this.openGates()?.kind !== 'shared') return false;
+    this.visitForTest([[51.9, 23.4, 'poi_sluice']]);
+    return this.story.flags.includes('chapter3_complete');
+  }
+
   tryEditForTest(cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }): CommandResult {
     const full: EditCommand = cmd.type === 'remove'
       ? { type: 'remove', cell: cmd.cell, commandId: `test:${++this.commandCounter}`, expectedRevision: this.world.revision }
@@ -947,7 +1021,7 @@ export class Game {
     for (const n of STORY.npcs) consider(n.id, npcPlace(n, this.story).position, n.talkRadius, `Talk to the ${n.roleLabel.toLowerCase()}`);
     const playing = this.playableEncounter();
     for (const p of STORY.inspectables) {
-      const label = p.id === WHEEL_TANK && this.waterReady() ? 'Share the water' : this.activeBoard()?.target === p.id ? 'Hang the cups' : playing?.story.target === p.id ? playing.story.actionLabel : p.actionLabel;
+      const label = this.activeGates()?.target === p.id ? 'Share the water' : this.activeBoard()?.target === p.id ? 'Hang the cups' : playing?.story.target === p.id ? playing.story.actionLabel : p.actionLabel;
       consider(p.id, p.position, p.radius, label);
     }
     for (const h of this.habitatPlaces()) consider(h.id, [h.x, 0, h.z], HABITAT_REACH, h.label);
@@ -964,7 +1038,7 @@ export class Game {
     const t = at ? { id: at } : this.nearbyTarget();
     if (!t) return null;
     // the plan for the water is ready: the tank's gates are set in their own panel (opening them finishes the quest)
-    if (t.id === WHEEL_TANK && this.waterReady()) return { target: t.id, lines: [], challenge: null, completed: null, water: true, encounter: null };
+    if (this.activeGates()?.target === t.id) return { target: t.id, lines: [], challenge: null, completed: null, water: true, encounter: null };
     // the beat plan is done: the cups are hung in the station's own panel (listening with them finishes the quest)
     if (this.activeBoard()?.target === t.id) return { target: t.id, lines: [], challenge: null, completed: null, water: false, board: true, encounter: null };
     const finished = this.finishAt(t.id);
@@ -1038,18 +1112,23 @@ export class Game {
       return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: false, habitatPlaced: this.habitats(home).length > 0 };
     }
     const won = [...STORY.encounters.values()].some((e) => e.quest === questId && this.encounter?.id === e.id && this.encounter.state.outcome === 'won');
-    if (project === SECOND_POST_PROJECT.id) {
-      return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: false, postBuilt: this.postBuilt() };
+    const site = BUILD_SITES.find((b) => b.id === project);
+    if (site) {
+      return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: false, siteBuilt: this.siteBuilt(site) };
     }
     const board = BOARDS.find((b) => b.quest === questId);
     if (board) {
       return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: false, patternMatched: checkBoard(board.rhythm, this.cupsOf(board)).ok };
     }
+    const gateSet = GATE_SETS.find((g) => g.quest === questId);
+    if (gateSet && questId !== WHEEL_QUEST) {
+      return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: checkAllocation(gateSet.device, this.gatesOf(gateSet)).ok, encounterWon: false };
+    }
     if (questId === WHEEL_QUEST) {
       return {
         matched: false, walkable: false, // the wheel builds nothing (not among its checks)
         energy: { expected: WHEEL_PLAN.energyConfiguration, source: WHEEL_DEVICE.source },
-        allocation: checkAllocation(WHEEL_DEVICE, this.gates).ok,
+        allocation: checkAllocation(WHEEL_DEVICE, this.gatesOf(GATE_SETS[0]!)).ok,
         encounterWon: won,
       };
     }
@@ -1095,25 +1174,44 @@ export class Game {
     return questDone(STORY, this, WHEEL_QUEST);
   }
 
-  /** The gates can be set: the sharing plan is done (its token is held, not yet used) and the wheel is not fixed. */
+  /** The set of gates being set now: its plan is done (its token is held, not yet used), its quest is in the sharing stage and not paid. */
+  activeGates(): GateSetDef | null {
+    return GATE_SETS.find((g) => {
+      const t = this.tokenFor(g.challenge);
+      return this.story.quests[g.quest]?.stage === g.stage && !!t && !t.consumed && !questDone(STORY, this, g.quest);
+    }) ?? null;
+  }
+
+  /** The gates can be set: some set's sharing plan is done and its quest is not paid. */
   waterReady(): boolean {
-    const t = this.tokenFor(WHEEL_PLAN.id);
-    return this.wheelStage() === 'share' && !!t && !t.consumed && !this.wheelFixed();
+    return this.activeGates() !== null;
+  }
+
+  private gatesOf(g: GateSetDef): readonly number[] {
+    return this.gateAlloc.get(g.quest) ?? g.device.shares.map(() => 0);
+  }
+
+  /** How many units each gate of the set being set would let through (all shut when none is). */
+  get gates(): readonly number[] {
+    const g = this.activeGates() ?? GATE_SETS[0]!;
+    return this.gatesOf(g);
   }
 
   /** Turn one gate a step while planning (+1 or -1 unit). Null when the gates cannot be set right now. */
   turnGate(branch: number, delta: 1 | -1): { gates: readonly number[]; refused: 'shut' | 'source_empty' | null } | null {
-    if (!this.waterReady()) return null;
-    const r = turnGateRule(WHEEL_DEVICE, this.gates, branch, delta);
-    this.gates = r.alloc;
-    return { gates: this.gates, refused: r.refused };
+    const g = this.activeGates();
+    if (!g) return null;
+    const r = turnGateRule(g.device, this.gatesOf(g), branch, delta);
+    this.gateAlloc.set(g.quest, r.alloc);
+    return { gates: r.alloc, refused: r.refused };
   }
 
-  /** Share the units out like cards, one to each trough in turn: every step, for the panel to show one unit at a time. */
+  /** Share the units out like cards, one to each gate in turn: every step, for the panel to show one unit at a time. */
   dealGates(): (readonly number[])[] {
-    if (!this.waterReady()) return [];
-    const steps = dealSteps(WHEEL_DEVICE);
-    this.gates = steps.at(-1) ?? this.gates;
+    const g = this.activeGates();
+    if (!g) return [];
+    const steps = dealSteps(g.device);
+    this.gateAlloc.set(g.quest, steps.at(-1) ?? this.gatesOf(g));
     return steps;
   }
 
@@ -1124,13 +1222,14 @@ export class Game {
    * the plan's token is used once, the reward is paid once).
    */
   openGates(): OpenGatesResult | null {
-    if (!this.waterReady()) return null;
-    const check = checkAllocation(WHEEL_DEVICE, this.gates);
+    const g = this.activeGates();
+    if (!g) return null;
+    const check = checkAllocation(g.device, this.gatesOf(g));
     if (!check.ok) {
       this.gateTries += 1;
-      return { kind: 'refused', check, text: waterFeedback(check), offerDeal: this.gateTries >= 2 };
+      return { kind: 'refused', check, text: waterFeedback(check, g.text), offerDeal: this.gateTries >= 2 };
     }
-    const r = this.finishAt(WHEEL_TANK);
+    const r = this.finishAt(g.target);
     if (!r || r.lines.length === 0) return null;
     this.gateTries = 0;
     return { kind: 'shared', lines: r.lines, receipt: r.completed };
@@ -1224,17 +1323,45 @@ export class Game {
 
   /** Every cell of the second listening post holds something the explorer placed (looked up in the world, never a counter). */
   postBuilt(): boolean {
-    return secondPostCells().every((c) => this.world.edits.has(cellKey(c)));
+    return this.siteBuilt(SECOND_POST_PROJECT);
+  }
+
+  /** Every outlined cell of a build site holds something the explorer placed. */
+  siteBuilt(site: BuildSiteDef): boolean {
+    return site.cells().every((c) => this.world.edits.has(cellKey(c as Vec3i)));
+  }
+
+  /** While a build site's quest wants it built (after its question): for each cell, whether it still needs a block; otherwise empty. */
+  siteOutline(site: BuildSiteDef): boolean[] {
+    const q = this.story.quests[site.quest];
+    const building = !questDone(STORY, this, site.quest) && !!q && (q.stage === 'plan' || q.stage === 'build');
+    return building ? site.cells().map((c) => !this.world.edits.has(cellKey(c as Vec3i))) : [];
   }
 
   private postView(): PostView {
-    const q = this.story.quests[SECOND_POST_PROJECT.quest];
     const paid = questDone(STORY, this, SECOND_POST_PROJECT.quest);
-    const building = !paid && !!q && (q.stage === 'plan' || q.stage === 'build');
     return {
       stakes: this.story.flags.includes('post_started'),
-      outline: building ? secondPostCells().map((c) => !this.world.edits.has(cellKey(c))) : [],
+      outline: this.siteOutline(SECOND_POST_PROJECT),
       bells: paid && this.postBuilt(),
+    };
+  }
+
+  /** The old orchard as the view draws it: everything follows the story's flags and the world's blocks. */
+  orchardView(): OrchardView {
+    const f = this.story.flags;
+    const watered = f.includes('orchard_watered');
+    const fair = f.includes('fair_shared');
+    const fairFlow = sharedFlow(ORCHARD_FAIR).branches;
+    return {
+      lean: watered ? 0.12 : 1,
+      rows: watered ? [3, 3, 3, 3] : [0, 0, 6, 6],
+      beds: fair ? fairFlow.slice(4) : [0, 0],
+      booster: !watered,
+      saplings: f.includes('beds_planted'),
+      surgeEvery: f.includes('surges_seen') ? SLUICE_RHYTHM.every : null,
+      mark: f.includes('mark_on_sluice'),
+      outline: this.siteOutline(ORCHARD_BEDS_PROJECT),
     };
   }
 
@@ -1242,7 +1369,7 @@ export class Game {
   wheelView(): WheelView {
     const fixed = this.wheelFixed();
     const flow = fixed ? sharedFlow(WHEEL_DEVICE) : initialFlow(WHEEL_DEVICE);
-    return { fixed, tank: flow.source, troughs: flow.branches, shares: WHEEL_DEVICE.shares, planned: this.waterReady() ? this.gates : null };
+    return { fixed, tank: flow.source, troughs: flow.branches, shares: WHEEL_DEVICE.shares, planned: this.activeGates()?.quest === WHEEL_QUEST ? this.gates : null };
   }
 
   // ---------------------------------------------------------------- encounter

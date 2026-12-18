@@ -23,6 +23,7 @@ import { WHEEL_DEVICE } from '../content/devices.ts';
 import type { WheelFrame } from './waterworks.ts';
 import type { RegulatorFrame } from './regulator.ts';
 import type { StationFrame } from './station.ts';
+import { ORCHARD_AT_START, type OrchardFrame } from './orchard.ts';
 
 export interface CameraRig {
   yaw: number;
@@ -82,6 +83,8 @@ export interface FrameInput {
   readonly regulator?: RegulatorFrame;
   /** the listening station's cups, and whether it is listening */
   readonly station?: StationFrame;
+  /** the old orchard: the lean, the water in each channel, saplings, surges and the mark */
+  readonly orchard?: OrchardFrame;
 }
 
 /** before the game says otherwise: all the water in the tank, the wheel turning backward */
@@ -606,6 +609,7 @@ export class WorldView {
     const pulseAge = this.scenery.regulator.update(f.regulator ?? REGULATOR_AT_START, t, dt, f.reducedMotion);
     this.scenery.waterworks.update(f.wheel ?? WHEEL_AT_START, t, dt, f.reducedMotion, pulseAge);
     this.scenery.station.update(f.station ?? STATION_AT_START, t, f.reducedMotion);
+    this.scenery.orchard.update(f.orchard ?? ORCHARD_AT_START, t, f.reducedMotion);
     if (this.scenery.gear && !f.reducedMotion) this.scenery.gear.rotation.z = t * 0.8;
     // residents stand where the story has them now (their news marker goes with them)
     for (const n of this.npcs) {
@@ -833,6 +837,11 @@ export class WorldView {
   /** Test hook: what the listening station shows right now (cups, listening, the beat, bells glowing). */
   stationState(): ReturnType<Scenery['station']['state']> {
     return this.scenery.station.state();
+  }
+
+  /** Test hook: what the orchard shows right now (lean, wet channels, saplings, surges, the mark, the outline). */
+  orchardState(): ReturnType<Scenery['orchard']['state']> {
+    return this.scenery.orchard.state();
   }
 
   /** The regulator's dial, for the camera's look during its conversations and the encounter. */

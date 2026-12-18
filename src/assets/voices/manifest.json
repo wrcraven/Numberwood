@@ -8,6 +8,282 @@
   "npc_crow": "designed voice, refs/npc_crow.flac"
  },
  "clips": {
+  "npc_field_mouse|The spring gives 16 units a morning now. There are 6 gates, so I say: share it equally!": [
+   "47bddefc08f9",
+   6.717
+  ],
+  "npc_field_mouse|But 16 does not share out equally between 6. And my apple bed only has little saplings.": [
+   "014f7f1392b0",
+   6.187
+  ],
+  "npc_inventor|A big tree drinks more than a sapling. One unit for each tree, and half a unit for each sapling.": [
+   "0bbee70d10f0",
+   6.795
+  ],
+  "npc_inventor|That is not equal, but it is fair. Even I can see that.": [
+   "3224f4cd1efd",
+   4.018
+  ],
+  "npc_field_mouse|Fine. Fair, not equal. Let us work it out at the sluice.": [
+   "b8d1645de917",
+   4.489
+  ],
+  "npc_field_mouse|Fair, not equal. I am still getting used to it.": [
+   "7dc612bf2412",
+   3.817
+  ],
+  "npc_inventor|Twelve trees and eight saplings. Count the plants, and the water follows.": [
+   "92939018fd53",
+   4.364
+  ],
+  "narrator|16 units of water, 4 rows of 3 trees, and 2 beds of 4 saplings.": [
+   "74b43a5000e4",
+   6.655
+  ],
+  "narrator|A tree needs 1 unit, and a sapling needs half a unit.": [
+   "f41e1ea0e3a5",
+   5.265
+  ],
+  "narrator|Water runs into every channel: 3 units to each row of trees and 2 to each bed.": [
+   "5f7850db5ed0",
+   7.526
+  ],
+  "npc_field_mouse|Every tree and every sapling has just what it needs.": [
+   "7ca58ca76e30",
+   3.75
+  ],
+  "npc_inventor|And not one drop runs off. That is what I call efficient.": [
+   "5771cba5207e",
+   4.301
+  ],
+  "narrator|As the water settles, the moss on the old sluice stone slips away. Underneath, carved deep, is a ring with three dots.": [
+   "42c4e8fcf13a",
+   9.777
+  ],
+  "npc_hedgehog|The same mark as on the flat stone, the stone box and the listening station.": [
+   "e2fb28fed09b",
+   5.126
+  ],
+  "npc_hedgehog|Whoever built this sluice knew the rhythm too. They made the water keep time with it.": [
+   "76aa1729eb9c",
+   5.682
+  ],
+  "narrator|The sluice surges every 3 beats. The ring with three dots shines wet under the water.": [
+   "0371be1af6b2",
+   7.105
+  ],
+  "npc_hedgehog|Shh. The neighbours are working something out.": [
+   "69a09672fc11",
+   2.936
+  ],
+  "npc_hedgehog|Four marks now, and one rhythm. I am writing it all down.": [
+   "cda6e5b52df1",
+   3.9
+  ],
+  "npc_crow|Fair? Equal? I just want a pear.": [
+   "e3e40971aa5f",
+   4.093
+  ],
+  "npc_field_mouse|My apples stand straight, my saplings are planted, and the gathering is in three days. Thank you!": [
+   "f0e6114c7bdf",
+   6.368
+  ],
+  "npc_inventor|I am calling it the Fairness Booster. Do not tell the field mouse I said that.": [
+   "1c351a69ad81",
+   5.104
+  ],
+  "npc_hedgehog|I could hear the water in the channels from the meadow. It does not flow. It surges.": [
+   "70fa90b1bef4",
+   5.101
+  ],
+  "npc_hedgehog|I brought the beat board. Let us listen at the sluice.": [
+   "bb89abca465c",
+   3.897
+  ],
+  "npc_hedgehog|Listen at the sluice. Surge, wait, wait, surge.": [
+   "e40d3e1e7661",
+   3.509
+  ],
+  "narrator|The water does not run smoothly. It gushes, stops, and gushes again, as if the stone were breathing.": [
+   "ce2b1d49eabc",
+   7.964
+  ],
+  "npc_hedgehog|Surge, wait, wait, surge. Where have I heard that before?": [
+   "256d93016aeb",
+   4.302
+  ],
+  "npc_hedgehog|12 bells on the board, one for each beat. When does the sluice surge?": [
+   "d96eb0b95755",
+   5.221
+  ],
+  "npc_hedgehog|12 beats on the board. Count the waits between the surges.": [
+   "9a6b6e626a5b",
+   4.315
+  ],
+  "narrator|Beat 3, beat 6, beat 9, beat 12: the cups ring with every surge.": [
+   "6ad88e726194",
+   6.357
+  ],
+  "npc_hedgehog|Every 3 beats. The same rhythm as the chime-wings, and the second post, and now the water.": [
+   "1b8aa2f6c6ac",
+   7.245
+  ],
+  "npc_hedgehog|Three places, one rhythm. Something is keeping time under all of them.": [
+   "465a37681073",
+   5.138
+  ],
+  "npc_crow|The water is dancing. I taught it, of course.": [
+   "5557e07dd80b",
+   3.59
+  ],
+  "npc_field_mouse|The hedgehog is listening to our water. I did not know water had a tune.": [
+   "92a41a5ee015",
+   5.552
+  ],
+  "npc_inventor|Surges? My pump never surged. Well, hardly ever.": [
+   "248220c9f23c",
+   3.594
+  ],
+  "npc_field_mouse|Seeds fell from the leaning trees, and they sprouted sideways in the grass. Eight little saplings!": [
+   "ed457197b22b",
+   6.0
+  ],
+  "npc_inventor|Four apples and four pears. They need proper beds before the gathering.": [
+   "c1d754da9107",
+   4.241
+  ],
+  "npc_field_mouse|For once we agree. I marked out two beds on the terrace, just up the slope.": [
+   "6d7e5a9f0a70",
+   5.418
+  ],
+  "npc_field_mouse|Two beds, four saplings in each.": [
+   "423423a9ca8b",
+   2.269
+  ],
+  "npc_inventor|Proper beds, proper saplings. I may build a booster for them. A small one.": [
+   "3fd2b2fb2d3d",
+   5.088
+  ],
+  "narrator|String marks out two beds on the terrace, each 4 blocks long and 1 block wide.": [
+   "3c26952e3aee",
+   6.331
+  ],
+  "npc_field_mouse|One bed for the apples and one for the pears.": [
+   "78b445765da2",
+   2.875
+  ],
+  "npc_field_mouse|Before we build, let us work out the beds.": [
+   "928656cd9f6f",
+   3.114
+  ],
+  "npc_field_mouse|Two beds, each 4 blocks long and 1 wide.": [
+   "c355b8bf3967",
+   3.709
+  ],
+  "narrator|The field mouse and the inventor plant the saplings, four in each bed, side by side.": [
+   "c196c8ac6e92",
+   6.976
+  ],
+  "narrator|The little trees stand straight in their new beds.": [
+   "4b3155844f6f",
+   3.656
+  ],
+  "npc_inventor|My pears and her apples, right next to each other. Nobody tell the crow.": [
+   "ca7d1d54281e",
+   5.09
+  ],
+  "narrator|Eight saplings stand in two neat beds.": [
+   "9b98d8c42e3c",
+   3.553
+  ],
+  "npc_crow|Beds? For trees? Next you will be giving them pillows.": [
+   "0d3dede3ddf5",
+   4.0
+  ],
+  "npc_field_mouse|Oh, there you are! The gathering has a fruit table in three days, and look at my apple trees.": [
+   "82b307b8cee7",
+   5.959
+  ],
+  "npc_field_mouse|They are leaning sideways, every one of them, all towards the pears.": [
+   "166849b098ca",
+   4.5
+  ],
+  "npc_field_mouse|I keep telling them to stand up straight. They do not listen.": [
+   "bad38fbdf049",
+   4.207
+  ],
+  "narrator|Twelve fruit trees stand in four rows. The apple trees lean hard to one side, towards the pear rows.": [
+   "63d9e620c121",
+   8.445
+  ],
+  "narrator|The pear trees stand straight and shiny, and the ground under them is wet. Under the apples it is dry.": [
+   "03cfb9414e5d",
+   7.434
+  ],
+  "narrator|The apple trees lean towards the wet ground under the pears.": [
+   "a80a4ca9e908",
+   4.88
+  ],
+  "narrator|Four rows of fruit trees, standing straighter every day.": [
+   "9b52a4d6a620",
+   3.989
+  ],
+  "npc_crow|The trees are leaning to get a better view of the gathering. Obviously.": [
+   "778d9270cb36",
+   4.358
+  ],
+  "npc_inventor|Ah, you noticed my Growth Booster! Boards on the sluice send all the water to my pear rows.": [
+   "23f4f3c41a06",
+   6.473
+  ],
+  "npc_inventor|Pears grow faster with more water. It is simply efficient.": [
+   "25eddaff007e",
+   3.635
+  ],
+  "npc_field_mouse|It is simply unfair!": [
+   "d850ac6424b1",
+   1.5
+  ],
+  "npc_inventor|Efficient is not the same as unfair. Is it?": [
+   "3d2e3ffa26ba",
+   2.779
+  ],
+  "narrator|An old stone sluice lets the spring water in. Behind it, four little channels run to the four rows.": [
+   "a084616de96d",
+   8.44
+  ],
+  "narrator|The inventor's boards block the two apple channels. Every drop runs to the pear rows.": [
+   "154c8b7d7d5e",
+   6.664
+  ],
+  "npc_field_mouse|Can we share it out? Every row has 3 trees.": [
+   "7aa5d83cb411",
+   3.364
+  ],
+  "narrator|The spring gives 12 units of water each morning, and there are 4 rows of trees.": [
+   "dbd10bb4dc7f",
+   6.436
+  ],
+  "narrator|12 units of water, 4 rows of trees.": [
+   "7f946a8e6d86",
+   3.555
+  ],
+  "narrator|The inventor lifts his boards. Water runs into all four channels, 3 units to each row.": [
+   "5d4ff0e316f1",
+   7.234
+  ],
+  "npc_field_mouse|Look! My apple trees are already standing a little taller.": [
+   "94d3961f3f81",
+   3.747
+  ],
+  "npc_inventor|Hmm. The pears look just as happy with 3. Perhaps more is not always better.": [
+   "ab35a572de6a",
+   5.45
+  ],
+  "narrator|Water runs from the old sluice into all four channels.": [
+   "c68e9e25614d",
+   4.431
+  ],
   "npc_hedgehog|Both posts listened all night, and each one kept a record: a tally mark for every chime.": [
    "2e9e161a6cde",
    6.204
@@ -716,6 +992,66 @@
    "b51f87f503aa",
    4.436
   ],
+  "narrator|Choose how much water each gate lets through to its row of trees. Then open the gates.": [
+   "683465b72c12",
+   7.032
+  ],
+  "narrator|All four gates are still shut. Give each row of trees some water first.": [
+   "1905be8ff5eb",
+   6.193
+  ],
+  "narrator|Some water would stay in the sluice and run off to the pears again. Send every unit to a row.": [
+   "ac9ae44e4b15",
+   7.867
+  ],
+  "narrator|One row would get too much, and its trees would lean towards it. Every row has 3 trees, so give each the same.": [
+   "ed940dac6005",
+   10.214
+  ],
+  "narrator|Every unit already has a row. Take one back with minus if you want to move it.": [
+   "063f2ec116f4",
+   6.482
+  ],
+  "narrator|Try sharing them out like cards: one to each row, round and round, until the sluice is empty.": [
+   "d2aa1db28483",
+   7.974
+  ],
+  "narrator|Watch: one unit to each row, round and round.": [
+   "b1ba9d50f7b5",
+   4.532
+  ],
+  "narrator|Every row has 3 trees and every bed has 4 saplings. Set each gate, then open them.": [
+   "a7fc86d3a9d7",
+   8.082
+  ],
+  "narrator|All six gates are still shut. Give every row and every bed some water first.": [
+   "5bafb4516725",
+   6.667
+  ],
+  "narrator|Some water would stay in the sluice and run off. Send every unit to a row or a bed.": [
+   "beb4a0a48af9",
+   6.812
+  ],
+  "narrator|One gate would let through more than its plants need. A tree needs 1 unit, a sapling half a unit.": [
+   "e04c93d11b14",
+   8.871
+  ],
+  "narrator|Every unit already has a place. Take one back with minus if you want to move it.": [
+   "997bbdbef4e2",
+   6.501
+  ],
+  "narrator|Try sharing them out like cards, round and round, and skip a gate once it has all it needs.": [
+   "c325ca7b80de",
+   7.85
+  ],
+  "narrator|Watch: one unit to each gate, round and round, skipping any that has enough.": [
+   "da19c64203b5",
+   6.702
+  ],
+  "narrator|That is not quite fair yet. Count the plants behind each gate and try again.": [
+   "fa9cd14600aa",
+   6.665
+  ],
   "narrator|Tap a bell to hang a catch-cup on it. Tap it again to take the cup off. Then press Listen.": [
    "94f6f0b6f740",
    7.72
@@ -911,6 +1247,70 @@
   "narrator|The second post rang on beat 12, but there was no cup there to catch it.": [
    "85187fbb7d21",
    6.058
+  ],
+  "narrator|Want to listen along with me? We count the beats, and hang a cup each time the sluice surges.": [
+   "17cf24d002e7",
+   7.77
+  ],
+  "narrator|Count with me from 0. One, two, three: surge! Hang a cup there. Then count three more.": [
+   "5b964d8a97f6",
+   7.555
+  ],
+  "narrator|No cups yet: the station stayed silent. Tap the bells where the sluice surges.": [
+   "0522638580f6",
+   6.807
+  ],
+  "narrator|Every cup rang with the sluice!": [
+   "c07cff696862",
+   2.479
+  ],
+  "narrator|Beat 1 rang, but the sluice was quiet then. Its first surge comes after 3 beats.": [
+   "6b65e06817a2",
+   7.111
+  ],
+  "narrator|Beat 2 rang, but the sluice was quiet then. Its first surge comes after 3 beats.": [
+   "e7dbe71c87bb",
+   6.686
+  ],
+  "narrator|The sluice surged on beat 3, but there was no cup there to catch it.": [
+   "2e5015c8ce0a",
+   5.221
+  ],
+  "narrator|Beat 4 rang, but the sluice was quiet then. After beat 3, it waits 3 beats.": [
+   "114846de5429",
+   7.107
+  ],
+  "narrator|Beat 5 rang, but the sluice was quiet then. After beat 3, it waits 3 beats.": [
+   "7b18906bfbbd",
+   7.108
+  ],
+  "narrator|The sluice surged on beat 6, but there was no cup there to catch it.": [
+   "d0fb5e50a286",
+   5.773
+  ],
+  "narrator|Beat 7 rang, but the sluice was quiet then. After beat 6, it waits 3 beats.": [
+   "9978ac2c5159",
+   7.267
+  ],
+  "narrator|Beat 8 rang, but the sluice was quiet then. After beat 6, it waits 3 beats.": [
+   "5fa0663e36ee",
+   7.137
+  ],
+  "narrator|The sluice surged on beat 9, but there was no cup there to catch it.": [
+   "471e893c1ef2",
+   5.28
+  ],
+  "narrator|Beat 10 rang, but the sluice was quiet then. After beat 9, it waits 3 beats.": [
+   "e5ba9a2cd807",
+   7.028
+  ],
+  "narrator|Beat 11 rang, but the sluice was quiet then. After beat 9, it waits 3 beats.": [
+   "52e495402886",
+   7.308
+  ],
+  "narrator|The sluice surged on beat 12, but there was no cup there to catch it.": [
+   "6517c9a75f7e",
+   5.465
   ],
   "narrator|Bring the thump down to zero, and the regulator will be calm again.": [
    "ac0a23dee085",
@@ -1428,21 +1828,21 @@
    "4dde0efdfc88",
    11.99
   ],
-  "narrator|Step 1: how many do gardens 1 and 2 get together? 4 plus 4 equals what?": [
-   "e1e0144d0b11",
-   7.379
+  "narrator|Step 1. how many do gardens 1 and 2 get together? 4 plus 4 equals what?": [
+   "d6d8c4d3b775",
+   6.811
   ],
-  "narrator|Step 2: take that away from the 12 in the tank.": [
-   "e4e3c287623d",
-   4.203
+  "narrator|Step 2. take that away from the 12 in the tank.": [
+   "d3ec3b89e132",
+   4.8
   ],
-  "narrator|Step 1 to 4 plus 4 equals 8. Step 2 to 12 minus 8 equals 4. Garden 3 gets 4 units, the same as the others.": [
-   "f3c9aae1333b",
-   11.981
+  "narrator|Step 1. 4 plus 4 equals 8. Step 2. 12 minus 8 equals 4. Garden 3 gets 4 units, the same as the others.": [
+   "5c5bc55c7bde",
+   12.3
   ],
-  "narrator|Yes! Step 1 to 4 plus 4 equals 8. Step 2 to 12 minus 8 equals 4. Garden 3 gets 4 units, the same as the others.": [
-   "d5dbfc885f03",
-   12.435
+  "narrator|Yes! Step 1. 4 plus 4 equals 8. Step 2. 12 minus 8 equals 4. Garden 3 gets 4 units, the same as the others.": [
+   "cf30cc97f57c",
+   11.533
   ],
   "narrator|8 is what gardens 1 and 2 get together. Now take that away from 12.": [
    "a5ccaf7a639e",
@@ -2991,6 +3391,1018 @@
   "narrator|How many marks does each turn get? That is her mean.": [
    "4a3b47ec8ecd",
    4.338
+  ],
+  "narrator|The field mouse lined up buckets of water: 4 rows of buckets, 3 in each row. Count all the buckets. How many are there?": [
+   "de07ff400d7a",
+   11.259
+  ],
+  "narrator|Count one row, then keep counting into the next row. Do not start again at 1.": [
+   "ec84ef400dfa",
+   7.274
+  ],
+  "narrator|The first row has 3. Keep going: 4, 5, ...": [
+   "c74c3091c685",
+   4.993
+  ],
+  "narrator|4 rows of 3 buckets make 12 buckets.": [
+   "f2752543ead9",
+   3.744
+  ],
+  "narrator|Yes! 4 rows of 3 buckets make 12 buckets.": [
+   "3baa73e22d3f",
+   4.346
+  ],
+  "narrator|That is one row. Keep counting the other rows too.": [
+   "e546190122c6",
+   4.261
+  ],
+  "narrator|Let's count the buckets of water together. We touch each bucket once and say the next number.": [
+   "40ea68bafb82",
+   7.293
+  ],
+  "narrator|Keep going on the next rows. Don't start again at 1!": [
+   "30177c7452bf",
+   4.724
+  ],
+  "narrator|One bucket is left. What number does it get? That number is how many buckets there are.": [
+   "b54bae74b17f",
+   8.382
+  ],
+  "narrator|Each of the 4 rows of trees needs 3 units of water. 3 plus 3 plus 3 plus 3 equals what?": [
+   "cee1e7071420",
+   9.665
+  ],
+  "narrator|Add two of them first: 3 plus 3 equals 6.": [
+   "f46735d11742",
+   4.788
+  ],
+  "narrator|Then add the next 3, and the last 3.": [
+   "b0f139b1edca",
+   4.163
+  ],
+  "narrator|3 plus 3 plus 3 plus 3 equals 12. The sluice must give out 12 units.": [
+   "141c7bfa2fcd",
+   7.488
+  ],
+  "narrator|Yes! 3 plus 3 plus 3 plus 3 equals 12. The sluice must give out 12 units.": [
+   "3bd7fbc4b04b",
+   8.207
+  ],
+  "narrator|Count how many 3s there are. Did every row get added?": [
+   "4ce2cbd4d633",
+   5.175
+  ],
+  "narrator|This row has 3 buckets.": [
+   "4bca48eea603",
+   2.396
+  ],
+  "narrator|The other rows have 3 buckets too.": [
+   "713ccbbb0ba1",
+   2.752
+  ],
+  "narrator|3 plus 3 plus 3 plus 3 means: start at 3, then count on 3 more for each of the other 3 rows.": [
+   "33a9b273a4d7",
+   9.383
+  ],
+  "narrator|3... then 4, 5, 6, 7, 8, 9, 10, 11...": [
+   "09d286254137",
+   8.066
+  ],
+  "narrator|What number comes on the last bucket? That is 3 plus 3 plus 3 plus 3.": [
+   "743860241c7e",
+   6.739
+  ],
+  "narrator|The sluice gives 12 units of water. The two apple rows get 3 units each, and the first pear row gets 3. How many units are left for the last pear row?": [
+   "09c0a4fd3830",
+   13.566
+  ],
+  "narrator|Step 1. how many do the first three rows get together? 3 plus 3 plus 3 equals what?": [
+   "bb8368ea6d9b",
+   8.304
+  ],
+  "narrator|Step 2. take that away from the 12 units.": [
+   "7f37966aee81",
+   3.435
+  ],
+  "narrator|Step 1. 3 plus 3 plus 3 equals 9. Step 2. 12 minus 9 equals 3. The last row gets 3 units, the same as the others.": [
+   "e14a71ef4862",
+   12.445
+  ],
+  "narrator|Yes! Step 1. 3 plus 3 plus 3 equals 9. Step 2. 12 minus 9 equals 3. The last row gets 3 units, the same as the others.": [
+   "8b8446052e08",
+   12.9
+  ],
+  "narrator|That is what the first three rows get together. Now take it away from 12.": [
+   "5ac5d663602f",
+   5.878
+  ],
+  "narrator|Every row gets the same amount. The row that is last gets what is left.": [
+   "49f0581d8dbc",
+   6.255
+  ],
+  "narrator|Share the 12 units out one at a time: one to each row, round and round.": [
+   "eda8fec24c08",
+   7.344
+  ],
+  "narrator|Every row got the same amount. Count the units in one row.": [
+   "30955741e672",
+   5.301
+  ],
+  "narrator|How many units does one row get?": [
+   "678016b1c447",
+   3.14
+  ],
+  "narrator|Share 12 units of water equally between 4 rows of trees. 12 divided by 4 equals what?": [
+   "a08e152a0416",
+   7.5
+  ],
+  "narrator|Give each row one unit at a time until all 12 are given out.": [
+   "0cc1403a0211",
+   5.088
+  ],
+  "narrator|Think of the multiplication fact: 4 times what equals 12.": [
+   "e79a4ec90d45",
+   4.394
+  ],
+  "narrator|4 times 3 equals 12, so 12 divided by 4 equals 3. Each row gets 3 units.": [
+   "aed4bab00d1d",
+   8.08
+  ],
+  "narrator|Yes! 4 times 3 equals 12, so 12 divided by 4 equals 3. Each row gets 3 units.": [
+   "86b67c6d9a96",
+   8.547
+  ],
+  "narrator|Each row gets only part of the 12 units, so the answer is less than 12.": [
+   "440eac4e0170",
+   6.404
+  ],
+  "narrator|Sharing equally means every row gets the same amount.": [
+   "d700e7ac7674",
+   3.97
+  ],
+  "narrator|Each row gets 1 fourth of the sluice's water. The sluice gives 12 units, so 1 unit is 1 twelfth. Fill in: 1 fourth = how many twelfths.": [
+   "efde1ca39e81",
+   11.716
+  ],
+  "narrator|4 times 3 equals 12, so 1 fourth = 3 twelfths. Each row gets 3 twelfths of the water: 3 units.": [
+   "35da282c00a0",
+   10.382
+  ],
+  "narrator|Yes! 4 times 3 equals 12, so 1 fourth = 3 twelfths. Each row gets 3 twelfths of the water: 3 units.": [
+   "623573672dee",
+   10.123
+  ],
+  "narrator|1 fourth means the whole is split into 4 equal parts. Each of the 12 units is 1 twelfth of the whole.": [
+   "87b778d57e8e",
+   8.792
+  ],
+  "narrator|Each part is 1 fourth. Count the units in one part: each one is 1 twelfth.": [
+   "bd93efcd2fd4",
+   6.761
+  ],
+  "narrator|The first 3 rows each get 1 fourth of the water. What fraction is left for the last row, and how many of the 12 units is that?": [
+   "20d4c40b101e",
+   11.347
+  ],
+  "narrator|All the water is 1 whole, 4 fourths. The first 3 rows get 3 fourths together.": [
+   "cb9204b5ef79",
+   6.486
+  ],
+  "narrator|1 minus 3 fourths is the fraction left. Then find that fraction of 12 units.": [
+   "a0ae3e7d3d19",
+   6.492
+  ],
+  "narrator|1 minus 3 fourths = 1 fourth, and 1 fourth of 12 is 12 divided by 4 equals 3 units.": [
+   "64ac030d86ca",
+   8.091
+  ],
+  "narrator|Yes! 1 minus 3 fourths = 1 fourth, and 1 fourth of 12 is 12 divided by 4 equals 3 units.": [
+   "8814306e857b",
+   8.88
+  ],
+  "narrator|That is what the first 3 rows get together. How much is left?": [
+   "7b9939bd2d3d",
+   4.735
+  ],
+  "narrator|The fraction is right! Now find 1 fourth of 12: split 12 into 4 equal parts.": [
+   "965dcf23657b",
+   6.391
+  ],
+  "narrator|The whole water is 4 fourths. Each row gets 1 fourth.": [
+   "9387cf283a72",
+   4.954
+  ],
+  "narrator|3 rows take 1 fourth each. Cover their parts with your hand.": [
+   "1fd10df0b69e",
+   4.865
+  ],
+  "narrator|The sluice sends 12 units of water to 4 rows, the same to each. What is the unit rate, in units per row?": [
+   "25e79ed79230",
+   9.079
+  ],
+  "narrator|A unit rate tells how much for 1. Here: how many units for 1 row?": [
+   "88e3db1e2500",
+   6.001
+  ],
+  "narrator|12 units for 4 rows is the same rate as what units for 1 row. Divide both by 4.": [
+   "56096b1c085d",
+   7.496
+  ],
+  "narrator|12 divided by 4 equals 3, so the unit rate is 3 units per row.": [
+   "5830d6e2ebf3",
+   5.859
+  ],
+  "narrator|Yes! 12 divided by 4 equals 3, so the unit rate is 3 units per row.": [
+   "745e1524cf1e",
+   6.625
+  ],
+  "narrator|That is rows per unit of water. The question asks for units per row.": [
+   "f95b4a982d5a",
+   5.526
+  ],
+  "narrator|One row gets only part of the 12 units, so the rate is less than 12.": [
+   "ec4601abae67",
+   5.646
+  ],
+  "narrator|How many units for 1 row? That is the unit rate.": [
+   "5d1282876354",
+   4.337
+  ],
+  "narrator|There are 2 beds, with 4 spots in each bed for a sapling. Count all the spots. How many saplings can be planted?": [
+   "44548efcdd74",
+   10.065
+  ],
+  "narrator|Touch each spot once and say one number for it.": [
+   "ecefa6db3287",
+   3.827
+  ],
+  "narrator|The first bed has 4 spots. Keep counting on the next bed: 5, ...": [
+   "fa258a2f7c41",
+   5.803
+  ],
+  "narrator|Each bed has 4 spots. Counting both beds gives 8.": [
+   "5b6180d8bc3f",
+   5.0
+  ],
+  "narrator|Yes! Each bed has 4 spots. Counting both beds gives 8.": [
+   "020b652bcda3",
+   5.971
+  ],
+  "narrator|That is one bed. Keep counting the spots in the other bed too.": [
+   "76465abd12cb",
+   5.376
+  ],
+  "narrator|Let's count the spots in the beds together. We touch each spot once and say the next number.": [
+   "1da897177013",
+   7.499
+  ],
+  "narrator|Start at the first bed: 1, 2, 3, 4.": [
+   "ba7997494f12",
+   4.491
+  ],
+  "narrator|Keep going on the next bed. Don't start again at 1!": [
+   "f324d58a3daa",
+   4.803
+  ],
+  "narrator|One spot is left. What number does it get? That number is how many spots there are.": [
+   "8ed326e1b5b2",
+   8.475
+  ],
+  "narrator|The apple bed holds 4 saplings and the pear bed holds 4 saplings. 4 plus 4 equals what?": [
+   "0655401d9135",
+   8.699
+  ],
+  "narrator|4 plus 4 is a double. Do you know it?": [
+   "94f0d5509a94",
+   3.576
+  ],
+  "narrator|Start at 4 and count on 4 more.": [
+   "9581a45332f1",
+   3.524
+  ],
+  "narrator|4 plus 4 equals 8. The two beds hold 8 saplings.": [
+   "e9ea67563452",
+   5.318
+  ],
+  "narrator|Yes! 4 plus 4 equals 8. The two beds hold 8 saplings.": [
+   "7cb411da1d76",
+   6.205
+  ],
+  "narrator|That adds 1. The pear bed holds 4, so count on 4.": [
+   "22f8e3935e9d",
+   5.803
+  ],
+  "narrator|This bed has 4 spots.": [
+   "7160fb51060c",
+   2.415
+  ],
+  "narrator|The next bed has 4 spots too.": [
+   "2b3e7268fbed",
+   3.036
+  ],
+  "narrator|4 plus 4 means: start at 4, then count on 4 more.": [
+   "62c4c1d12989",
+   5.806
+  ],
+  "narrator|4... then 5, 6, 7...": [
+   "86ea7361e471",
+   3.108
+  ],
+  "narrator|What number comes on the last spot? That is 4 plus 4.": [
+   "dbb9f1916fe5",
+   5.781
+  ],
+  "narrator|The 8 saplings are planted in pairs: one apple and one pear, side by side across the two beds. How many pairs are there?": [
+   "27a11ead27fe",
+   11.037
+  ],
+  "narrator|A pair is two saplings.": [
+   "ea80903f4cf7",
+   2.307
+  ],
+  "narrator|Count the saplings in twos until you reach 8. Count how many twos you said.": [
+   "49a87ae86ab8",
+   6.333
+  ],
+  "narrator|2, 4, 6, 8: that is 4 twos, so 4 pairs. 8 is even: every sapling has a partner.": [
+   "06e6c3bc34c1",
+   8.73
+  ],
+  "narrator|Yes! 2, 4, 6, 8: that is 4 twos, so 4 pairs. 8 is even: every sapling has a partner.": [
+   "ec5e54fbe724",
+   10.352
+  ],
+  "narrator|That counts every sapling. Count the pairs: two saplings make one pair.": [
+   "cd8226d0825f",
+   5.682
+  ],
+  "narrator|That is the number of beds. Count how many pairs of saplings there are.": [
+   "9f2c2bf44c25",
+   6.452
+  ],
+  "narrator|A pair is two saplings side by side.": [
+   "9f657ecc0ba8",
+   3.55
+  ],
+  "narrator|Put the saplings into pairs, two at a time, until none are left.": [
+   "6f1a67666bdc",
+   5.441
+  ],
+  "narrator|Every time you make a pair, put up one finger.": [
+   "3db9117d9aa6",
+   3.621
+  ],
+  "narrator|How many fingers are up? That is how many pairs.": [
+   "6958c4642025",
+   4.601
+  ],
+  "narrator|A bed is 4 blocks long, all the same size. One block is what fraction of the bed?": [
+   "476c9ee0b0ae",
+   7.923
+  ],
+  "narrator|The bed is cut into 4 equal parts.": [
+   "b4fb831bb4b0",
+   3.454
+  ],
+  "narrator|One part out of all the equal parts: write 1 on top and the number of parts underneath.": [
+   "71389f75813c",
+   7.384
+  ],
+  "narrator|The bed has 4 equal blocks. One block is 1 of 4 equal parts: 1 fourth of the bed.": [
+   "a3b6ce163a32",
+   8.378
+  ],
+  "narrator|Yes! The bed has 4 equal blocks. One block is 1 of 4 equal parts: 1 fourth of the bed.": [
+   "2851b20cf22f",
+   9.003
+  ],
+  "narrator|That is how many blocks there are. Write one block as a fraction of the bed: 1 over how many?": [
+   "8382557ba948",
+   7.832
+  ],
+  "narrator|The bed is cut into equal blocks, all the same size.": [
+   "5640de0f859d",
+   4.844
+  ],
+  "narrator|One block is one of those equal parts.": [
+   "7d05376a241c",
+   3.509
+  ],
+  "narrator|One part out of how many equal parts? Write it as a fraction.": [
+   "fcf446c22618",
+   4.943
+  ],
+  "narrator|A bed is 4 blocks long and 1 block wide. A little fence goes all the way around it. How long is the fence? 2 times (4 plus 1) equals what?": [
+   "a194dc9392d9",
+   13.077
+  ],
+  "narrator|Walk around the edge: 4, then 1, then 4, then 1.": [
+   "5c89cc03c487",
+   5.6
+  ],
+  "narrator|4 plus 1 is half-way round. Double it.": [
+   "f27e53239d71",
+   3.533
+  ],
+  "narrator|4 plus 1 equals 5 is half-way round, and 2 times 5 equals 10. The fence is 10 blocks long.": [
+   "2b227ae1aff6",
+   8.954
+  ],
+  "narrator|Yes! 4 plus 1 equals 5 is half-way round, and 2 times 5 equals 10. The fence is 10 blocks long.": [
+   "d46b8b5d02ce",
+   9.743
+  ],
+  "narrator|That goes half-way round. The fence goes all the way round.": [
+   "6d6225b7e586",
+   4.737
+  ],
+  "narrator|That is the area, the squares inside. The fence goes around the edge.": [
+   "92fb846302bd",
+   5.648
+  ],
+  "narrator|The perimeter is the distance all the way around the edge of the bed.": [
+   "58b3ba0c735c",
+   4.533
+  ],
+  "narrator|Walk along one long side: 4 blocks.": [
+   "3694c2f0c25e",
+   3.892
+  ],
+  "narrator|Then across the end, back along the other long side, and across the last end.": [
+   "4daecf4bfb0d",
+   6.333
+  ],
+  "narrator|What is 4 plus 1 plus 4 plus 1? That is how long the fence is.": [
+   "b76296ef77ea",
+   6.76
+  ],
+  "narrator|Each sapling needs 1 half unit of water a morning. A bed has 4 saplings. 4 times 1 half equals what? How many units does a bed need?": [
+   "705d750aa8c2",
+   11.351
+  ],
+  "narrator|4 times 1 half means 4 halves.": [
+   "cb2683fb8bdd",
+   2.945
+  ],
+  "narrator|Two halves make one whole unit.": [
+   "be6758556356",
+   2.73
+  ],
+  "narrator|4 times 1 half = 4 halves = 2. A bed needs 2 units of water a morning.": [
+   "3dd4fbc1046a",
+   7.52
+  ],
+  "narrator|Yes! 4 times 1 half = 4 halves = 2. A bed needs 2 units of water a morning.": [
+   "a292d5f6e673",
+   8.738
+  ],
+  "narrator|Each sapling needs less than a whole unit, so the bed needs less than 4 units.": [
+   "170c2ec41f0c",
+   6.341
+  ],
+  "narrator|That is one sapling. The bed has 4 of them.": [
+   "829cda329072",
+   4.051
+  ],
+  "narrator|Each sapling gets one half of a unit.": [
+   "758be7366bc8",
+   3.38
+  ],
+  "narrator|Put the halves together in twos: two halves make one whole unit.": [
+   "c4679aec12b8",
+   5.07
+  ],
+  "narrator|How many whole units do all the halves make?": [
+   "1c456bdc1b52",
+   3.497
+  ],
+  "narrator|The fence around a bed is P = 2 times (l plus w). Find P when l = 4 and w = 1.": [
+   "731cd11cbe7c",
+   9.076
+  ],
+  "narrator|Put the numbers in: 2 times (4 plus 1).": [
+   "40fbc4186ebc",
+   4.246
+  ],
+  "narrator|Brackets first, then multiply.": [
+   "f354ae407576",
+   2.759
+  ],
+  "narrator|P = 2 times (4 plus 1) = 2 times 5 equals 10.": [
+   "1ee3d8c7d98d",
+   5.618
+  ],
+  "narrator|Yes! P = 2 times (4 plus 1) = 2 times 5 equals 10.": [
+   "bf3a63114710",
+   6.426
+  ],
+  "narrator|Brackets first: add l and w, then multiply by 2.": [
+   "dd2cdf953f0c",
+   5.11
+  ],
+  "narrator|That is the brackets. Now multiply by 2.": [
+   "a25c23aafb88",
+   3.89
+  ],
+  "narrator|Put the numbers into the formula in place of l and w.": [
+   "d983b2be21a1",
+   4.519
+  ],
+  "narrator|Brackets first: add l and w.": [
+   "d5b0d9dbc211",
+   3.514
+  ],
+  "narrator|Then multiply by 2. What is P?": [
+   "c932e0873308",
+   3.355
+  ],
+  "narrator|The sluice surges every 3 beats. On the number line, every jump ends in a surge. Count the jumps to beat 12. How many surges are there?": [
+   "ce14be601530",
+   12.805
+  ],
+  "narrator|Touch each jump once and say one number for it.": [
+   "d89378cbf823",
+   4.032
+  ],
+  "narrator|Count the arches, not the numbers under them.": [
+   "ea01ead50ad4",
+   3.143
+  ],
+  "narrator|There are 4 jumps to beat 12, so the sluice surges 4 times.": [
+   "3f69223ace44",
+   6.112
+  ],
+  "narrator|Yes! There are 4 jumps to beat 12, so the sluice surges 4 times.": [
+   "aa1edd0e6f00",
+   6.995
+  ],
+  "narrator|That is the number of beats. Count the jumps: one for each surge.": [
+   "7744f1c2ccb2",
+   6.381
+  ],
+  "narrator|Every jump of 3 beats ends in one surge.": [
+   "5c7d8a4bd9af",
+   4.22
+  ],
+  "narrator|Jump, and touch each jump as you go: 3, then 6, then 9, then 12.": [
+   "3056ced39788",
+   7.392
+  ],
+  "narrator|How many jumps did you make? Each jump is one surge.": [
+   "2c50379a9c38",
+   4.754
+  ],
+  "narrator|A surge comes on beat 6. The next one comes 3 beats later. 6 plus 3 equals what?": [
+   "64c680e9001b",
+   8.432
+  ],
+  "narrator|Start at 6. Count on 3 more.": [
+   "fb83b40dc8d8",
+   3.382
+  ],
+  "narrator|7, 8, ...": [
+   "f4477904b8f9",
+   1.69
+  ],
+  "narrator|6 plus 3 equals 9. The next surge is on beat 9.": [
+   "1e20b0c5c658",
+   5.664
+  ],
+  "narrator|Yes! 6 plus 3 equals 9. The next surge is on beat 9.": [
+   "6a89d6494b36",
+   6.288
+  ],
+  "narrator|That is the very next beat. The sluice waits 3 beats, so count on 3.": [
+   "ac8eaee2ebd2",
+   6.744
+  ],
+  "narrator|The surge we know is on beat 6. Put your finger there.": [
+   "8a7485aa5086",
+   5.578
+  ],
+  "narrator|Count on 3 beats, one number for each beat.": [
+   "e31f86e6d268",
+   3.875
+  ],
+  "narrator|Which number do you stop on? That is the next surge.": [
+   "6e960314de19",
+   4.845
+  ],
+  "narrator|Skip-count by 3s: 3, 6, 9, what On which beat is the 4th surge?": [
+   "02d6d1d3343e",
+   6.459
+  ],
+  "narrator|Each jump is 3 beats. From 9, jump 3 more.": [
+   "41ac0d45d99a",
+   5.382
+  ],
+  "narrator|9 plus 3 equals what?": [
+   "46f83d6bbca9",
+   2.301
+  ],
+  "narrator|3, 6, 9, 12. The 4th surge is on beat 12, the last bell of the board.": [
+   "181f71c0c377",
+   8.015
+  ],
+  "narrator|Yes! 3, 6, 9, 12. The 4th surge is on beat 12, the last bell of the board.": [
+   "6edd62fa230c",
+   8.301
+  ],
+  "narrator|Each jump is 3 beats, not 1.": [
+   "b0ec5ed82edf",
+   3.223
+  ],
+  "narrator|Make one more jump of 3. Where do you land?": [
+   "1604bbf0def9",
+   4.586
+  ],
+  "narrator|The 12-beat board splits into 4 equal waits of 3 beats, each ending in a surge. What fraction of the board is one wait?": [
+   "f60a4943fa38",
+   10.578
+  ],
+  "narrator|The board is cut into 4 equal waits.": [
+   "0e087ed72138",
+   3.526
+  ],
+  "narrator|One part out of all the equal parts: 1 on top, the number of parts underneath.": [
+   "8b8e2a9ee5fa",
+   7.026
+  ],
+  "narrator|There are 4 equal waits, so one wait is 1 fourth of the board.": [
+   "83b0fa145a7b",
+   5.352
+  ],
+  "narrator|Yes! There are 4 equal waits, so one wait is 1 fourth of the board.": [
+   "1c0be6e7070a",
+   6.165
+  ],
+  "narrator|3 is the beats in one wait. How many equal waits are there on the board?": [
+   "ca9548f198c5",
+   6.406
+  ],
+  "narrator|That is how many waits there are. Write one wait as a fraction of the board.": [
+   "6a0cad19f3eb",
+   6.454
+  ],
+  "narrator|The board is cut into equal waits, each ending in a surge.": [
+   "714d30ce0b61",
+   5.084
+  ],
+  "narrator|Count the equal waits.": [
+   "7268b6adaac1",
+   2.048
+  ],
+  "narrator|One wait out of how many equal waits? Write it as a fraction.": [
+   "29382d1e6a67",
+   5.622
+  ],
+  "narrator|4 of the 12 beats have a surge: 4 twelfths of the beats. Write 4 twelfths as 1/?.": [
+   "710e707fcee1",
+   7.606
+  ],
+  "narrator|Divide the top and the bottom by the same number. What turns 4 into 1?": [
+   "fac32203366c",
+   6.481
+  ],
+  "narrator|Divide 12 by that number too.": [
+   "da5dd0d6c759",
+   2.839
+  ],
+  "narrator|4 divided by 4 equals 1 and 12 divided by 4 equals 3, so 4 twelfths = 1 third. One beat in every 3 surges.": [
+   "fcb0446f6dee",
+   10.551
+  ],
+  "narrator|Yes! 4 divided by 4 equals 1 and 12 divided by 4 equals 3, so 4 twelfths = 1 third. One beat in every 3 surges.": [
+   "079df7d2d2c1",
+   10.976
+  ],
+  "narrator|Divide the bottom by the same number you divided the top by: 12 divided by 4.": [
+   "01911ebc607f",
+   6.756
+  ],
+  "narrator|Equal fractions come from dividing (or multiplying) the top and the bottom by the same number.": [
+   "dc5028cb9b5f",
+   6.564
+  ],
+  "narrator|Divide the top and the bottom by the same number. The fraction stays the same size.": [
+   "c6abecb5cfdc",
+   6.741
+  ],
+  "narrator|4 divided by 4 makes the top 1.": [
+   "936d18bb7d78",
+   3.376
+  ],
+  "narrator|Now divide the bottom, 12, by 4. What do you get?": [
+   "6eee273a78f6",
+   4.647
+  ],
+  "narrator|The sluice surges on beats 3, 6, 9, 12. The inventor's old pump thumps on beats 6, 12, 18, 24. Each thump's beat is how many times the surge beat with the same number?": [
+   "f5084004cb03",
+   13.604
+  ],
+  "narrator|Line them up: the first surge with the first thump, the second with the second.": [
+   "ff9a31039402",
+   6.076
+  ],
+  "narrator|Divide each thump beat by its surge beat.": [
+   "3b22903a594e",
+   3.241
+  ],
+  "narrator|6 divided by 3 equals 2, 12 divided by 6 equals 2, and so on. Every thump beat is 2 times its surge beat.": [
+   "2843f7a4c062",
+   10.124
+  ],
+  "narrator|Yes! 6 divided by 3 equals 2, 12 divided by 6 equals 2, and so on. Every thump beat is 2 times its surge beat.": [
+   "326b9fa1c770",
+   11.359
+  ],
+  "narrator|That is how far apart they are. Divide each thump beat by its surge beat instead.": [
+   "1747d05c32bc",
+   6.471
+  ],
+  "narrator|Line them up: the first surge with the first thump, the second surge with the second thump.": [
+   "77465bb183ef",
+   6.876
+  ],
+  "narrator|What do you get each time? That is the rule.": [
+   "2a8f2d4225ef",
+   3.954
+  ],
+  "narrator|4 surges in 12 beats. At the same rate, how many surges are there in 30 beats?": [
+   "7a8c0272b9a5",
+   6.711
+  ],
+  "narrator|Find the rate first: 12 beats divided by 4 surges = beats for one surge.": [
+   "1cc7fd31f6e6",
+   6.178
+  ],
+  "narrator|Then find how many of those fit in 30 beats.": [
+   "710bd8c412da",
+   3.843
+  ],
+  "narrator|12 divided by 4 equals 3 beats for each surge, and 30 divided by 3 equals 10. There are 10 surges in 30 beats.": [
+   "00e1e6dfa635",
+   9.406
+  ],
+  "narrator|Yes! 12 divided by 4 equals 3 beats for each surge, and 30 divided by 3 equals 10. There are 10 surges in 30 beats.": [
+   "2fc57e9bd9c4",
+   9.868
+  ],
+  "narrator|Adding the extra beats does not keep the rate. Find the beats for one surge first.": [
+   "434a2eb3b2fe",
+   6.287
+  ],
+  "narrator|That is far too many. Find the beats for one surge, then divide.": [
+   "d1d39621860e",
+   5.129
+  ],
+  "narrator|Find the beats for one surge: 12 beats divided by 4 surges.": [
+   "258fbe4b0d15",
+   5.126
+  ],
+  "narrator|Every surge comes after that many beats, however long you listen.": [
+   "3e7615ac8f46",
+   4.32
+  ],
+  "narrator|How many of those waits fit in the longer time? That is how many surges.": [
+   "9c9fbf3b0f0f",
+   5.886
+  ],
+  "narrator|This morning the sluice holds 16 units of water, drawn in 4 rows of 4. Count them all. How many units are there?": [
+   "aa7e54d2bf96",
+   9.437
+  ],
+  "narrator|Count one row, then keep counting into the next row.": [
+   "783aa88ca839",
+   4.622
+  ],
+  "narrator|Do not start again at 1.": [
+   "5e0d8d82ca21",
+   1.983
+  ],
+  "narrator|4 rows of 4 units make 16 units.": [
+   "a79937e9c646",
+   3.84
+  ],
+  "narrator|Yes! 4 rows of 4 units make 16 units.": [
+   "0ce17abf4ffc",
+   4.171
+  ],
+  "narrator|Start at the first row: 1, 2, 3, 4.": [
+   "92c255ef8797",
+   4.481
+  ],
+  "narrator|The rows of trees need 12 units and the two beds need 4. 12 plus 4 equals what?": [
+   "a2839f584d8f",
+   8.707
+  ],
+  "narrator|Start at 12.": [
+   "bbb56468a236",
+   1.45
+  ],
+  "narrator|Count on 4 more: 13, 14, ...": [
+   "62214c6bf9fe",
+   3.627
+  ],
+  "narrator|12 plus 4 equals 16. The sluice must give out 16 units.": [
+   "020ca34b0494",
+   5.727
+  ],
+  "narrator|Yes! 12 plus 4 equals 16. The sluice must give out 16 units.": [
+   "5462d4ac7f0d",
+   6.39
+  ],
+  "narrator|So close! When we count on from 12, the first number we say is 13.": [
+   "946e00c704e6",
+   7.258
+  ],
+  "narrator|Start with the bigger number, the water for the rows.": [
+   "ebb0863757fd",
+   3.68
+  ],
+  "narrator|Count on the water for the beds, one number at a time.": [
+   "876146a9dcfb",
+   4.415
+  ],
+  "narrator|What number do you say last? That is all the water.": [
+   "86d1d775f306",
+   4.292
+  ],
+  "narrator|The sluice has 16 units. The rows of trees take 12. The apple bed takes 2. How many units are left for the pear bed?": [
+   "718601d19e7a",
+   11.131
+  ],
+  "narrator|Step 1. 16 minus 12 equals what? That is what is left for both beds.": [
+   "cabafbeb0380",
+   7.415
+  ],
+  "narrator|Step 2. take away the apple bed's 2.": [
+   "9db2ce6bd956",
+   3.686
+  ],
+  "narrator|Step 1. 16 minus 12 equals 4. Step 2. 4 minus 2 equals 2. The pear bed gets 2 units, the same as the apple bed.": [
+   "4aeaf966fe2f",
+   12.301
+  ],
+  "narrator|Yes! Step 1. 16 minus 12 equals 4. Step 2. 4 minus 2 equals 2. The pear bed gets 2 units, the same as the apple bed.": [
+   "c6af76e4b41e",
+   12.255
+  ],
+  "narrator|That is what is left for both beds. Now take away the apple bed's 2.": [
+   "11a52529dd0d",
+   5.675
+  ],
+  "narrator|The rows of trees take their water too. Take away both.": [
+   "9aed5fe8f92b",
+   5.069
+  ],
+  "narrator|First, take away what the rows of trees take.": [
+   "e0932202c1b4",
+   3.918
+  ],
+  "narrator|Then, from what is left, take away the apple bed's share.": [
+   "6718e3219dac",
+   5.027
+  ],
+  "narrator|How many units are left for the pear bed?": [
+   "d5f8d049c976",
+   3.148
+  ],
+  "narrator|The 4 rows of trees share 12 units equally. 12 divided by 4 equals what? How many units does each row get?": [
+   "35b46ade4dd4",
+   9.653
+  ],
+  "narrator|Give each row one unit at a time, round and round.": [
+   "14c3814bf2d4",
+   5.079
+  ],
+  "narrator|Think: 4 times what equals 12.": [
+   "97af21e9b8cb",
+   2.872
+  ],
+  "narrator|4 times 3 equals 12, so each row gets 3 units: 1 for each of its 3 trees.": [
+   "dc404c968333",
+   7.936
+  ],
+  "narrator|Yes! 4 times 3 equals 12, so each row gets 3 units: 1 for each of its 3 trees.": [
+   "458825b29663",
+   8.768
+  ],
+  "narrator|Only the 4 rows share these 12 units. The beds have their own.": [
+   "6944543cdd8c",
+   5.705
+  ],
+  "narrator|Stop when the water for the rows is all given out.": [
+   "be09dfb0237e",
+   3.811
+  ],
+  "narrator|How many units did each row get?": [
+   "4dc0e1fefd05",
+   2.99
+  ],
+  "narrator|Each sapling needs 1 half unit of water. Both beds together have 8 saplings. 8 times 1 half equals what? How many units do the beds need?": [
+   "958beda85949",
+   11.408
+  ],
+  "narrator|8 times 1 half means 8 halves.": [
+   "c56d3d2d6557",
+   3.191
+  ],
+  "narrator|Every two halves make one whole unit.": [
+   "31d13195b155",
+   2.958
+  ],
+  "narrator|8 times 1 half = 8 halves = 4. The beds need 4 units: 2 each.": [
+   "acd3003d72bf",
+   8.128
+  ],
+  "narrator|Yes! 8 times 1 half = 8 halves = 4. The beds need 4 units: 2 each.": [
+   "49e67a5cdf5f",
+   8.253
+  ],
+  "narrator|That gives each sapling a whole unit. A sapling needs only half a unit.": [
+   "98e8f2ed0c11",
+   5.913
+  ],
+  "narrator|Half a unit each means less water than saplings, not more.": [
+   "c4f7f21cc62a",
+   4.644
+  ],
+  "narrator|The beds get 4 units for 8 saplings. Share them equally: 4 divided by 8 equals what? Write it as a fraction in simplest form.": [
+   "dac99ab0eafa",
+   10.595
+  ],
+  "narrator|A division can be written as a fraction: 4 divided by 8 equals 4/8.": [
+   "abb02458966e",
+   5.584
+  ],
+  "narrator|Simplify 4/8: divide the top and the bottom by 4.": [
+   "0592fa5ffb66",
+   5.12
+  ],
+  "narrator|4 divided by 8 equals 4/8 equals 1 half. Each sapling gets half a unit.": [
+   "740f73bce2ec",
+   7.078
+  ],
+  "narrator|Yes! 4 divided by 8 equals 4/8 equals 1 half. Each sapling gets half a unit.": [
+   "322fd979cb36",
+   7.863
+  ],
+  "narrator|Each sapling gets less than 1 unit: 4 units shared by 8 saplings. Put 4 on top.": [
+   "54f3c90ae9ef",
+   7.818
+  ],
+  "narrator|A division can be written as a fraction: the number shared goes on top, the number of sharers underneath.": [
+   "a1f07dd07bcd",
+   7.701
+  ],
+  "narrator|Then divide the top and the bottom by the same number to simplify.": [
+   "55a4923b0d6d",
+   4.808
+  ],
+  "narrator|What fraction of a unit does each sapling get?": [
+   "d22f6d11c963",
+   3.639
+  ],
+  "narrator|The rows get 12 units and the beds get 4. Write the ratio of row water to bed water in simplest form, what : what.": [
+   "26120c88bc98",
+   9.868
+  ],
+  "narrator|A ratio keeps its order: rows first, then beds.": [
+   "16ee1ff001e7",
+   4.302
+  ],
+  "narrator|Divide both numbers by the biggest number that goes into both: 4.": [
+   "a0511ce0299d",
+   5.153
+  ],
+  "narrator|12 to 4. Divide both by 4 to 3 to 1. For every 3 units the trees get, the saplings get 1.": [
+   "f82782e40b60",
+   10.124
+  ],
+  "narrator|Yes! 12 to 4. Divide both by 4 to 3 to 1. For every 3 units the trees get, the saplings get 1.": [
+   "85e1ae3e12e3",
+   9.71
+  ],
+  "narrator|The order matters in a ratio. Row water comes first.": [
+   "ffc69723ee60",
+   4.246
+  ],
+  "narrator|That is the right ratio! Now write it in simplest form: divide both numbers by the same number.": [
+   "2772513ca95f",
+   7.877
+  ],
+  "narrator|A ratio keeps its order: the rows first, then the beds.": [
+   "5d43281a7915",
+   4.866
+  ],
+  "narrator|Divide both numbers by the same number. The ratio stays the same.": [
+   "b7b92da4d7c1",
+   5.099
+  ],
+  "narrator|What is the biggest number that goes into both? Divide by it, and write the ratio.": [
+   "59365b9221f9",
+   6.315
   ]
  }
 }

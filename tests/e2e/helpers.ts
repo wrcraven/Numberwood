@@ -54,6 +54,8 @@ export type Snapshot = {
   waterPanel: { left: string; feedback: string; dealOffered: boolean; counts: number[] } | null;
   /** the listening station: what the game says and what is drawn (chapter 2) */
   station: { listening: boolean; cups: boolean[]; chimes: number[]; knocks: boolean[]; knockBeats: number[]; knocksSet: boolean; shutter: string; post: { stakes: boolean; outline: boolean[]; bells: boolean }; drawn: { cups: number; listening: boolean; beat: number; glowing: number; knocks: number; knocking: number; shutter: string; shutterOpen: number; stakes: boolean; outline: number; postBells: boolean; postGlowing: number } };
+  /** the old orchard: what the game says and what is drawn (chapter 3) */
+  orchard: { lean: number; rows: number[]; beds: number[]; booster: boolean; saplings: boolean; surgeEvery: number | null; mark: boolean; outline: boolean[]; drawn: { lean: number; wetRows: number; wetBeds: number; booster: boolean; saplings: number; surging: boolean; mark: boolean; outline: number } };
   boardPanel: { feedback: string; helpOffered: boolean; cups: boolean[] } | null;
   interactLabel: string | null;
   challengeTitle: string | null;

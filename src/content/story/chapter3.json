@@ -1,0 +1,1649 @@
+{
+  "schema_version": 1,
+  "chapter": "ch3_orchard",
+  "status": "proposed story data (role labels only, not approved canon)",
+  "npcs": [],
+  "npc_stations": [
+    {
+      "npc": "npc_field_mouse",
+      "flag": "chapter2_complete",
+      "position": [
+        51.6,
+        3,
+        24.2
+      ],
+      "facing": 1.6
+    },
+    {
+      "npc": "npc_inventor",
+      "flag": "orchard_started",
+      "position": [
+        59.4,
+        3,
+        24.2
+      ],
+      "facing": -1.6
+    },
+    {
+      "npc": "npc_crow",
+      "flag": "orchard_started",
+      "position": [
+        57.6,
+        4,
+        27.0
+      ],
+      "facing": -1.6
+    },
+    {
+      "npc": "npc_hedgehog",
+      "flag": "beds_planted",
+      "position": [
+        51.8,
+        3,
+        21.0
+      ],
+      "facing": 1.2
+    }
+  ],
+  "inspectables": [
+    {
+      "id": "poi_orchard",
+      "position": [
+        55.5,
+        3,
+        22.75
+      ],
+      "radius": 3.0,
+      "action_label": "Look at the leaning trees"
+    },
+    {
+      "id": "poi_sluice",
+      "position": [
+        51.2,
+        3,
+        22.75
+      ],
+      "radius": 1.8,
+      "action_label": "Look at the old sluice"
+    },
+    {
+      "id": "poi_bed_plot",
+      "position": [
+        53.9,
+        4,
+        27.0
+      ],
+      "radius": 2.6,
+      "action_label": "Look at the bed plot"
+    }
+  ],
+  "journal_entries": [
+    {
+      "id": "j_orchard_lean",
+      "kind": "observation",
+      "text": "The apple trees in the old orchard lean sideways, all towards the pear rows. The ground under the pears is wet, and under the apples it is dry."
+    },
+    {
+      "id": "j_crow_trees",
+      "kind": "report",
+      "text": "The crow says the trees are leaning to get a better view of the gathering."
+    },
+    {
+      "id": "j_growth_booster",
+      "kind": "report",
+      "text": "The inventor put boards on the old sluice, his \"Growth Booster\", so every drop of water runs to his pear rows."
+    },
+    {
+      "id": "j_sluice_blocked",
+      "kind": "observation",
+      "text": "Four little channels run from the old sluice, one to each row of trees. The two to the apple rows were blocked."
+    },
+    {
+      "id": "j_rows_shared",
+      "kind": "observation",
+      "text": "With the water shared out, 3 units to each row, the apple trees began to straighten. The pears did just as well with 3."
+    },
+    {
+      "id": "j_bed_plot",
+      "kind": "observation",
+      "text": "Two beds marked out on the terrace by the orchard, each 4 blocks long and 1 block wide: one for apple saplings, one for pear saplings."
+    },
+    {
+      "id": "j_saplings",
+      "kind": "observation",
+      "text": "Eight saplings planted in two beds, four apples and four pears, side by side. They stand straight."
+    },
+    {
+      "id": "j_surges",
+      "kind": "observation",
+      "text": "The water at the old sluice does not flow smoothly. It surges, waits, and surges again."
+    },
+    {
+      "id": "j_one_rhythm",
+      "kind": "theory",
+      "text": "The sluice surges every 3 beats: the same rhythm as the chime-wings and the second post. Something seems to keep time under all three."
+    },
+    {
+      "id": "j_fair",
+      "kind": "theory",
+      "text": "Fair is not always equal: a tree needs 1 unit of water a morning, a sapling half a unit."
+    },
+    {
+      "id": "j_fair_shared",
+      "kind": "observation",
+      "text": "16 units shared fairly: 3 to each row of trees and 2 to each bed of saplings. Not a drop runs off."
+    },
+    {
+      "id": "j_sluice_mark",
+      "kind": "observation",
+      "text": "Under the moss on the old sluice: a ring with three dots, carved deep. The same mark as on the flat stone, the stone box and the listening station."
+    }
+  ],
+  "flags": [
+    "orchard_started",
+    "orchard_seen",
+    "booster_explained",
+    "sluice_seen",
+    "orchard_plan_requested",
+    "orchard_plan_resolved",
+    "orchard_watered",
+    "saplings_found",
+    "bed_plot_seen",
+    "beds_plan_requested",
+    "beds_plan_resolved",
+    "beds_planted",
+    "surges_seen",
+    "surge_plan_requested",
+    "surge_plan_resolved",
+    "surges_heard",
+    "fair_started",
+    "fair_agreed",
+    "fair_plan_requested",
+    "fair_plan_resolved",
+    "fair_shared",
+    "mark_on_sluice",
+    "chapter3_complete"
+  ],
+  "quests": [
+    {
+      "id": "q_orchard_01",
+      "title": "The orchard that grew sideways",
+      "done_title": "Straighter rows",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "chapter2_complete",
+      "why_the_child_cares": "The field mouse's apple trees are leaning over just before the gathering's fruit table, and only a fair share of water can stand them up again.",
+      "stages": [
+        {
+          "id": "mouse",
+          "objective": "The field mouse is worried about her apple trees. Find her at the old orchard, past the second listening post.",
+          "target": "npc_field_mouse"
+        },
+        {
+          "id": "orchard",
+          "objective": "Look at the leaning trees in the orchard.",
+          "target": "poi_orchard"
+        },
+        {
+          "id": "inventor",
+          "objective": "Ask the inventor about his pear rows.",
+          "target": "npc_inventor"
+        },
+        {
+          "id": "sluice",
+          "objective": "Look at the old sluice, where the water comes in.",
+          "target": "poi_sluice"
+        },
+        {
+          "id": "plan",
+          "objective": "Work out the orchard's water at the old sluice.",
+          "target": "poi_sluice"
+        },
+        {
+          "id": "share",
+          "objective": "Set the sluice's gates: share the water between the four rows of trees.",
+          "target": "poi_sluice"
+        },
+        {
+          "id": "done",
+          "objective": "The water is shared and the trees are straightening. The field mouse has found something under them.",
+          "target": null
+        }
+      ],
+      "initial_stage": "mouse",
+      "reward_receipt_id": "rcpt_q_orchard_01_v1",
+      "completion": {
+        "stage": "share",
+        "project": "orchard_rows_01",
+        "challenge": "orchard_plan",
+        "event": "ev_orchard_watered",
+        "reward_xp": 40,
+        "requires": [
+          "learning_resolution",
+          "allocation_matched"
+        ]
+      }
+    },
+    {
+      "id": "q_orchard_02",
+      "title": "Beds for the saplings",
+      "done_title": "Saplings planted",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "orchard_watered",
+      "why_the_child_cares": "Eight little saplings sprouted sideways in the grass, and they need beds to grow straight before the gathering.",
+      "stages": [
+        {
+          "id": "mouse",
+          "objective": "The field mouse has found something under the trees. Go and see her.",
+          "target": "npc_field_mouse"
+        },
+        {
+          "id": "plot",
+          "objective": "Look at the bed plot on the terrace by the orchard.",
+          "target": "poi_bed_plot"
+        },
+        {
+          "id": "plan",
+          "objective": "Work out the beds at the bed plot.",
+          "target": "poi_bed_plot"
+        },
+        {
+          "id": "build",
+          "objective": "Build both beds: fill every outlined spot with a block. Then look at the beds.",
+          "target": "poi_bed_plot"
+        },
+        {
+          "id": "done",
+          "objective": "The saplings are planted. The hedgehog is coming to the orchard with something to show you.",
+          "target": null
+        }
+      ],
+      "initial_stage": "mouse",
+      "reward_receipt_id": "rcpt_q_orchard_02_v1",
+      "completion": {
+        "stage": "build",
+        "project": "orchard_beds_01",
+        "challenge": "beds_plan",
+        "event": "ev_beds_planted",
+        "reward_xp": 40,
+        "requires": [
+          "learning_resolution",
+          "site_built"
+        ]
+      }
+    },
+    {
+      "id": "q_orchard_03",
+      "title": "The sluice's pulse",
+      "done_title": "The same rhythm, again",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "beds_planted",
+      "why_the_child_cares": "The water arrives in surges, and the hedgehog thinks the beat sounds very familiar.",
+      "stages": [
+        {
+          "id": "hedgehog",
+          "objective": "The hedgehog has come to the orchard. Go and talk to it.",
+          "target": "npc_hedgehog"
+        },
+        {
+          "id": "sluice",
+          "objective": "Watch the water at the old sluice.",
+          "target": "poi_sluice"
+        },
+        {
+          "id": "plan",
+          "objective": "Work out the surges at the old sluice.",
+          "target": "poi_sluice"
+        },
+        {
+          "id": "cups",
+          "objective": "Hang cups on the beats when the sluice surges, then listen.",
+          "target": "poi_sluice"
+        },
+        {
+          "id": "done",
+          "objective": "The sluice keeps the same rhythm as the chime-wings. Now the field mouse and the inventor are arguing again.",
+          "target": null
+        }
+      ],
+      "initial_stage": "hedgehog",
+      "reward_receipt_id": "rcpt_q_orchard_03_v1",
+      "completion": {
+        "stage": "cups",
+        "project": "sluice_board_01",
+        "challenge": "surge_plan",
+        "event": "ev_surges_caught",
+        "reward_xp": 40,
+        "requires": [
+          "learning_resolution",
+          "pattern_matched"
+        ]
+      }
+    },
+    {
+      "id": "q_orchard_04",
+      "title": "Fair, not equal",
+      "done_title": "Chapter 3 complete",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "surges_heard",
+      "why_the_child_cares": "The neighbours cannot agree how to water the new beds, and a share that is fair but not equal could settle it.",
+      "stages": [
+        {
+          "id": "neighbours",
+          "objective": "The field mouse and the inventor are arguing about the water. Go and listen to the field mouse.",
+          "target": "npc_field_mouse"
+        },
+        {
+          "id": "inventor",
+          "objective": "Now hear what the inventor thinks.",
+          "target": "npc_inventor"
+        },
+        {
+          "id": "plan",
+          "objective": "Work out a fair share at the old sluice.",
+          "target": "poi_sluice"
+        },
+        {
+          "id": "share",
+          "objective": "Set the sluice's six gates: 1 unit for each tree, half a unit for each sapling.",
+          "target": "poi_sluice"
+        },
+        {
+          "id": "mark",
+          "objective": "Something is showing on the old sluice, under the moss. Look closely.",
+          "target": "poi_sluice"
+        },
+        {
+          "id": "done",
+          "objective": "Chapter 3 is complete! Build on your meadow, visit your friends, and enjoy the orchard. More adventures are on the way.",
+          "target": null
+        }
+      ],
+      "initial_stage": "neighbours",
+      "reward_receipt_id": "rcpt_q_orchard_04_v1",
+      "completion": {
+        "stage": "share",
+        "project": "orchard_fair_01",
+        "challenge": "fair_plan",
+        "event": "ev_fair_shared",
+        "reward_xp": 40,
+        "requires": [
+          "learning_resolution",
+          "allocation_matched"
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_fair_mouse",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "neighbours"
+        ],
+        "flags_all": [
+          "surges_heard"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "The spring gives 16 units a morning now. There are 6 gates, so I say: share it equally!"
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "But 16 does not share out equally between 6. And my apple bed only has little saplings."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "fair_started"
+        ],
+        "advance_if": {
+          "quest": "q_orchard_04",
+          "from": [
+            "neighbours"
+          ],
+          "to": "inventor"
+        }
+      }
+    },
+    {
+      "id": "t_fair_inventor",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "inventor"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "A big tree drinks more than a sapling. One unit for each tree, and half a unit for each sapling."
+        },
+        {
+          "speaker": "npc_inventor",
+          "text": "That is not equal, but it is fair. Even I can see that."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Fine. Fair, not equal. Let us work it out at the sluice."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "fair_agreed"
+        ],
+        "add_journal": [
+          "j_fair"
+        ],
+        "advance_if": {
+          "quest": "q_orchard_04",
+          "from": [
+            "inventor"
+          ],
+          "to": "plan"
+        }
+      }
+    },
+    {
+      "id": "t_fair_mouse_wait",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "inventor",
+          "plan",
+          "share",
+          "mark"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Fair, not equal. I am still getting used to it."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_fair_inventor_wait",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "plan",
+          "share",
+          "mark"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "Twelve trees and eight saplings. Count the plants, and the water follows."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_fair_plan",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "plan"
+        ],
+        "flags_none": [
+          "fair_plan_requested"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "16 units of water, 4 rows of 3 trees, and 2 beds of 4 saplings."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "fair_plan_requested"
+        ],
+        "request_challenge": "fair_plan"
+      }
+    },
+    {
+      "id": "t_fair_plan_again",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "plan"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "A tree needs 1 unit, and a sapling needs half a unit."
+        }
+      ],
+      "effects": {
+        "request_challenge": "fair_plan"
+      }
+    },
+    {
+      "id": "t_fair_share",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "share"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Water runs into every channel: 3 units to each row of trees and 2 to each bed."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Every tree and every sapling has just what it needs."
+        },
+        {
+          "speaker": "npc_inventor",
+          "text": "And not one drop runs off. That is what I call efficient."
+        }
+      ],
+      "effects": {
+        "complete_quest": "q_orchard_04"
+      }
+    },
+    {
+      "id": "t_fair_mark",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "mark"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "As the water settles, the moss on the old sluice stone slips away. Underneath, carved deep, is a ring with three dots."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "The same mark as on the flat stone, the stone box and the listening station."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Whoever built this sluice knew the rhythm too. They made the water keep time with it."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "mark_on_sluice",
+          "chapter3_complete"
+        ],
+        "add_journal": [
+          "j_sluice_mark"
+        ],
+        "advance_if": {
+          "quest": "q_orchard_04",
+          "from": [
+            "mark"
+          ],
+          "to": "done"
+        }
+      }
+    },
+    {
+      "id": "t_fair_done",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The sluice surges every 3 beats. The ring with three dots shines wet under the water.",
+          "cue": "chime"
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_fair_hedgehog",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "inventor",
+          "plan",
+          "share"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Shh. The neighbours are working something out."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_fair_hedgehog_done",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "mark",
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Four marks now, and one rhythm. I am writing it all down."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_fair_crow",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "inventor",
+          "plan",
+          "share",
+          "mark",
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "Fair? Equal? I just want a pear."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_orchard_mouse_done",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "My apples stand straight, my saplings are planted, and the gathering is in three days. Thank you!"
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_orchard_inventor_done",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_orchard_04",
+        "stage_in": [
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "I am calling it the Fairness Booster. Do not tell the field mouse I said that."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_surge_hedgehog",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_orchard_03",
+        "stage_in": [
+          "hedgehog"
+        ],
+        "flags_all": [
+          "beds_planted"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "I could hear the water in the channels from the meadow. It does not flow. It surges."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "I brought the beat board. Let us listen at the sluice."
+        }
+      ],
+      "effects": {
+        "advance_if": {
+          "quest": "q_orchard_03",
+          "from": [
+            "hedgehog"
+          ],
+          "to": "sluice"
+        }
+      }
+    },
+    {
+      "id": "t_surge_hedgehog_wait",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_orchard_03",
+        "stage_in": [
+          "sluice",
+          "plan",
+          "cups"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Listen at the sluice. Surge, wait, wait, surge."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_sluice_surge_first",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_03",
+        "stage_in": [
+          "sluice"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The water does not run smoothly. It gushes, stops, and gushes again, as if the stone were breathing."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Surge, wait, wait, surge. Where have I heard that before?"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "surges_seen"
+        ],
+        "add_journal": [
+          "j_surges"
+        ],
+        "advance_if": {
+          "quest": "q_orchard_03",
+          "from": [
+            "sluice"
+          ],
+          "to": "plan"
+        }
+      }
+    },
+    {
+      "id": "t_surge_plan",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_03",
+        "stage_in": [
+          "plan"
+        ],
+        "flags_none": [
+          "surge_plan_requested"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "12 bells on the board, one for each beat. When does the sluice surge?"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "surge_plan_requested"
+        ],
+        "request_challenge": "surge_plan"
+      }
+    },
+    {
+      "id": "t_surge_plan_again",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_03",
+        "stage_in": [
+          "plan"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "12 beats on the board. Count the waits between the surges."
+        }
+      ],
+      "effects": {
+        "request_challenge": "surge_plan"
+      }
+    },
+    {
+      "id": "t_surge_listen",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_03",
+        "stage_in": [
+          "cups"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Beat 3, beat 6, beat 9, beat 12: the cups ring with every surge.",
+          "cue": "chime"
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Every 3 beats. The same rhythm as the chime-wings, and the second post, and now the water."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Three places, one rhythm. Something is keeping time under all of them."
+        }
+      ],
+      "effects": {
+        "complete_quest": "q_orchard_03"
+      }
+    },
+    {
+      "id": "t_surge_crow",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_orchard_03",
+        "stage_in": [
+          "sluice",
+          "plan",
+          "cups",
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "The water is dancing. I taught it, of course."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_surge_mouse",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_orchard_03",
+        "stage_in": [
+          "hedgehog",
+          "sluice",
+          "plan",
+          "cups",
+          "done"
+        ],
+        "flags_all": [
+          "beds_planted"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "The hedgehog is listening to our water. I did not know water had a tune."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_surge_inventor",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_orchard_03",
+        "stage_in": [
+          "hedgehog",
+          "sluice",
+          "plan",
+          "cups",
+          "done"
+        ],
+        "flags_all": [
+          "beds_planted"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "Surges? My pump never surged. Well, hardly ever."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_beds_mouse",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_orchard_02",
+        "stage_in": [
+          "mouse"
+        ],
+        "flags_all": [
+          "orchard_watered"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Seeds fell from the leaning trees, and they sprouted sideways in the grass. Eight little saplings!"
+        },
+        {
+          "speaker": "npc_inventor",
+          "text": "Four apples and four pears. They need proper beds before the gathering."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "For once we agree. I marked out two beds on the terrace, just up the slope."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "saplings_found"
+        ],
+        "advance_if": {
+          "quest": "q_orchard_02",
+          "from": [
+            "mouse"
+          ],
+          "to": "plot"
+        }
+      }
+    },
+    {
+      "id": "t_beds_mouse_wait",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_orchard_02",
+        "stage_in": [
+          "plot",
+          "plan",
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Two beds, four saplings in each."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_beds_inventor",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_orchard_02",
+        "stage_in": [
+          "mouse",
+          "plot",
+          "plan",
+          "build",
+          "done"
+        ],
+        "flags_all": [
+          "orchard_watered"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "Proper beds, proper saplings. I may build a booster for them. A small one."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_beds_plot_first",
+      "target": "poi_bed_plot",
+      "when": {
+        "quest": "q_orchard_02",
+        "stage_in": [
+          "plot"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "String marks out two beds on the terrace, each 4 blocks long and 1 block wide."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "One bed for the apples and one for the pears."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "bed_plot_seen"
+        ],
+        "add_journal": [
+          "j_bed_plot"
+        ],
+        "advance_if": {
+          "quest": "q_orchard_02",
+          "from": [
+            "plot"
+          ],
+          "to": "plan"
+        }
+      }
+    },
+    {
+      "id": "t_beds_plan",
+      "target": "poi_bed_plot",
+      "when": {
+        "quest": "q_orchard_02",
+        "stage_in": [
+          "plan"
+        ],
+        "flags_none": [
+          "beds_plan_requested"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Before we build, let us work out the beds."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "beds_plan_requested"
+        ],
+        "request_challenge": "beds_plan"
+      }
+    },
+    {
+      "id": "t_beds_plan_again",
+      "target": "poi_bed_plot",
+      "when": {
+        "quest": "q_orchard_02",
+        "stage_in": [
+          "plan"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Two beds, each 4 blocks long and 1 wide."
+        }
+      ],
+      "effects": {
+        "request_challenge": "beds_plan"
+      }
+    },
+    {
+      "id": "t_beds_check",
+      "target": "poi_bed_plot",
+      "when": {
+        "quest": "q_orchard_02",
+        "stage_in": [
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The field mouse and the inventor plant the saplings, four in each bed, side by side."
+        },
+        {
+          "speaker": null,
+          "text": "The little trees stand straight in their new beds."
+        },
+        {
+          "speaker": "npc_inventor",
+          "text": "My pears and her apples, right next to each other. Nobody tell the crow."
+        }
+      ],
+      "effects": {
+        "complete_quest": "q_orchard_02"
+      }
+    },
+    {
+      "id": "t_beds_done",
+      "target": "poi_bed_plot",
+      "when": {
+        "quest": "q_orchard_02",
+        "stage_in": [
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Eight saplings stand in two neat beds."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_beds_crow",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_orchard_02",
+        "stage_in": [
+          "plot",
+          "plan",
+          "build",
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "Beds? For trees? Next you will be giving them pillows."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_orchard_mouse",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_orchard_01",
+        "stage_in": [
+          "mouse"
+        ],
+        "flags_all": [
+          "chapter2_complete"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Oh, there you are! The gathering has a fruit table in three days, and look at my apple trees."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "They are leaning sideways, every one of them, all towards the pears."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "orchard_started"
+        ],
+        "advance_if": {
+          "quest": "q_orchard_01",
+          "from": [
+            "mouse"
+          ],
+          "to": "orchard"
+        }
+      }
+    },
+    {
+      "id": "t_orchard_mouse_wait",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_orchard_01",
+        "stage_in": [
+          "orchard",
+          "inventor",
+          "sluice",
+          "plan",
+          "share"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "I keep telling them to stand up straight. They do not listen."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_orchard_look",
+      "target": "poi_orchard",
+      "when": {
+        "quest": "q_orchard_01",
+        "stage_in": [
+          "orchard"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Twelve fruit trees stand in four rows. The apple trees lean hard to one side, towards the pear rows."
+        },
+        {
+          "speaker": null,
+          "text": "The pear trees stand straight and shiny, and the ground under them is wet. Under the apples it is dry."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "orchard_seen"
+        ],
+        "add_journal": [
+          "j_orchard_lean"
+        ],
+        "advance_if": {
+          "quest": "q_orchard_01",
+          "from": [
+            "orchard"
+          ],
+          "to": "inventor"
+        }
+      }
+    },
+    {
+      "id": "t_orchard_look_again",
+      "target": "poi_orchard",
+      "when": {
+        "quest": "q_orchard_01",
+        "stage_in": [
+          "inventor",
+          "sluice",
+          "plan",
+          "share"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The apple trees lean towards the wet ground under the pears."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_orchard_look_after",
+      "target": "poi_orchard",
+      "when": {
+        "flags_all": [
+          "orchard_watered"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Four rows of fruit trees, standing straighter every day."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_orchard_crow",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_orchard_01",
+        "stage_in": [
+          "orchard",
+          "inventor",
+          "sluice",
+          "plan",
+          "share",
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "The trees are leaning to get a better view of the gathering. Obviously."
+        }
+      ],
+      "effects": {
+        "add_journal": [
+          "j_crow_trees"
+        ]
+      }
+    },
+    {
+      "id": "t_orchard_inventor",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_orchard_01",
+        "stage_in": [
+          "inventor"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "Ah, you noticed my Growth Booster! Boards on the sluice send all the water to my pear rows."
+        },
+        {
+          "speaker": "npc_inventor",
+          "text": "Pears grow faster with more water. It is simply efficient."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "It is simply unfair!"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "booster_explained"
+        ],
+        "add_journal": [
+          "j_growth_booster"
+        ],
+        "advance_if": {
+          "quest": "q_orchard_01",
+          "from": [
+            "inventor"
+          ],
+          "to": "sluice"
+        }
+      }
+    },
+    {
+      "id": "t_orchard_inventor_wait",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_orchard_01",
+        "stage_in": [
+          "mouse",
+          "orchard",
+          "sluice",
+          "plan",
+          "share",
+          "done"
+        ],
+        "flags_all": [
+          "chapter2_complete"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "Efficient is not the same as unfair. Is it?"
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_sluice_first",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_01",
+        "stage_in": [
+          "sluice"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "An old stone sluice lets the spring water in. Behind it, four little channels run to the four rows."
+        },
+        {
+          "speaker": null,
+          "text": "The inventor's boards block the two apple channels. Every drop runs to the pear rows."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Can we share it out? Every row has 3 trees."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "sluice_seen"
+        ],
+        "add_journal": [
+          "j_sluice_blocked"
+        ],
+        "advance_if": {
+          "quest": "q_orchard_01",
+          "from": [
+            "sluice"
+          ],
+          "to": "plan"
+        }
+      }
+    },
+    {
+      "id": "t_orchard_plan",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_01",
+        "stage_in": [
+          "plan"
+        ],
+        "flags_none": [
+          "orchard_plan_requested"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The spring gives 12 units of water each morning, and there are 4 rows of trees."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "orchard_plan_requested"
+        ],
+        "request_challenge": "orchard_plan"
+      }
+    },
+    {
+      "id": "t_orchard_plan_again",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_01",
+        "stage_in": [
+          "plan"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "12 units of water, 4 rows of trees."
+        }
+      ],
+      "effects": {
+        "request_challenge": "orchard_plan"
+      }
+    },
+    {
+      "id": "t_orchard_share",
+      "target": "poi_sluice",
+      "when": {
+        "quest": "q_orchard_01",
+        "stage_in": [
+          "share"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The inventor lifts his boards. Water runs into all four channels, 3 units to each row."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Look! My apple trees are already standing a little taller."
+        },
+        {
+          "speaker": "npc_inventor",
+          "text": "Hmm. The pears look just as happy with 3. Perhaps more is not always better."
+        }
+      ],
+      "effects": {
+        "complete_quest": "q_orchard_01"
+      }
+    },
+    {
+      "id": "t_sluice_after",
+      "target": "poi_sluice",
+      "when": {
+        "flags_all": [
+          "orchard_watered"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Water runs from the old sluice into all four channels."
+        }
+      ],
+      "effects": {}
+    }
+  ],
+  "challenges": [
+    {
+      "id": "orchard_plan",
+      "quest": "q_orchard_01",
+      "stage": "plan",
+      "resolved_event": "ev_orchard_plan_resolved"
+    },
+    {
+      "id": "beds_plan",
+      "quest": "q_orchard_02",
+      "stage": "plan",
+      "resolved_event": "ev_beds_plan_resolved"
+    },
+    {
+      "id": "surge_plan",
+      "quest": "q_orchard_03",
+      "stage": "plan",
+      "resolved_event": "ev_surge_plan_resolved"
+    },
+    {
+      "id": "fair_plan",
+      "quest": "q_orchard_04",
+      "stage": "plan",
+      "resolved_event": "ev_fair_plan_resolved"
+    }
+  ],
+  "encounters": [],
+  "events": [
+    {
+      "id": "ev_orchard_plan_resolved",
+      "effects": {
+        "set_stage": {
+          "quest": "q_orchard_01",
+          "stage": "share"
+        },
+        "add_flags": [
+          "orchard_plan_resolved"
+        ]
+      }
+    },
+    {
+      "id": "ev_orchard_watered",
+      "effects": {
+        "set_stage": {
+          "quest": "q_orchard_01",
+          "stage": "done"
+        },
+        "add_flags": [
+          "orchard_watered"
+        ],
+        "add_journal": [
+          "j_rows_shared"
+        ]
+      }
+    },
+    {
+      "id": "ev_beds_plan_resolved",
+      "effects": {
+        "set_stage": {
+          "quest": "q_orchard_02",
+          "stage": "build"
+        },
+        "add_flags": [
+          "beds_plan_resolved"
+        ]
+      }
+    },
+    {
+      "id": "ev_beds_planted",
+      "effects": {
+        "set_stage": {
+          "quest": "q_orchard_02",
+          "stage": "done"
+        },
+        "add_flags": [
+          "beds_planted"
+        ],
+        "add_journal": [
+          "j_saplings"
+        ]
+      }
+    },
+    {
+      "id": "ev_surge_plan_resolved",
+      "effects": {
+        "set_stage": {
+          "quest": "q_orchard_03",
+          "stage": "cups"
+        },
+        "add_flags": [
+          "surge_plan_resolved"
+        ]
+      }
+    },
+    {
+      "id": "ev_surges_caught",
+      "effects": {
+        "set_stage": {
+          "quest": "q_orchard_03",
+          "stage": "done"
+        },
+        "add_flags": [
+          "surges_heard"
+        ],
+        "add_journal": [
+          "j_one_rhythm"
+        ]
+      }
+    },
+    {
+      "id": "ev_fair_plan_resolved",
+      "effects": {
+        "set_stage": {
+          "quest": "q_orchard_04",
+          "stage": "share"
+        },
+        "add_flags": [
+          "fair_plan_resolved"
+        ]
+      }
+    },
+    {
+      "id": "ev_fair_shared",
+      "effects": {
+        "set_stage": {
+          "quest": "q_orchard_04",
+          "stage": "mark"
+        },
+        "add_flags": [
+          "fair_shared"
+        ],
+        "add_journal": [
+          "j_fair_shared"
+        ]
+      }
+    }
+  ],
+  "walkers": [],
+  "companions": []
+}

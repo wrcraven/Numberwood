@@ -1,10 +1,11 @@
 /** Validated story data, chapters 1 and 2. Invalid content fails loudly at boot and in npm run validate:content. */
 import chapter1 from './story/chapter1.json' with { type: 'json' };
 import chapter2 from './story/chapter2.json' with { type: 'json' };
+import chapter3 from './story/chapter3.json' with { type: 'json' };
 import { mergeChapters, validateStory, type StoryDefs } from '../domain/narrative/story.ts';
 
 /** Both chapters as one story (a later chapter's triggers are checked first, so its lines win where both match). */
-export const STORY_RAW: unknown = mergeChapters([chapter1, chapter2]);
+export const STORY_RAW: unknown = mergeChapters([chapter1, chapter2, chapter3]);
 const raw = STORY_RAW;
 
 function load(): StoryDefs {

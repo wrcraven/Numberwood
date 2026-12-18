@@ -308,7 +308,7 @@
         "reward_xp": 40,
         "requires": [
           "learning_resolution",
-          "post_built"
+          "site_built"
         ]
       }
     },

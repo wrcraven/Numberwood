@@ -14,6 +14,7 @@ import { rational, toString, type Rational, type ResponseSchema } from '../math/
 
 export type SliceSkillId =
   | 'count_objects'
+  | 'fraction_unit'
   | 'add_within_100'
   | 'add_within_20'
   | 'subtract_within_20'
@@ -49,7 +50,7 @@ export interface Things {
   /** what is being worked on, for an explainer's title: 'the deck' */
   readonly topic: string;
   /** the picture's style: deck tiles, water jars, energy or water dots, the marks round a dial */
-  readonly look: 'tiles' | 'jars' | 'energy' | 'water' | 'dial' | 'bells' | 'beats' | 'blocks' | 'tally';
+  readonly look: 'tiles' | 'jars' | 'energy' | 'water' | 'dial' | 'bells' | 'beats' | 'blocks' | 'tally' | 'beds';
 }
 
 export const DECK_TILES: Things = { one: 'tile', many: 'tiles', all: 'deck tiles', group: 'row', groups: 'rows', topic: 'the deck', look: 'tiles' };
@@ -73,6 +74,15 @@ export const POST_BLOCKS: Things = { one: 'block', many: 'blocks', all: 'blocks 
 export const POST_LAYERS: Things = { one: 'block', many: 'blocks', all: 'blocks in the post', group: 'layer', groups: 'layers', topic: 'the post', look: 'blocks' };
 /** The night's records (chapter 2, quest 4): a tally mark for every chime, one row for each listening turn. */
 export const RECORD_TALLIES: Things = { one: 'mark', many: 'marks', all: 'tally marks in the record', group: 'turn', groups: 'turns', topic: 'the record', look: 'tally' };
+/** The orchard's water (chapter 3): buckets in rows, and units shared between the rows of trees. */
+export const ORCHARD_BUCKETS: Things = { one: 'bucket', many: 'buckets', all: 'buckets of water', group: 'row', groups: 'rows', topic: 'the buckets', look: 'jars' };
+export const ORCHARD_WATER: Things = { one: 'unit', many: 'units', all: 'units of water', group: 'row', groups: 'rows', topic: 'the water', look: 'water' };
+/** The sapling beds (chapter 3, quest 2): one spot for each sapling, 4 to a bed. */
+export const BED_SPOTS: Things = { one: 'spot', many: 'spots', all: 'spots in the beds', group: 'bed', groups: 'beds', topic: 'the beds', look: 'beds' };
+/** The sluice's surges on the number line (chapter 3, quest 3). */
+export const SURGE_BEATS: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'wait', groups: 'waits', topic: 'the surges', look: 'beats' };
+/** The orchard's water shared fairly between rows and beds (chapter 3, quest 4). */
+export const FAIR_WATER: Things = { one: 'unit', many: 'units', all: 'units of water', group: 'gate', groups: 'gates', topic: 'the water', look: 'water' };
 /** The beats shared out to the chimes (for a rate: beats for each chime). */
 export const BEATS_PER_CHIME: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'chime', groups: 'chimes', topic: 'the chimes', look: 'beats' };
 
@@ -997,6 +1007,412 @@ export function recordVariants(p: RecordPlanParams): VariantInstance[] {
       misconceptions: [
         { answer: said(crowTotal), tag: 'total_not_mean', feedback: `That is her total. Share it out equally between her ${p.crow.length} turns.` },
         { answer: said(k), tag: 'posts_mean', feedback: `That is what the posts heard each turn. Work out the crow's own mean from her numbers.` },
+      ],
+    },
+  ]);
+}
+
+export interface OrchardParams {
+  /** units the sluice gives a morning, and the rows of trees */
+  readonly source: number;
+  readonly rows: number;
+}
+
+/**
+ * Sharing the sluice's water equally between the orchard's rows (chapter 3,
+ * quest 1: 12 units, 4 rows of 3 trees). Whatever the question, the gates must
+ * then send 3 units to every row (flow.ts) before the trees straighten.
+ * K counts the buckets; grade 1 adds the rows; grade 2 finds what is left for
+ * the last row; grade 3 divides; grade 4 finds an equivalent fraction; grade 5
+ * the fraction and units left; grade 6 the unit rate.
+ */
+export function orchardVariants(p: OrchardParams): VariantInstance[] {
+  const share = exactDiv(p.source, p.rows, 'equal share');
+  if (p.rows !== 4) throw new RangeError('the orchard questions are written for 4 rows');
+  const sum = repeat(p.rows, share).join(' + ');
+  const unitFraction = rational(1, p.rows);
+  const othersGet = rational(p.rows - 1, p.rows);
+  const buckets: Representation = { kind: 'array', rows: p.rows, cols: share, things: ORCHARD_BUCKETS };
+  const sharesRep: Representation = { kind: 'shares', total: p.source, parts: repeat(p.rows, share), labels: ['A1', 'A2', 'P1', 'P2'], things: ORCHARD_WATER };
+  const [twelfth, twelfths] = fractionName(p.source);
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_buckets', grade: 0, standard: 'K.CC.B.5',
+      prompt: `The field mouse lined up buckets of water: ${p.rows} rows of buckets, ${share} in each row. Count all the buckets. How many are there?`,
+      schema: num, answer: one(p.source), fieldLabels: ['Buckets'],
+      hints: ['Count one row, then keep counting into the next row. Do not start again at 1.', `The first row has ${share}. Keep going: ${share + 1}, ${share + 2}, …`],
+      worked: `${p.rows} rows of ${share} buckets make ${p.source} buckets.`, representation: buckets,
+      misconceptions: [{ answer: said(share), tag: 'counted_one_row', feedback: 'That is one row. Keep counting the other rows too.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'add_four_rows', grade: 1, standard: '1.OA.A.2',
+      prompt: `Each of the ${p.rows} rows of trees needs ${share} units of water. ${sum} = ?`,
+      schema: num, answer: one(p.source), fieldLabels: ['Units in all'],
+      hints: [`Add two of them first: ${share} + ${share} = ${share * 2}.`, `Then add the next ${share}, and the last ${share}.`],
+      worked: `${sum} = ${p.source}. The sluice must give out ${p.source} units.`, representation: buckets,
+      misconceptions: [{ answer: said(share * (p.rows - 1)), tag: 'missed_addend', feedback: `Count how many ${share}s there are. Did every row get added?` }],
+    },
+    {
+      skillId: 'two_step_problem', templateId: 'left_for_last_row', grade: 2, standard: '2.OA.A.1',
+      prompt: `The sluice gives ${p.source} units of water. The two apple rows get ${share} units each, and the first pear row gets ${share}. How many units are left for the last pear row?`,
+      schema: num, answer: one(share), fieldLabels: ['Left for the last row'],
+      hints: [`Step 1: how many do the first three rows get together? ${repeat(p.rows - 1, share).join(' + ')} = ?`, `Step 2: take that away from the ${p.source} units.`],
+      worked: `Step 1: ${repeat(p.rows - 1, share).join(' + ')} = ${share * (p.rows - 1)}. Step 2: ${p.source} − ${share * (p.rows - 1)} = ${share}. The last row gets ${share} units, the same as the others.`,
+      representation: sharesRep,
+      misconceptions: [
+        { answer: said(share * (p.rows - 1)), tag: 'stopped_after_step_one', feedback: `That is what the first three rows get together. Now take it away from ${p.source}.` },
+        { answer: said(p.source - share), tag: 'took_away_once', feedback: 'Three rows have had water already. Take away all of their shares.' },
+      ],
+    },
+    {
+      skillId: 'divide_equal', templateId: 'rows_equal_share', grade: 3, standard: '3.OA.A.2',
+      prompt: `Share ${p.source} units of water equally between ${p.rows} rows of trees. ${p.source} ÷ ${p.rows} = ?`,
+      schema: num, answer: one(share), fieldLabels: ['Per row'],
+      hints: [`Give each row one unit at a time until all ${p.source} are given out.`, `Think of the multiplication fact: ${p.rows} × ? = ${p.source}.`],
+      worked: `${p.rows} × ${share} = ${p.source}, so ${p.source} ÷ ${p.rows} = ${share}. Each row gets ${share} units.`, representation: sharesRep,
+      misconceptions: [
+        { answer: said(p.source - p.rows), tag: 'subtracted', feedback: 'Sharing equally means splitting into equal groups, not taking some away.' },
+        { answer: said(p.source * p.rows), tag: 'multiplied_not_divided', feedback: `Each row gets only part of the ${p.source} units, so the answer is less than ${p.source}.` },
+      ],
+    },
+    {
+      skillId: 'fraction_equivalence', templateId: 'row_fraction', grade: 4, standard: '4.NF.A.1',
+      prompt: `Each row gets ${toString(unitFraction)} of the sluice's water. The sluice gives ${p.source} units, so 1 unit is 1/${p.source}. Fill in: ${toString(unitFraction)} = ?/${p.source}.`,
+      schema: num, answer: one(share), fieldLabels: [cap(twelfths)],
+      hints: [`To get ${p.source} on the bottom, multiply ${p.rows} by some number: ${p.rows} × ? = ${p.source}.`, 'Multiply the top by that same number. The fraction stays the same size.'],
+      worked: `${p.rows} × ${share} = ${p.source}, so ${toString(unitFraction)} = ${share}/${p.source}. Each row gets ${share} ${twelfths} of the water: ${share} units.`,
+      representation: sharesRep,
+      misconceptions: [
+        { answer: said(1), tag: 'kept_numerator', feedback: `1/${p.source} is just one ${twelfth}, a much smaller part. Multiply the top and the bottom by the same number.` },
+        { answer: said(p.rows), tag: 'used_denominator', feedback: `What do you multiply ${p.rows} by to get ${p.source}? Multiply the top by that number too.` },
+      ],
+    },
+    {
+      skillId: 'fraction_add_sub', templateId: 'row_fraction_left', grade: 5, standard: '5.NF.A.2',
+      prompt: `The first ${p.rows - 1} rows each get ${toString(unitFraction)} of the water. What fraction is left for the last row, and how many of the ${p.source} units is that?`,
+      schema: { kind: 'number_tuple', length: 2 }, answer: [unitFraction, rational(share)], fieldLabels: ['Fraction left', 'Units'],
+      hints: [`All the water is 1 whole, ${p.rows}/${p.rows}. The first ${p.rows - 1} rows get ${toString(othersGet)} together.`, `1 − ${toString(othersGet)} is the fraction left. Then find that fraction of ${p.source} units.`],
+      worked: `1 − ${toString(othersGet)} = ${toString(unitFraction)}, and ${toString(unitFraction)} of ${p.source} is ${p.source} ÷ ${p.rows} = ${share} units.`,
+      representation: sharesRep,
+      misconceptions: [
+        { answer: said(othersGet, share * (p.rows - 1)), tag: 'found_used_not_left', feedback: `That is what the first ${p.rows - 1} rows get together. How much is left?` },
+        { answer: said(unitFraction, p.rows), tag: 'units_from_denominator', feedback: `The fraction is right! Now find ${toString(unitFraction)} of ${p.source}: split ${p.source} into ${p.rows} equal parts.` },
+      ],
+    },
+    {
+      skillId: 'unit_rate', templateId: 'units_per_row', grade: 6, standard: '6.RP.A.2',
+      prompt: `The sluice sends ${p.source} units of water to ${p.rows} rows, the same to each. What is the unit rate, in units per row?`,
+      schema: num, answer: one(share), fieldLabels: ['Units per row'],
+      hints: ['A unit rate tells how much for 1. Here: how many units for 1 row?', `${p.source} units for ${p.rows} rows is the same rate as ? units for 1 row. Divide both by ${p.rows}.`],
+      worked: `${p.source} ÷ ${p.rows} = ${share}, so the unit rate is ${share} units per row.`,
+      representation: sharesRep,
+      misconceptions: [
+        { answer: said(rational(p.rows, p.source)), tag: 'rate_inverted', feedback: 'That is rows per unit of water. The question asks for units per row.' },
+        { answer: said(p.source * p.rows), tag: 'multiplied_not_divided', feedback: `One row gets only part of the ${p.source} units, so the rate is less than ${p.source}.` },
+      ],
+    },
+  ]);
+}
+
+export interface BedParams {
+  /** beds, and saplings (blocks) in each */
+  readonly beds: number;
+  readonly length: number;
+}
+
+/**
+ * The sapling beds (chapter 3, quest 2): 2 beds, each 4 blocks long and 1
+ * wide, one sapling to a block. Whatever the question, every outlined spot
+ * must then hold a block (a build site) before the saplings are planted.
+ */
+export function bedVariants(p: BedParams): VariantInstance[] {
+  if (p.beds !== 2 || p.length !== 4) throw new RangeError('the bed questions are written for 2 beds of 4');
+  const L = p.length;
+  const all = p.beds * L;
+  const both: Representation = { kind: 'array', rows: p.beds, cols: L, things: BED_SPOTS };
+  const bed: Representation = { kind: 'array', rows: 1, cols: L, things: BED_SPOTS };
+  const perimeter = 2 * (L + 1);
+  const half = rational(1, 2);
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_bed_spots', grade: 0, standard: 'K.CC.B.5',
+      prompt: `There are ${p.beds} beds, with ${L} spots in each bed for a sapling. Count all the spots. How many saplings can be planted?`,
+      schema: num, answer: one(all), fieldLabels: ['Saplings'],
+      hints: ['Touch each spot once and say one number for it.', `The first bed has ${L} spots. Keep counting on the next bed: ${L + 1}, …`],
+      worked: `Each bed has ${L} spots. Counting both beds gives ${all}.`, representation: both,
+      misconceptions: [{ answer: said(L), tag: 'counted_one_bed', feedback: 'That is one bed. Keep counting the spots in the other bed too.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'add_two_beds', grade: 1, standard: '1.OA.C.6',
+      prompt: `The apple bed holds ${L} saplings and the pear bed holds ${L} saplings. ${L} + ${L} = ?`,
+      schema: num, answer: one(all), fieldLabels: ['Saplings'],
+      hints: [`${L} + ${L} is a double. Do you know it?`, `Start at ${L} and count on ${L} more.`],
+      worked: `${L} + ${L} = ${all}. The two beds hold ${all} saplings.`, representation: both,
+      misconceptions: [{ answer: said(L + 1), tag: 'added_one', feedback: `That adds 1. The pear bed holds ${L}, so count on ${L}.` }],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'pairs_of_saplings', grade: 2, standard: '2.OA.C.3',
+      prompt: `The ${all} saplings are planted in pairs: one apple and one pear, side by side across the two beds. How many pairs are there?`,
+      schema: num, answer: one(all / 2), fieldLabels: ['Pairs'],
+      hints: ['A pair is two saplings.', `Count the saplings in twos until you reach ${all}. Count how many twos you said.`],
+      worked: `${Array.from({ length: all / 2 }, (_, i) => 2 * (i + 1)).join(', ')}: that is ${all / 2} twos, so ${all / 2} pairs. ${all} is even: every sapling has a partner.`,
+      representation: both,
+      misconceptions: [
+        { answer: said(all), tag: 'counted_saplings', feedback: 'That counts every sapling. Count the pairs: two saplings make one pair.' },
+        { answer: said(2), tag: 'counted_beds', feedback: 'That is the number of beds. Count how many pairs of saplings there are.' },
+      ],
+    },
+    {
+      skillId: 'fraction_unit', templateId: 'block_of_bed', grade: 3, standard: '3.NF.A.1',
+      prompt: `A bed is ${L} blocks long, all the same size. One block is what fraction of the bed?`,
+      schema: num, answer: [rational(1, L)], fieldLabels: ['Fraction of the bed'],
+      hints: [`The bed is cut into ${L} equal parts.`, 'One part out of all the equal parts: write 1 on top and the number of parts underneath.'],
+      worked: `The bed has ${L} equal blocks. One block is 1 of ${L} equal parts: 1/${L} of the bed.`,
+      representation: bed,
+      misconceptions: [
+        { answer: said(L), tag: 'whole_number', feedback: `That is how many blocks there are. Write one block as a fraction of the bed: 1 over how many?` },
+        { answer: said(rational(L, 1)), tag: 'upside_down', feedback: 'Turn it over: one part goes on top, the number of equal parts underneath.' },
+      ],
+    },
+    {
+      skillId: 'perimeter_rect', templateId: 'rope_round_bed', grade: 4, standard: '4.MD.A.3',
+      prompt: `A bed is ${L} blocks long and 1 block wide. A little fence goes all the way around it. How long is the fence? 2 × (${L} + 1) = ?`,
+      schema: num, answer: one(perimeter), fieldLabels: ['Blocks long'],
+      hints: [`Walk around the edge: ${L}, then 1, then ${L}, then 1.`, `${L} + 1 is half-way round. Double it.`],
+      worked: `${L} + 1 = ${L + 1} is half-way round, and 2 × ${L + 1} = ${perimeter}. The fence is ${perimeter} blocks long.`,
+      representation: bed,
+      misconceptions: [
+        { answer: said(L + 1), tag: 'half_way_round', feedback: 'That goes half-way round. The fence goes all the way round.' },
+        { answer: said(L), tag: 'area_not_perimeter', feedback: 'That is the area, the squares inside. The fence goes around the edge.' },
+      ],
+    },
+    {
+      skillId: 'fraction_of_quantity', templateId: 'water_for_bed', grade: 5, standard: '5.NF.B.4',
+      prompt: `Each sapling needs 1/2 unit of water a morning. A bed has ${L} saplings. ${L} × 1/2 = ? How many units does a bed need?`,
+      schema: num, answer: one(L / 2), fieldLabels: ['Units'],
+      hints: [`${L} × 1/2 means ${L} halves.`, 'Two halves make one whole unit.'],
+      worked: `${L} × 1/2 = ${L}/2 = ${L / 2}. A bed needs ${L / 2} units of water a morning.`,
+      representation: bed,
+      misconceptions: [
+        { answer: said(L * 2), tag: 'multiplied_by_two', feedback: 'Each sapling needs less than a whole unit, so the bed needs less than 4 units.' },
+        { answer: said(half), tag: 'one_sapling', feedback: `That is one sapling. The bed has ${L} of them.` },
+      ],
+    },
+    {
+      skillId: 'two_step_problem', templateId: 'perimeter_formula', grade: 6, standard: '6.EE.A.2c',
+      prompt: `The fence around a bed is P = 2 × (l + w). Find P when l = ${L} and w = 1.`,
+      schema: num, answer: one(perimeter), fieldLabels: ['P'],
+      hints: [`Put the numbers in: 2 × (${L} + 1).`, 'Brackets first, then multiply.'],
+      worked: `P = 2 × (${L} + 1) = 2 × ${L + 1} = ${perimeter}.`,
+      representation: bed,
+      misconceptions: [
+        { answer: said(2 * L + 1), tag: 'ignored_brackets', feedback: 'Brackets first: add l and w, then multiply by 2.' },
+        { answer: said(L + 1), tag: 'forgot_double', feedback: 'That is the brackets. Now multiply by 2.' },
+      ],
+    },
+  ]);
+}
+
+export interface SurgeParams {
+  readonly beats: number;
+  readonly every: number;
+  /** the inventor's old pump thumps every so many beats (grade 5 compares it) */
+  readonly pumpEvery: number;
+  /** grade 6 scales the rate up to this many beats */
+  readonly longer: number;
+}
+
+/**
+ * The sluice's surges (chapter 3, quest 3): a surge every 3 beats on the
+ * 12-beat board, the same rhythm as the chime-wings. Whatever the question,
+ * the cups must then hang on the surging beats (rhythm.ts).
+ */
+export function surgeVariants(p: SurgeParams): VariantInstance[] {
+  const surges = exactDiv(p.beats, p.every, 'surges on the board');
+  if (surges !== 4) throw new RangeError('the surge questions are written for 4 surges');
+  const line: Representation = { kind: 'line', step: p.every, jumps: surges, things: SURGE_BEATS };
+  const longer = exactDiv(p.longer, p.every, 'surges in the longer time');
+  const times = exactDiv(p.pumpEvery, p.every, 'pump to surge');
+  const pump = Array.from({ length: 4 }, (_, i) => (i + 1) * p.pumpEvery);
+  const surge = Array.from({ length: 4 }, (_, i) => (i + 1) * p.every);
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_surges', grade: 0, standard: 'K.CC.B.5',
+      prompt: `The sluice surges every ${p.every} beats. On the number line, every jump ends in a surge. Count the jumps to beat ${p.beats}. How many surges are there?`,
+      schema: num, answer: one(surges), fieldLabels: ['Surges'],
+      hints: ['Touch each jump once and say one number for it.', 'Count the arches, not the numbers under them.'],
+      worked: `There are ${surges} jumps to beat ${p.beats}, so the sluice surges ${surges} times.`, representation: line,
+      misconceptions: [{ answer: said(p.beats), tag: 'counted_beats', feedback: 'That is the number of beats. Count the jumps: one for each surge.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'next_surge', grade: 1, standard: '1.OA.C.6',
+      prompt: `A surge comes on beat ${2 * p.every}. The next one comes ${p.every} beats later. ${2 * p.every} + ${p.every} = ?`,
+      schema: num, answer: one(3 * p.every), fieldLabels: ['Beat'],
+      hints: [`Start at ${2 * p.every}. Count on ${p.every} more.`, `${2 * p.every + 1}, ${2 * p.every + 2}, …`],
+      worked: `${2 * p.every} + ${p.every} = ${3 * p.every}. The next surge is on beat ${3 * p.every}.`,
+      representation: { kind: 'line', step: p.every, jumps: 3, things: SURGE_BEATS },
+      misconceptions: [{ answer: said(2 * p.every + 1), tag: 'next_beat', feedback: `That is the very next beat. The sluice waits ${p.every} beats, so count on ${p.every}.` }],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'surges_skip_count', grade: 2, standard: '2.OA.C.4',
+      prompt: `Skip-count by ${p.every}s: ${surge.slice(0, 3).join(', ')}, ? On which beat is the ${surges}th surge?`,
+      schema: num, answer: one(p.beats), fieldLabels: ['Beat'],
+      hints: [`Each jump is ${p.every} beats. From ${surge[2]}, jump ${p.every} more.`, `${surge[2]} + ${p.every} = ?`],
+      worked: `${surge.join(', ')}. The ${surges}th surge is on beat ${p.beats}, the last bell of the board.`,
+      representation: line,
+      misconceptions: [{ answer: said(surge[2]! + 1), tag: 'counted_by_one', feedback: `Each jump is ${p.every} beats, not 1.` }],
+    },
+    {
+      skillId: 'fraction_unit', templateId: 'board_quarters', grade: 3, standard: '3.NF.A.1',
+      prompt: `The ${p.beats}-beat board splits into ${surges} equal waits of ${p.every} beats, each ending in a surge. What fraction of the board is one wait?`,
+      schema: num, answer: [rational(1, surges)], fieldLabels: ['Fraction of the board'],
+      hints: [`The board is cut into ${surges} equal waits.`, 'One part out of all the equal parts: 1 on top, the number of parts underneath.'],
+      worked: `There are ${surges} equal waits, so one wait is 1/${surges} of the board.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(rational(1, p.every)), tag: 'beats_not_waits', feedback: `${p.every} is the beats in one wait. How many equal waits are there on the board?` },
+        { answer: said(surges), tag: 'whole_number', feedback: 'That is how many waits there are. Write one wait as a fraction of the board.' },
+      ],
+    },
+    {
+      skillId: 'fraction_equivalence', templateId: 'surge_fraction', grade: 4, standard: '4.NF.A.1',
+      prompt: `${surges} of the ${p.beats} beats have a surge: ${surges}/${p.beats} of the beats. Write ${surges}/${p.beats} as 1/?.`,
+      schema: num, answer: one(p.every), fieldLabels: ['Bottom number'],
+      hints: [`Divide the top and the bottom by the same number. What turns ${surges} into 1?`, `Divide ${p.beats} by that number too.`],
+      worked: `${surges} ÷ ${surges} = 1 and ${p.beats} ÷ ${surges} = ${p.every}, so ${surges}/${p.beats} = 1/${p.every}. One beat in every ${p.every} surges.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(surges), tag: 'used_surges', feedback: `Divide the bottom by the same number you divided the top by: ${p.beats} ÷ ${surges}.` },
+        { answer: said(p.beats - surges), tag: 'subtracted', feedback: 'Equal fractions come from dividing (or multiplying) the top and the bottom by the same number.' },
+      ],
+    },
+    {
+      skillId: 'numerical_patterns', templateId: 'pump_and_surge', grade: 5, standard: '5.OA.B.3',
+      prompt: `The sluice surges on beats ${surge.join(', ')}. The inventor's old pump thumps on beats ${pump.join(', ')}. Each thump's beat is how many times the surge beat with the same number?`,
+      schema: num, answer: one(times), fieldLabels: ['Times as much'],
+      hints: ['Line them up: the first surge with the first thump, the second with the second.', 'Divide each thump beat by its surge beat.'],
+      worked: `${pump[0]} ÷ ${surge[0]} = ${times}, ${pump[1]} ÷ ${surge[1]} = ${times}, and so on. Every thump beat is ${times} times its surge beat.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(p.pumpEvery - p.every), tag: 'difference_not_ratio', feedback: `That is how far apart they are. Divide each thump beat by its surge beat instead.` },
+      ],
+    },
+    {
+      skillId: 'unit_rate', templateId: 'surges_in_longer', grade: 6, standard: '6.RP.A.3b',
+      prompt: `${surges} surges in ${p.beats} beats. At the same rate, how many surges are there in ${p.longer} beats?`,
+      schema: num, answer: one(longer), fieldLabels: ['Surges'],
+      hints: [`Find the rate first: ${p.beats} beats ÷ ${surges} surges = beats for one surge.`, `Then find how many of those fit in ${p.longer} beats.`],
+      worked: `${p.beats} ÷ ${surges} = ${p.every} beats for each surge, and ${p.longer} ÷ ${p.every} = ${longer}. There are ${longer} surges in ${p.longer} beats.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(p.longer - p.beats + surges), tag: 'added_difference', feedback: 'Adding the extra beats does not keep the rate. Find the beats for one surge first.' },
+        { answer: said(surges * p.longer), tag: 'multiplied', feedback: 'That is far too many. Find the beats for one surge, then divide.' },
+      ],
+    },
+  ]);
+}
+
+export interface FairParams {
+  readonly rows: number;
+  readonly treesPerRow: number;
+  readonly beds: number;
+  readonly saplingsPerBed: number;
+}
+
+/**
+ * Fair, not equal (chapter 3, quest 4): 1 unit for each tree (3 to a row, 4
+ * rows) and half a unit for each sapling (4 to a bed, 2 beds): 16 units as
+ * 3, 3, 3, 3, 2, 2. Whatever the question, the six gates must then be set to
+ * that share (flow.ts).
+ */
+export function fairVariants(p: FairParams): VariantInstance[] {
+  const rowWater = p.rows * p.treesPerRow;
+  const bedEach = exactDiv(p.saplingsPerBed, 2, 'half a unit a sapling');
+  const bedWater = p.beds * bedEach;
+  const total = rowWater + bedWater;
+  if (total !== 16 || rowWater !== 12) throw new RangeError('the fair-share questions are written for 12 + 4 units');
+  const saplings = p.beds * p.saplingsPerBed;
+  const parts = [...repeat(p.rows, p.treesPerRow), ...repeat(p.beds, bedEach)];
+  const sharesRep: Representation = { kind: 'shares', total, parts, labels: ['A1', 'A2', 'P1', 'P2', 'AB', 'PB'], things: FAIR_WATER };
+  const g = 4; // gcd of 12 and 4
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_fair_units', grade: 0, standard: 'K.CC.B.5',
+      prompt: `This morning the sluice holds ${total} units of water, drawn in ${4} rows of ${4}. Count them all. How many units are there?`,
+      schema: num, answer: one(total), fieldLabels: ['Units'],
+      hints: ['Count one row, then keep counting into the next row.', 'Do not start again at 1.'],
+      worked: `${4} rows of ${4} units make ${total} units.`,
+      representation: { kind: 'array', rows: 4, cols: 4, things: ORCHARD_BUCKETS },
+      misconceptions: [{ answer: said(4), tag: 'counted_one_row', feedback: 'That is one row. Keep counting the other rows too.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'rows_and_beds', grade: 1, standard: '1.OA.C.6',
+      prompt: `The rows of trees need ${rowWater} units and the two beds need ${bedWater}. ${rowWater} + ${bedWater} = ?`,
+      schema: num, answer: one(total), fieldLabels: ['Units in all'],
+      hints: [`Start at ${rowWater}.`, `Count on ${bedWater} more: ${rowWater + 1}, ${rowWater + 2}, …`],
+      worked: `${rowWater} + ${bedWater} = ${total}. The sluice must give out ${total} units.`,
+      representation: sharesRep,
+      misconceptions: [{ answer: said(total - 1), tag: 'counted_on_from_start', feedback: `So close! When we count on from ${rowWater}, the first number we say is ${rowWater + 1}.` }],
+    },
+    {
+      skillId: 'two_step_problem', templateId: 'left_for_pear_bed', grade: 2, standard: '2.OA.A.1',
+      prompt: `The sluice has ${total} units. The rows of trees take ${rowWater}. The apple bed takes ${bedEach}. How many units are left for the pear bed?`,
+      schema: num, answer: one(bedEach), fieldLabels: ['Left for the pear bed'],
+      hints: [`Step 1: ${total} − ${rowWater} = ? That is what is left for both beds.`, `Step 2: take away the apple bed's ${bedEach}.`],
+      worked: `Step 1: ${total} − ${rowWater} = ${bedWater}. Step 2: ${bedWater} − ${bedEach} = ${bedEach}. The pear bed gets ${bedEach} units, the same as the apple bed.`,
+      representation: sharesRep,
+      misconceptions: [
+        { answer: said(bedWater), tag: 'stopped_after_step_one', feedback: `That is what is left for both beds. Now take away the apple bed's ${bedEach}.` },
+        { answer: said(total - bedEach), tag: 'took_away_once', feedback: 'The rows of trees take their water too. Take away both.' },
+      ],
+    },
+    {
+      skillId: 'divide_equal', templateId: 'rows_share_fair', grade: 3, standard: '3.OA.A.2',
+      prompt: `The ${p.rows} rows of trees share ${rowWater} units equally. ${rowWater} ÷ ${p.rows} = ? How many units does each row get?`,
+      schema: num, answer: one(p.treesPerRow), fieldLabels: ['Per row'],
+      hints: ['Give each row one unit at a time, round and round.', `Think: ${p.rows} × ? = ${rowWater}.`],
+      worked: `${p.rows} × ${p.treesPerRow} = ${rowWater}, so each row gets ${p.treesPerRow} units: 1 for each of its ${p.treesPerRow} trees.`,
+      representation: sharesRep,
+      misconceptions: [
+        { answer: said(rowWater - p.rows), tag: 'subtracted', feedback: 'Sharing equally means splitting into equal groups, not taking some away.' },
+        ...(Number.isInteger(total / p.rows) && total / p.rows !== p.treesPerRow
+          ? [{ answer: said(total / p.rows), tag: 'shared_all_water', feedback: `Only the ${p.rows} rows share these ${rowWater} units. The beds have their own.` }]
+          : []),
+      ],
+    },
+    {
+      skillId: 'fraction_of_quantity', templateId: 'bed_halves', grade: 4, standard: '4.NF.B.4',
+      prompt: `Each sapling needs 1/2 unit of water. Both beds together have ${saplings} saplings. ${saplings} × 1/2 = ? How many units do the beds need?`,
+      schema: num, answer: one(bedWater), fieldLabels: ['Units'],
+      hints: [`${saplings} × 1/2 means ${saplings} halves.`, 'Every two halves make one whole unit.'],
+      worked: `${saplings} × 1/2 = ${saplings}/2 = ${bedWater}. The beds need ${bedWater} units: ${bedEach} each.`,
+      representation: sharesRep,
+      misconceptions: [
+        { answer: said(saplings), tag: 'whole_unit_each', feedback: 'That gives each sapling a whole unit. A sapling needs only half a unit.' },
+        { answer: said(saplings * 2), tag: 'multiplied_by_two', feedback: 'Half a unit each means less water than saplings, not more.' },
+      ],
+    },
+    {
+      skillId: 'fraction_add_sub', templateId: 'share_as_fraction', grade: 5, standard: '5.NF.B.3',
+      prompt: `The beds get ${bedWater} units for ${saplings} saplings. Share them equally: ${bedWater} ÷ ${saplings} = ? Write it as a fraction in simplest form.`,
+      schema: num, answer: [rational(bedWater, saplings)], fieldLabels: ['Units per sapling'],
+      hints: [`A division can be written as a fraction: ${bedWater} ÷ ${saplings} = ${bedWater}/${saplings}.`, `Simplify ${bedWater}/${saplings}: divide the top and the bottom by ${bedWater}.`],
+      worked: `${bedWater} ÷ ${saplings} = ${bedWater}/${saplings} = 1/2. Each sapling gets half a unit.`,
+      representation: sharesRep,
+      misconceptions: [
+        { answer: said(rational(saplings, bedWater)), tag: 'divided_the_wrong_way', feedback: `Each sapling gets less than 1 unit: ${bedWater} units shared by ${saplings} saplings. Put ${bedWater} on top.` },
+      ],
+    },
+    {
+      skillId: 'ratio_share', templateId: 'rows_to_beds_ratio', grade: 6, standard: '6.RP.A.1',
+      prompt: `The rows get ${rowWater} units and the beds get ${bedWater}. Write the ratio of row water to bed water in simplest form, ? : ?.`,
+      schema: { kind: 'number_tuple', length: 2 }, answer: [rational(rowWater / g), rational(bedWater / g)], fieldLabels: ['Rows', 'Beds'],
+      hints: ['A ratio keeps its order: rows first, then beds.', `Divide both numbers by the biggest number that goes into both: ${g}.`],
+      worked: `${rowWater} : ${bedWater}. Divide both by ${g}: ${rowWater / g} : ${bedWater / g}. For every ${rowWater / g} units the trees get, the saplings get ${bedWater / g}.`,
+      representation: sharesRep,
+      misconceptions: [
+        { answer: said(bedWater / g, rowWater / g), tag: 'ratio_reversed', feedback: 'The order matters in a ratio. Row water comes first.' },
+        { answer: said(rowWater, bedWater), tag: 'not_simplified', feedback: 'That is the right ratio! Now write it in simplest form: divide both numbers by the same number.' },
       ],
     },
   ]);
