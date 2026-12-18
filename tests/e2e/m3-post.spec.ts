@@ -85,7 +85,8 @@ test.describe('M3 chapter 2: the second post and the midnight record', () => {
     expect((await readConversation(page)).join(' ')).toMatch(/ring with three dots/);
     s = await snap(page);
     expect(s.story.flags).toContain('chapter2_complete');
-    await expect(page.locator('#objective-title')).toHaveText('Chapter 2 complete');
+    // chapter 3 opens straight after: the field mouse's orchard
+    await expect(page.locator('#objective-title')).toHaveText('The orchard that grew sideways');
     await page.screenshot({ path: `/home/user/shots/${info.project.name}-p3-done.png` });
 
     await reload(page);
