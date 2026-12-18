@@ -56,6 +56,8 @@ export function speakable(text: string): string {
     // A "?" standing in for a number, as in "3 × ? = 12.", is read as "what".
     .replace(/(^|\s)\?(?=\s|[.,]|$)/g, '$1what')
     .replace(/(\d|\bwhat)\s*=\s*/g, '$1 equals ')
+    // "Step 1: 16 − 12" is a numbered step, not a ratio: "Step 1. 16 minus 12".
+    .replace(/\b(Step \d+):\s*/g, '$1. ')
     // Every link of a ratio chain: "1:1:1" is "1 to 1 to 1".
     .replace(/(\d)\s*:\s*(?=\d)/g, '$1 to ')
     .replace(/…/g, '...')
