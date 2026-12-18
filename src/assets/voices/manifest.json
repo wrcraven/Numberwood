@@ -8,6 +8,18 @@
   "npc_crow": "designed voice, refs/npc_crow.flac"
  },
  "clips": {
+  "npc_hedgehog|3, 4, 5, 6: one step each morning.": [
+   "bdabc46c1f1a",
+   3.296
+  ],
+  "npc_hedgehog|Now we wait for morning.": [
+   "d57efd721b28",
+   2.127
+  ],
+  "npc_crow|Roots that creak? Probably snoring.": [
+   "21862e6cc88d",
+   2.638
+  ],
   "npc_field_mouse|The spring gives 16 units a morning now. There are 6 gates, so I say: share it equally!": [
    "47bddefc08f9",
    6.717
@@ -1311,6 +1323,10 @@
   "narrator|The sluice surged on beat 12, but there was no cup there to catch it.": [
    "6517c9a75f7e",
    5.465
+  ],
+  "narrator|Every cup rang with the roots!": [
+   "09d29a9441c6",
+   2.377
   ],
   "narrator|Bring the thump down to zero, and the regulator will be calm again.": [
    "ac0a23dee085",
@@ -4403,6 +4419,182 @@
   "narrator|What is the biggest number that goes into both? Divide by it, and write the ratio.": [
    "59365b9221f9",
    6.315
+  ],
+  "narrator|Start at 6.": [
+   "1b67e6fad776",
+   1.364
+  ],
+  "narrator|Count on 6 more: 7, 8, ...": [
+   "e23b40fcfa4e",
+   3.327
+  ],
+  "narrator|Longer means more steps: add.": [
+   "5b978ad706d9",
+   2.428
+  ],
+  "narrator|Or skip-count by 3s, 4 times.": [
+   "0c5c06ea07fe",
+   2.861
+  ],
+  "narrator|How many steps is that in all?": [
+   "4cd9a04963ba",
+   3.081
+  ],
+  "narrator|\"4 times as long\" means 4 times 3.": [
+   "41c4b3c17641",
+   3.353
+  ],
+  "narrator|Multiply: 4 times 3 equals what?": [
+   "3371fff4fd03",
+   3.457
+  ],
+  "narrator|How many steps apart are they?": [
+   "1d58debe6c7e",
+   2.424
+  ],
+  "narrator|Start at 4. Count on 4 more.": [
+   "00318d5bfafa",
+   4.019
+  ],
+  "narrator|5, 6, ...": [
+   "16c1a8ed5b1b",
+   1.646
+  ],
+  "narrator|Put your finger on the first creak.": [
+   "67a839fb68f6",
+   2.324
+  ],
+  "narrator|Each jump is 4 beats, not 1.": [
+   "c3d36468762f",
+   3.223
+  ],
+  "narrator|Where do you land?": [
+   "67055ec81298",
+   1.583
+  ],
+  "narrator|How many jumps of 4 fit into 12?": [
+   "394d350a7bdf",
+   3.165
+  ],
+  "narrator|Think: what times 4 equals 12.": [
+   "e4d5868231b7",
+   3.536
+  ],
+  "narrator|How many jumps did you make?": [
+   "84bac6ecfbff",
+   2.016
+  ],
+  "narrator|Multiply 3 by that same number.": [
+   "6015d5fd2c4e",
+   3.024
+  ],
+  "narrator|How many beats for each creak?": [
+   "79abee34fa29",
+   2.346
+  ],
+  "narrator|Touch each number once.": [
+   "cb96e091aa45",
+   1.988
+  ],
+  "narrator|How many numbers are there?": [
+   "3b8dfd11d52b",
+   1.759
+  ],
+  "narrator|Count back 1 from 4.": [
+   "8c1b7c37031b",
+   2.4
+  ],
+  "narrator|How many are left to build?": [
+   "fd9991627199",
+   2.067
+  ],
+  "narrator|From 8, jump 4 more.": [
+   "a07dbaa9a9d6",
+   2.394
+  ],
+  "narrator|Each jump is 4 steps, not 1.": [
+   "8baa0476d66a",
+   3.18
+  ],
+  "narrator|So how many waymarkers?": [
+   "4a692c410170",
+   1.798
+  ],
+  "narrator|How many blocks must you place?": [
+   "7ce4af53bf3c",
+   2.393
+  ],
+  "narrator|Put 12 in place of s.": [
+   "03a9e6cb8491",
+   2.11
+  ],
+  "narrator|Divide first, then add 1.": [
+   "3f6af0fe86b4",
+   2.697
+  ],
+  "narrator|Put the path length in place of s.": [
+   "dab0392ab921",
+   3.158
+  ],
+  "narrator|Divide first, then add one.": [
+   "1bc85448633f",
+   2.104
+  ],
+  "narrator|What is w?": [
+   "9a8ccd1d626a",
+   1.349
+  ],
+  "narrator|Say 6, then the next number.": [
+   "4870e60d2b91",
+   2.688
+  ],
+  "narrator|Which number is one jump on?": [
+   "f66d92d1422e",
+   2.29
+  ],
+  "narrator|Start at 6 and count on 1.": [
+   "2391a0694146",
+   3.25
+  ],
+  "narrator|Where will the ridge be tomorrow?": [
+   "d98ab73eaba0",
+   2.395
+  ],
+  "narrator|Count up from 3 to 6.": [
+   "e8f4c4880911",
+   2.517
+  ],
+  "narrator|Or take away: 6 minus 3.": [
+   "f7c420989204",
+   2.968
+  ],
+  "narrator|Count the jumps up to this morning.": [
+   "1ae9f3dd59fb",
+   2.232
+  ],
+  "narrator|Add that to 6.": [
+   "96a149aee409",
+   1.748
+  ],
+  "narrator|Write the rule's numbers: 3, 4, ...": [
+   "315b3db6acf1",
+   3.506
+  ],
+  "narrator|Put 5 in place of m.": [
+   "31939f7d2d2a",
+   2.126
+  ],
+  "narrator|5 plus 2 equals what?": [
+   "30ad21a583b9",
+   2.108
+  ],
+  "narrator|m plus 2 means add, not multiply.": [
+   "1f0a4af4f2e0",
+   3.454
+  ],
+  "narrator|Add. What is s?": [
+   "eed2e8cb31d3",
+   2.362
   ]
  }
 }

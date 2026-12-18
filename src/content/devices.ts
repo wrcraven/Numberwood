@@ -4,7 +4,7 @@
  */
 import { WATER_TEXT, type FlowDeviceDef, type GateText } from '../domain/magic/flow.ts';
 import type { RhythmDef } from '../domain/magic/rhythm.ts';
-import { orchardBedCells, secondPostCells } from './woodland.ts';
+import { endMarkerCells, orchardBedCells, pathMarkerCells, ridgeFlagCells, secondPostCells } from './woodland.ts';
 
 /** The water wheel's tank: 12 stored units, shared between three equal garden troughs. */
 export const WHEEL_DEVICE: FlowDeviceDef = { id: 'wheel_01', source: 12, shares: [4, 4, 4] };
@@ -120,11 +120,23 @@ export const SLUICE_RHYTHM: RhythmDef = {
   voice: { who: 'sluice', plural: false, does: 'surges', did: 'surged', noun: 'surge' },
 };
 
+/** The roots under the grassland edge (chapter 4, quest 2): they creak and shift every 4 beats, a different rhythm from the chime-wings. */
+export const ROOT_RHYTHM: RhythmDef = {
+  id: 'roots_board_01', beats: 12, every: 4,
+  voice: { who: 'roots', plural: true, does: 'creak', did: 'creaked', noun: 'creak' },
+};
+
 /** The second listening post (chapter 2, quest 3): built by the explorer on the staked plot, finished once every cell holds a block. */
 export const SECOND_POST_PROJECT: BuildSiteDef = { id: 'second_post_01', quest: 'q_notes_03', challenge: 'post_plan', target: 'poi_post_plot', cells: secondPostCells };
 /** The two sapling beds by the orchard (chapter 3, quest 2). */
 export const ORCHARD_BEDS_PROJECT: BuildSiteDef = { id: 'orchard_beds_01', quest: 'q_orchard_02', challenge: 'beds_plan', target: 'poi_bed_plot', cells: orchardBedCells };
-export const BUILD_SITES: readonly BuildSiteDef[] = [SECOND_POST_PROJECT, ORCHARD_BEDS_PROJECT];
+/** The waymarker at the end of the field mouse's path, by the flower patch (chapter 4, quest 1). */
+export const END_MARKER_PROJECT: BuildSiteDef = { id: 'end_marker_01', quest: 'q_map_01', challenge: 'path_plan', target: 'poi_flower_patch', cells: endMarkerCells };
+/** The waymarkers every 4 steps along the path (chapter 4, quest 3). */
+export const PATH_MARKERS_PROJECT: BuildSiteDef = { id: 'path_markers_01', quest: 'q_map_03', challenge: 'markers_plan', target: 'poi_old_stump', cells: pathMarkerCells };
+/** The flag where the root ridge will surface tomorrow (chapter 4, quest 4). */
+export const RIDGE_FLAG_PROJECT: BuildSiteDef = { id: 'ridge_flag_01', quest: 'q_map_04', challenge: 'ridge_plan', target: 'poi_root_ridge', cells: ridgeFlagCells };
+export const BUILD_SITES: readonly BuildSiteDef[] = [SECOND_POST_PROJECT, ORCHARD_BEDS_PROJECT, END_MARKER_PROJECT, PATH_MARKERS_PROJECT, RIDGE_FLAG_PROJECT];
 
 /** A beat board set at a station: its quest (finished by listening with it), its question and its rhythm. */
 export interface BoardDef {
@@ -141,4 +153,5 @@ export const BOARDS: readonly BoardDef[] = [
   { quest: 'q_notes_02', target: 'poi_listening_station', challenge: 'knock_plan', rhythm: SHUTTER_RHYTHM },
   { quest: 'q_notes_04', target: 'poi_listening_station', challenge: 'record_plan', rhythm: RECORD_RHYTHM },
   { quest: 'q_orchard_03', target: 'poi_sluice', challenge: 'surge_plan', rhythm: SLUICE_RHYTHM },
+  { quest: 'q_map_02', target: 'poi_root_ridge', challenge: 'roots_plan', rhythm: ROOT_RHYTHM },
 ];

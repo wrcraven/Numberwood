@@ -35,7 +35,10 @@ export type SliceSkillId =
   | 'one_step_equation'
   | 'factors_multiples'
   | 'sequence_pattern'
-  | 'numerical_patterns';
+  | 'numerical_patterns'
+  | 'coordinate_first_quadrant'
+  | 'signed_numbers'
+  | 'missing_value';
 
 /** What the pictured things are called, so captions and explainers talk about the real thing (deck tiles, water containers). */
 export interface Things {
@@ -83,6 +86,12 @@ export const BED_SPOTS: Things = { one: 'spot', many: 'spots', all: 'spots in th
 export const SURGE_BEATS: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'wait', groups: 'waits', topic: 'the surges', look: 'beats' };
 /** The orchard's water shared fairly between rows and beds (chapter 3, quest 4). */
 export const FAIR_WATER: Things = { one: 'unit', many: 'units', all: 'units of water', group: 'gate', groups: 'gates', topic: 'the water', look: 'water' };
+/** Chapter 4: steps along the field mouse's path, the roots' beats, the waymarkers and the ridge's mornings. */
+export const PATH_STEPS: Things = { one: 'step', many: 'steps', all: 'steps along the path', group: 'stretch', groups: 'stretches', topic: 'the path', look: 'beats' };
+export const ROOT_BEATS: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'wait', groups: 'waits', topic: 'the roots', look: 'beats' };
+export const MARKER_BLOCKS: Things = { one: 'block', many: 'blocks', all: 'blocks in the waymarkers', group: 'waymarker', groups: 'waymarkers', topic: 'the waymarkers', look: 'blocks' };
+export const RIDGE_STEPS: Things = { one: 'step', many: 'steps', all: 'steps from the stump', group: 'morning', groups: 'mornings', topic: 'the ridge', look: 'beats' };
+
 /** The beats shared out to the chimes (for a rate: beats for each chime). */
 export const BEATS_PER_CHIME: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'chime', groups: 'chimes', topic: 'the chimes', look: 'beats' };
 
@@ -1414,6 +1423,317 @@ export function fairVariants(p: FairParams): VariantInstance[] {
         { answer: said(bedWater / g, rowWater / g), tag: 'ratio_reversed', feedback: 'The order matters in a ratio. Row water comes first.' },
         { answer: said(rowWater, bedWater), tag: 'not_simplified', feedback: 'That is the right ratio! Now write it in simplest form: divide both numbers by the same number.' },
       ],
+    },
+  ]);
+}
+
+export interface PathParams {
+  /** steps from the stump to the flower patch */
+  readonly steps: number;
+  /** where the root ridge crosses it */
+  readonly ridgeStep: number;
+  /** the hedgehog's map: steps in one square */
+  readonly perSquare: number;
+}
+
+/** Chapter 4, quest 1: how long is the field mouse's path (where does the end waymarker go)? */
+export function pathVariants(p: PathParams): VariantInstance[] {
+  const squares = exactDiv(p.steps, p.perSquare, 'map squares');
+  const beyond = p.steps - p.ridgeStep;
+  const old = p.steps - p.perSquare;
+  const startX = 2, startY = 3;
+  const left = -4;
+  const steps: Representation = { kind: 'line', step: 1, jumps: p.steps, things: PATH_STEPS };
+  const map: Representation = { kind: 'line', step: p.perSquare, jumps: squares, things: PATH_STEPS };
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_path_steps', grade: 0, standard: 'K.CC.B.5',
+      prompt: 'The field mouse walks her path from the old stump to the flower patch. Every jump on the line is one step. Count the jumps. How many steps long is the path?',
+      schema: num, answer: one(p.steps), fieldLabels: ['Steps'],
+      hints: ['Touch each jump once and say one number for it.', 'Count the arches, not the numbers under them.'],
+      worked: `There are ${p.steps} jumps, so the path is ${p.steps} steps long.`, representation: steps,
+      misconceptions: [{ answer: said(p.steps + 1), tag: 'counted_numbers', feedback: 'Count the jumps, not the numbers. The line starts at 0, the stump.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'path_two_parts', grade: 1, standard: '1.OA.C.6',
+      prompt: `From the stump to the root ridge is ${p.ridgeStep} steps. From the ridge to the flower patch is ${beyond} more. ${p.ridgeStep} + ${beyond} = ?`,
+      schema: num, answer: one(p.steps), fieldLabels: ['Steps'],
+      hints: [`Start at ${p.ridgeStep}.`, `Count on ${beyond} more: ${p.ridgeStep + 1}, ${p.ridgeStep + 2}, …`],
+      worked: `${p.ridgeStep} + ${beyond} = ${p.steps}. The path is ${p.steps} steps long.`, representation: steps,
+      misconceptions: [{ answer: said(p.steps - 1), tag: 'counted_on_from_start', feedback: `So close! When we count on from ${p.ridgeStep}, the first number we say is ${p.ridgeStep + 1}.` }],
+    },
+    {
+      skillId: 'add_within_100', templateId: 'path_grew_longer', grade: 2, standard: '2.MD.B.5',
+      prompt: `Yesterday the path was ${old} steps long. The ridge pushed it round, and now it is ${p.perSquare} steps longer. How many steps long is the path now?`,
+      schema: num, answer: one(p.steps), fieldLabels: ['Steps'],
+      hints: ['Longer means more steps: add.', `${old} + ${p.perSquare} = ?`],
+      worked: `${old} + ${p.perSquare} = ${p.steps}. The path is ${p.steps} steps long now.`, representation: steps,
+      misconceptions: [{ answer: said(old - p.perSquare), tag: 'subtracted', feedback: 'The path got longer, so the new number is bigger than the old one. Add.' }],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'map_squares', grade: 3, standard: '3.OA.A.3',
+      prompt: `On the hedgehog's map, each square is ${p.perSquare} steps. The path crosses ${squares} squares. ${squares} × ${p.perSquare} = ? How many steps long is the path?`,
+      schema: num, answer: one(p.steps), fieldLabels: ['Steps'],
+      hints: [`${squares} squares of ${p.perSquare} steps: ${repeat(squares, p.perSquare).join(' + ')}.`, `Or skip-count by ${p.perSquare}s, ${squares} times.`],
+      worked: `${squares} × ${p.perSquare} = ${p.steps}. The path is ${p.steps} steps long.`, representation: map,
+      misconceptions: [{ answer: said(squares + p.perSquare), tag: 'added_not_multiplied', feedback: `There are ${squares} squares of ${p.perSquare} steps each. Multiply, or add ${p.perSquare} again and again.` }],
+    },
+    {
+      skillId: 'multiplicative_compare', templateId: 'path_times_as_long', grade: 4, standard: '4.OA.A.2',
+      prompt: `The first stretch, up to the first square's line on the map, is ${p.perSquare} steps. The whole path is ${squares} times as long. How many steps long is the whole path?`,
+      schema: num, answer: one(p.steps), fieldLabels: ['Steps'],
+      hints: [`"${squares} times as long" means ${squares} × ${p.perSquare}.`, `Multiply: ${squares} × ${p.perSquare} = ?`],
+      worked: `${squares} × ${p.perSquare} = ${p.steps}. The whole path is ${p.steps} steps long.`, representation: map,
+      misconceptions: [{ answer: said(squares + p.perSquare), tag: 'added_times', feedback: `"Times as long" means multiply, not add.` }],
+    },
+    {
+      skillId: 'coordinate_first_quadrant', templateId: 'path_on_grid', grade: 5, standard: '5.G.A.2',
+      prompt: `On the hedgehog's grid map, the stump is at (${startX}, ${startY}) and the flower patch at (${startX + p.steps}, ${startY}). How many steps is it along the path, from one to the other?`,
+      schema: num, answer: one(p.steps), fieldLabels: ['Steps'],
+      hints: ['Both points have the same second number, so the path runs straight along the first axis.', `Find the distance between the first numbers: ${startX + p.steps} − ${startX} = ?`],
+      worked: `${startX + p.steps} − ${startX} = ${p.steps}. The path is ${p.steps} steps long.`, representation: steps,
+      misconceptions: [{ answer: said(startX + p.steps), tag: 'read_coordinate', feedback: `That is where the flower patch is on the grid. The stump is not at 0: take away its first number, ${startX}.` }],
+    },
+    {
+      skillId: 'signed_numbers', templateId: 'path_across_zero', grade: 6, standard: '6.NS.C.8',
+      prompt: `The hedgehog puts the root ridge's line at 0 on its map. The stump is at (${left}, 1) and the flower patch at (${left + p.steps}, 1). How many steps apart are they?`,
+      schema: num, answer: one(p.steps), fieldLabels: ['Steps'],
+      hints: ['They have the same second number, so find the distance along the first axis.', `From ${left} to 0 is ${-left} steps. Then from 0 to ${left + p.steps}.`],
+      worked: `From ${left} to 0 is ${-left} steps, and from 0 to ${left + p.steps} is ${left + p.steps}. ${-left} + ${left + p.steps} = ${p.steps} steps.`, representation: steps,
+      misconceptions: [
+        { answer: said(left + p.steps + left), tag: 'subtracted_absolute_wrong', feedback: `Distances are never less than 0. From ${left} up to 0 counts as ${-left} steps too.` },
+        { answer: said(left + p.steps), tag: 'stopped_at_zero', feedback: `That is only from 0 to the flower patch. Add the steps from the stump to 0.` },
+      ],
+    },
+  ]);
+}
+
+export interface RootParams {
+  readonly beats: number;
+  readonly every: number;
+  /** the chime-wings' rhythm, to compare */
+  readonly chimeEvery: number;
+}
+
+/** Chapter 4, quest 2: the roots creak every 4 beats (12-beat board). */
+export function rootVariants(p: RootParams): VariantInstance[] {
+  const creaks = exactDiv(p.beats, p.every, 'creaks on the board');
+  if (creaks !== 3) throw new RangeError('the root questions are written for 3 creaks');
+  const beat = Array.from({ length: creaks }, (_, i) => (i + 1) * p.every);
+  const line: Representation = { kind: 'line', step: p.every, jumps: creaks, things: ROOT_BEATS };
+  let together = p.every;
+  while (together % p.chimeEvery !== 0) together += p.every;
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_creaks', grade: 0, standard: 'K.CC.B.5',
+      prompt: `The roots creak every ${p.every} beats. On the number line, every jump ends in a creak. Count the jumps to beat ${p.beats}. How many creaks are there?`,
+      schema: num, answer: one(creaks), fieldLabels: ['Creaks'],
+      hints: ['Touch each jump once and say one number for it.', 'Count the arches, not the numbers under them.'],
+      worked: `There are ${creaks} jumps to beat ${p.beats}, so the roots creak ${creaks} times.`, representation: line,
+      misconceptions: [{ answer: said(p.beats), tag: 'counted_beats', feedback: 'That is the number of beats. Count the jumps: one for each creak.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'next_creak', grade: 1, standard: '1.OA.C.6',
+      prompt: `The first creak is on beat ${p.every}. The next one comes ${p.every} beats later. ${p.every} + ${p.every} = ?`,
+      schema: num, answer: one(2 * p.every), fieldLabels: ['Beat'],
+      hints: [`Start at ${p.every}. Count on ${p.every} more.`, `${p.every + 1}, ${p.every + 2}, …`],
+      worked: `${p.every} + ${p.every} = ${2 * p.every}. The next creak is on beat ${2 * p.every}.`,
+      representation: { kind: 'line', step: p.every, jumps: 2, things: ROOT_BEATS },
+      misconceptions: [{ answer: said(p.every + 1), tag: 'next_beat', feedback: `That is the very next beat. The roots wait ${p.every} beats, so count on ${p.every}.` }],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'creaks_skip_count', grade: 2, standard: '2.OA.C.4',
+      prompt: `Skip-count by ${p.every}s: ${beat.slice(0, 2).join(', ')}, ? On which beat is the ${creaks}rd creak?`,
+      schema: num, answer: one(p.beats), fieldLabels: ['Beat'],
+      hints: [`Each jump is ${p.every} beats. From ${beat[1]}, jump ${p.every} more.`, `${beat[1]} + ${p.every} = ?`],
+      worked: `${beat.join(', ')}. The ${creaks}rd creak is on beat ${p.beats}, the last bell of the board.`, representation: line,
+      misconceptions: [{ answer: said(beat[1]! + 1), tag: 'counted_by_one', feedback: `Each jump is ${p.every} beats, not 1.` }],
+    },
+    {
+      skillId: 'divide_equal', templateId: 'creaks_divide', grade: 3, standard: '3.OA.A.2',
+      prompt: `The board has ${p.beats} beats, and the roots creak every ${p.every} beats. ${p.beats} ÷ ${p.every} = ? How many creaks?`,
+      schema: num, answer: one(creaks), fieldLabels: ['Creaks'],
+      hints: [`How many jumps of ${p.every} fit into ${p.beats}?`, `Think: ? × ${p.every} = ${p.beats}.`],
+      worked: `${creaks} × ${p.every} = ${p.beats}, so ${p.beats} ÷ ${p.every} = ${creaks}. The roots creak ${creaks} times.`, representation: line,
+      misconceptions: [{ answer: said(p.beats - p.every), tag: 'subtracted', feedback: 'Dividing means finding how many equal jumps fit, not taking one jump away.' }],
+    },
+    {
+      skillId: 'factors_multiples', templateId: 'creak_meets_chime', grade: 4, standard: '4.OA.B.4',
+      prompt: `The roots creak every ${p.every} beats. The chime-wings chime every ${p.chimeEvery} beats. On which beat do they first sound together?`,
+      schema: num, answer: one(together), fieldLabels: ['Beat'],
+      hints: [`List the creaks: ${p.every}, ${2 * p.every}, … and the chimes: ${p.chimeEvery}, ${2 * p.chimeEvery}, …`, 'Find the first number in both lists.'],
+      worked: `Creaks: ${beat.join(', ')}. Chimes: ${Array.from({ length: p.beats / p.chimeEvery }, (_, i) => (i + 1) * p.chimeEvery).join(', ')}. The first beat in both lists is ${together}.`,
+      representation: line,
+      misconceptions: [{ answer: said(p.every + p.chimeEvery), tag: 'added_rhythms', feedback: 'Adding the two waits does not find a beat they share. List the multiples of each.' }],
+    },
+    {
+      skillId: 'numerical_patterns', templateId: 'creak_pattern', grade: 5, standard: '5.OA.B.3',
+      prompt: `Creak number 1, 2, 3 comes on beat ${beat.slice(0, 2).join(', ')}, ? Each beat is how many times its creak number? Write that number, then the beat of creak 3.`,
+      schema: { kind: 'number_tuple', length: 2 }, answer: [rational(p.every), rational(p.beats)], fieldLabels: ['Times', 'Beat of creak 3'],
+      hints: [`${beat[0]} ÷ 1 = ?, ${beat[1]} ÷ 2 = ?`, 'Multiply 3 by that same number.'],
+      worked: `Each beat is ${p.every} times its creak number: 1 × ${p.every} = ${beat[0]}, 2 × ${p.every} = ${beat[1]}, so creak 3 is on beat 3 × ${p.every} = ${p.beats}.`,
+      representation: line,
+      misconceptions: [{ answer: said(p.every, beat[1]! + 1), tag: 'next_number', feedback: `The rule is right! Now use it: creak 3 is 3 × ${p.every}.` }],
+    },
+    {
+      skillId: 'unit_rate', templateId: 'beats_per_creak', grade: 6, standard: '6.RP.A.2',
+      prompt: `${creaks} creaks in ${p.beats} beats, evenly spaced. What is the unit rate, in beats per creak?`,
+      schema: num, answer: one(p.every), fieldLabels: ['Beats per creak'],
+      hints: [`Share the ${p.beats} beats equally between the ${creaks} creaks.`, `${p.beats} ÷ ${creaks} = ?`],
+      worked: `${p.beats} ÷ ${creaks} = ${p.every}: one creak every ${p.every} beats.`, representation: line,
+      misconceptions: [{ answer: said(rational(creaks, p.beats)), tag: 'creaks_per_beat', feedback: 'That is creaks per beat. The question asks for beats per creak: put the beats first.' }],
+    },
+  ]);
+}
+
+export interface MarkerParams {
+  readonly steps: number;
+  readonly every: number;
+  /** blocks in each waymarker */
+  readonly height: number;
+}
+
+/** Chapter 4, quest 3: waymarkers every 4 steps along the 12-step path, both ends included (one already stands at the far end). */
+export function markerVariants(p: MarkerParams): VariantInstance[] {
+  const gaps = exactDiv(p.steps, p.every, 'gaps between waymarkers');
+  const markers = gaps + 1;
+  const more = markers - 1;
+  const at = Array.from({ length: markers }, (_, i) => i * p.every);
+  const line: Representation = { kind: 'line', step: p.every, jumps: gaps, things: PATH_STEPS };
+  const blocks: Representation = { kind: 'array', rows: more, cols: p.height, things: MARKER_BLOCKS };
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_marker_spots', grade: 0, standard: 'K.CC.B.5',
+      prompt: `A waymarker goes at every number on the line: at the stump, every ${p.every} steps, and at the flower patch. Count the numbers on the line. How many waymarkers?`,
+      schema: num, answer: one(markers), fieldLabels: ['Waymarkers'],
+      hints: ['Count the numbers under the line, the 0 too.', 'Touch each number once.'],
+      worked: `${at.join(', ')}: that is ${markers} numbers, so ${markers} waymarkers.`, representation: line,
+      misconceptions: [{ answer: said(gaps), tag: 'counted_jumps', feedback: 'That counts the jumps. A waymarker goes at each number, and there is one at the stump too.' }],
+    },
+    {
+      skillId: 'subtract_within_20', templateId: 'markers_still_to_build', grade: 1, standard: '1.OA.A.1',
+      prompt: `The path needs ${markers} waymarkers. One already stands at the flower patch. How many more must you build?`,
+      schema: num, answer: one(more), fieldLabels: ['More to build'],
+      hints: [`Take away the one already built: ${markers} − 1.`, `Count back 1 from ${markers}.`],
+      worked: `${markers} − 1 = ${more}. Build ${more} more waymarkers.`, representation: line,
+      misconceptions: [{ answer: said(markers), tag: 'forgot_built_one', feedback: 'One waymarker is already standing at the flower patch. Take it away.' }],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'marker_skip_count', grade: 2, standard: '2.NBT.A.2',
+      prompt: `Skip-count by ${p.every}s from the stump: ${at.slice(0, gaps).join(', ')}, ? At which step is the last waymarker?`,
+      schema: num, answer: one(p.steps), fieldLabels: ['Step'],
+      hints: [`From ${at[gaps - 1]}, jump ${p.every} more.`, `${at[gaps - 1]} + ${p.every} = ?`],
+      worked: `${at.join(', ')}. The last waymarker is at step ${p.steps}, the flower patch.`, representation: line,
+      misconceptions: [{ answer: said(at[gaps - 1]! + 1), tag: 'counted_by_one', feedback: `Each jump is ${p.every} steps, not 1.` }],
+    },
+    {
+      skillId: 'two_step_problem', templateId: 'gaps_and_markers', grade: 3, standard: '3.OA.D.8',
+      prompt: `The path is ${p.steps} steps long, with a waymarker every ${p.every} steps and one at each end. How many waymarkers are there in all?`,
+      schema: num, answer: one(markers), fieldLabels: ['Waymarkers'],
+      hints: [`Step 1: how many gaps of ${p.every}? ${p.steps} ÷ ${p.every} = ?`, 'Step 2: there is one more waymarker than gaps, because both ends have one.'],
+      worked: `${p.steps} ÷ ${p.every} = ${gaps} gaps, and ${gaps} + 1 = ${markers} waymarkers.`, representation: line,
+      misconceptions: [{ answer: said(gaps), tag: 'fencepost', feedback: `That is the number of gaps. Both ends need a waymarker too: there is one more waymarker than gaps.` }],
+    },
+    {
+      skillId: 'two_step_problem', templateId: 'marker_blocks', grade: 4, standard: '4.OA.A.3',
+      prompt: `${markers} waymarkers go along the path, and one is already built. Each one is ${p.height} blocks high. How many blocks must you place?`,
+      schema: num, answer: one(more * p.height), fieldLabels: ['Blocks'],
+      hints: [`Step 1: ${markers} − 1 waymarkers still to build.`, `Step 2: each needs ${p.height} blocks: multiply.`],
+      worked: `${markers} − 1 = ${more} waymarkers, and ${more} × ${p.height} = ${more * p.height} blocks.`, representation: blocks,
+      misconceptions: [
+        { answer: said(markers * p.height), tag: 'forgot_built_one', feedback: 'One waymarker is already standing. Count only the ones still to build.' },
+        { answer: said(more + p.height), tag: 'added_not_multiplied', feedback: `Each of the ${more} waymarkers needs ${p.height} blocks: multiply.` },
+      ],
+    },
+    {
+      skillId: 'numerical_patterns', templateId: 'marker_positions', grade: 5, standard: '5.OA.B.3',
+      prompt: `Waymarker number 1, 2, 3, 4 stands at step ${at.slice(0, 2).join(', ')}, ?, ${p.steps}. The rule: start at 0 and add ${p.every}. At which step is waymarker 3?`,
+      schema: num, answer: one(at[2]!), fieldLabels: ['Step'],
+      hints: [`Waymarker 1 is at 0. Add ${p.every} for each one after it.`, `Waymarker 3 is 2 jumps of ${p.every} from the stump.`],
+      worked: `0, ${at[1]}, ${at[2]}, ${p.steps}: waymarker 3 is at step ${at[2]}.`, representation: line,
+      misconceptions: [{ answer: said(3 * p.every), tag: 'times_number', feedback: `Waymarker 1 is at step 0, not ${p.every}. So waymarker 3 is only 2 jumps along.` }],
+    },
+    {
+      skillId: 'one_step_equation', templateId: 'marker_formula', grade: 6, standard: '6.EE.A.2c',
+      prompt: `For a path s steps long with a waymarker every ${p.every} steps and one at each end, the waymarkers are w = s ÷ ${p.every} + 1. Find w when s = ${p.steps}.`,
+      schema: num, answer: one(markers), fieldLabels: ['w'],
+      hints: [`Put ${p.steps} in place of s.`, `Divide first, then add 1.`],
+      worked: `w = ${p.steps} ÷ ${p.every} + 1 = ${gaps} + 1 = ${markers}.`, representation: line,
+      misconceptions: [{ answer: said(gaps - 1), tag: 'took_one_away', feedback: 'The formula adds 1 after dividing: one more waymarker than gaps.' }],
+    },
+  ]);
+}
+
+export interface RidgeParams {
+  /** the ridge's steps from the stump on the hedgehog's mornings, in order */
+  readonly mornings: readonly number[];
+}
+
+/** Chapter 4, quest 4: the ridge moves 1 step each morning; where will it surface tomorrow? */
+export function ridgeVariants(p: RidgeParams): VariantInstance[] {
+  const m = p.mornings;
+  if (m.length !== 4 || m.some((v, i) => i > 0 && v !== m[i - 1]! + 1)) throw new RangeError('the ridge questions are written for 4 mornings, 1 step each');
+  const today = m[3]!;
+  const next = today + 1;
+  const first = m[0]!;
+  const shift = first - 1; // position = morning + shift
+  const line: Representation = { kind: 'line', step: 1, jumps: next, things: RIDGE_STEPS };
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_on_ridge', grade: 0, standard: 'K.CC.A.2',
+      prompt: `This morning the root ridge is at step ${today}. Tomorrow it will be 1 step further. Count on from ${today}: ${today}, ?`,
+      schema: num, answer: one(next), fieldLabels: ['Step'],
+      hints: [`Say ${today}, then the next number.`, 'Look at the number line: one jump on.'],
+      worked: `${today}, ${next}. Tomorrow the ridge will be at step ${next}.`, representation: line,
+      misconceptions: [{ answer: said(today - 1), tag: 'counted_back', feedback: 'The ridge moves on, away from the stump. Count forward.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'ridge_plus_one', grade: 1, standard: '1.OA.C.5',
+      prompt: `The ridge is at step ${today} today, and it moves 1 step every morning. ${today} + 1 = ?`,
+      schema: num, answer: one(next), fieldLabels: ['Step'],
+      hints: [`Start at ${today} and count on 1.`, 'Adding 1 is the next counting number.'],
+      worked: `${today} + 1 = ${next}. Tomorrow the ridge will be at step ${next}.`, representation: line,
+      misconceptions: [{ answer: said(today), tag: 'no_change', feedback: 'That is where it is today. Add the 1 step it moves.' }],
+    },
+    {
+      skillId: 'subtract_within_20', templateId: 'ridge_moved_so_far', grade: 2, standard: '2.MD.B.5',
+      prompt: `On the first morning the ridge was at step ${first}. This morning it is at step ${today}. How many steps has it moved? ${today} − ${first} = ?`,
+      schema: num, answer: one(today - first), fieldLabels: ['Steps moved'],
+      hints: [`Count up from ${first} to ${today}.`, `Or take away: ${today} − ${first}.`],
+      worked: `${today} − ${first} = ${today - first}. The ridge has moved ${today - first} steps, 1 each morning.`, representation: line,
+      misconceptions: [{ answer: said(today + first), tag: 'added', feedback: 'How far it moved is the difference: take away the smaller number.' }],
+    },
+    {
+      skillId: 'sequence_pattern', templateId: 'ridge_sequence', grade: 3, standard: '3.OA.D.9',
+      prompt: `The hedgehog's record of the ridge, one number each morning: ${m.join(', ')}, ? What comes next?`,
+      schema: num, answer: one(next), fieldLabels: ['Next'],
+      hints: ['How much bigger is each number than the one before?', `Add that to ${today}.`],
+      worked: `Each morning adds 1: ${m.join(', ')}, ${next}.`, representation: line,
+      misconceptions: [{ answer: said(today + 2), tag: 'added_two', feedback: `Check the record: ${m[2]} to ${m[3]} is 1 step, not 2.` }],
+    },
+    {
+      skillId: 'sequence_pattern', templateId: 'records_disagree', grade: 4, standard: '4.OA.C.5',
+      prompt: `The field mouse wrote ${m.map((_, i) => first + 2 * i).join(', ')}. The hedgehog measured ${m.join(', ')}. The rule that fits the hedgehog's numbers is "start at ${first}, add 1". What is the 5th number by that rule?`,
+      schema: num, answer: one(next), fieldLabels: ['5th number'],
+      hints: [`Write the rule's numbers: ${first}, ${first + 1}, …`, 'Keep adding 1 until you have 5 numbers.'],
+      worked: `${m.join(', ')}, ${next}. The 5th number is ${next}. The mouse's record added 2 each time, so it ran ahead.`, representation: line,
+      misconceptions: [{ answer: said(first + 2 * 4), tag: 'used_mouse_rule', feedback: 'That follows the mouse\'s record, adding 2. The rule is add 1.' }],
+    },
+    {
+      skillId: 'coordinate_first_quadrant', templateId: 'ridge_points', grade: 5, standard: '5.G.A.2',
+      prompt: `The hedgehog graphs (morning, step): ${m.map((v, i) => `(${i + 1}, ${v})`).join(', ')}. The points make a straight line. What is the step for the point (5, ?)?`,
+      schema: num, answer: one(next), fieldLabels: ['Step'],
+      hints: ['When the first number goes up by 1, how much does the second go up?', `From (4, ${today}), go 1 across and that much up.`],
+      worked: `Each point is 1 across and 1 up from the last, so (5, ${next}).`, representation: line,
+      misconceptions: [{ answer: said(5), tag: 'copied_first', feedback: 'That is the morning. The step is always more than the morning on this graph.' }],
+    },
+    {
+      skillId: 'one_step_equation', templateId: 'ridge_rule', grade: 6, standard: '6.EE.C.9',
+      prompt: `On morning m the ridge is at step s = m + ${shift}. Check it with the record (${m.map((v, i) => `${i + 1} → ${v}`).join(', ')}). Where is it on morning 5?`,
+      schema: num, answer: one(5 + shift), fieldLabels: ['s'],
+      hints: [`Put 5 in place of m.`, `5 + ${shift} = ?`],
+      worked: `s = 5 + ${shift} = ${5 + shift}. On morning 5 the ridge will be at step ${5 + shift}.`, representation: line,
+      misconceptions: [{ answer: said(5 * shift), tag: 'multiplied', feedback: `m + ${shift} means add, not multiply.` }],
     },
   ]);
 }
