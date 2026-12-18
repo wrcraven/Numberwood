@@ -960,6 +960,8 @@ async function boot(): Promise<void> {
       finishBridge: () => game.finishBridgeForTest(),
       /** test setup only: the water wheel quest played through with the game's own rules (after finishBridge) */
       finishWheel: () => game.finishWheelForTest(),
+      /** test setup only: the regulator calmed with the game's own rules and its calm heard (after finishWheel) */
+      finishRegulator: () => game.finishRegulatorForTest(),
       /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
       placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),
       /** test setup only: turn the camera so "forward" is a known compass direction (and optionally tilt and pull back) */

@@ -39,9 +39,11 @@
  "npc_field_mouse|Thump... thump... Always the same beat, like a slow heart.": "0e625a386fe245d2",
  "npc_field_mouse|It comes from somewhere close by. I have crossed out frog in my notebook. Twice.": "f7d56bb6e2bfce1b",
  "narrator|The wheel is turning backward, against the stream. Water slops off its paddles the wrong way.": "2f56e29b35dd02e4",
+ "narrator|Thump... thump... Every few seconds, the whole wheel shudders.": "943aac5b0e1ded75",
  "npc_field_mouse|That thump is my thrum! I knew it was not a frog. Well, I hoped.": "234d15b9061fa693",
  "npc_field_mouse|And look at the gardens. Every trough is bone dry!": "a5103d6622f8f186",
  "narrator|Still turning backward, with that thump every few seconds.": "a641cc908512b791",
+ "narrator|The wheel turns smoothly with the stream. No more shudders.": "c0f53383a214e949",
  "narrator|The wheel turns with the stream now, but every few seconds... thump. Still there.": "982727be38c913a7",
  "narrator|Three garden troughs, for carrots, cabbages and sunflowers. All three are dry, and the plants are drooping.": "1a658d6b76ab813b",
  "narrator|The troughs are exactly the same size. Each one gets its water through its own gate on the channel.": "c80f50e5267d01fa",
@@ -338,6 +340,14 @@
  "narrator|25 is the percent, not the units. Find 25 out of every 100, from a store of 12.": "87673161478522fe",
  "narrator|9 is what stays in the store, 75 percent. One turn lets out 25 percent.": "509196157782cd30",
  "narrator|25 percent means 25 out of every 100. 4 times 25 percent = 100 percent, the whole, so 25 percent is one fourth.": "74f8dc2c50461e7b",
- "narrator|The wheel turns smoothly with the stream. No more shudders.": "c0f53383a214e949",
- "narrator|Thump... thump... Every few seconds, the whole wheel shudders.": "943aac5b0e1ded75"
+ "narrator|Then it peeks out and wiggles its ferns at you. It has a home!": "9cf44766f1b15c38",
+ "narrator|The moss carrier peeks out of its nook and wiggles its ferns at you.": "d77b0abc7b82928d",
+ "npc_field_mouse|A moss carrier! The thumping must have rattled the flap shut while it was napping in there.": "fbe7ad3a74066b94",
+ "narrator|The little flap hangs open. The space inside is empty now, except for a few crumbs of moss.": "c6d85f7807e85485",
+ "npc_field_mouse|Look, it wants to come with you! Moss carriers love a shady, damp nook. Could you make one on your meadow?": "988fb84dce587ecb",
+ "narrator|The moss carrier sniffs the hollow log, pats the moss inside, and curls up in it with a happy little squeak.": "52cf79a0b0ac6faf",
+ "narrator|Scritch, scratch! Something is moving behind the little flap. You give the stuck latch a gentle push, and click!": "8d0cc033ce8ff51a",
+ "narrator|Out tumbles a small round creature, about the size of a teacup, with soft green moss and tiny ferns growing on its back.": "21777fa20701562f",
+ "narrator|The moss carrier sniffs around the meadow. Open Build, choose the Moss nook on the Home shelf, and place it somewhere you like.": "8e9da84df80c1598",
+ "narrator|A little wooden flap is latched shut on the side of the stone box. It is too wobbly here to open it while the box keeps thumping.": "ff7da0249a966089"
 }

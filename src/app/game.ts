@@ -210,6 +210,8 @@ const UNKNOWN = -32767;
 const BLOCKED = -32768;
 /** the route search gives up after this many columns (the story's places are close together) */
 const GUIDE_SEARCH_LIMIT = 8000;
+const REGULATOR_DRAW_ID = 'regulator_draw';
+const REGULATOR_POI_ID = 'poi_regulator';
 /** how close to a companion's habitat its button shows (cells) */
 const HABITAT_REACH = 1.8;
 
@@ -644,6 +646,22 @@ export class Game {
   }
 
   /** Test builds only: try an edit on any cell with the game's own rules (e.g. to show the finished deck is locked). */
+  /** Test builds only: the regulator calmed with the game's own rules, and its calm heard (after finishWheel). */
+  finishRegulatorForTest(): boolean {
+    this.placeAvatarForTest(42.5, 19.9);
+    this.interact();
+    if (!this.openEncounter()) return false;
+    this.encounterMove('stabilize');
+    const view = this.openChallenge(REGULATOR_DRAW_ID);
+    if (view) this.submitChallenge(REGULATOR_DRAW_ID, view.variant.answer.map(rationalText));
+    this.applyDraw();
+    this.encounterMove('stabilize');
+    this.encounterMove('stabilize');
+    if (!this.questFinished(REGULATOR_QUEST)) return false;
+    this.interact(REGULATOR_POI_ID);
+    return this.story.flags.includes('regulator_thanked');
+  }
+
   tryEditForTest(cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }): CommandResult {
     const full: EditCommand = cmd.type === 'remove'
       ? { type: 'remove', cell: cmd.cell, commandId: `test:${++this.commandCounter}`, expectedRevision: this.world.revision }

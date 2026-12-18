@@ -1188,6 +1188,12 @@ function mossCarrier(): { root: THREE.Group; body: THREE.Group } {
   const root = new THREE.Group();
   const body = new THREE.Group();
   root.add(body);
+  // teacup-sized for its world, drawn a little larger so it reads on a phone screen beside the explorer
+  const size = new THREE.Group();
+  size.scale.setScalar(1.45);
+  root.remove(body);
+  root.add(size);
+  size.add(body);
   const skin = std(0x9a7f5c, { roughness: 0.85 });
   const belly = std(0xe2cfa6, { roughness: 0.9 });
   const dark = std(0x3a2a1c, { roughness: 0.6 });

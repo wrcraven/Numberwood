@@ -27,6 +27,9 @@ export type Snapshot = {
   walkers: { id: string; species: string; x: number; y: number; z: number; heading: number; moving: boolean; waiting: boolean }[];
   /** the camera's short look at something: the otter's first crossing, or the waterworks */
   look: 'walker' | 'wheel' | 'regulator' | null;
+  /** the companion that follows the explorer (D68), and the habitat it lives in */
+  companion: { id: string; species: string; x: number; y: number; z: number; heading: number; moving: boolean } | null;
+  companionHome: { cell: [number, number, number]; rotation: number } | null;
   reward: string | null;
   objectiveTitle: string;
   activeQuest: string;
@@ -38,7 +41,7 @@ export type Snapshot = {
   };
   gates: number[];
   /** the old regulator: what the game says (store, thump strength 0-1, calm) and what is drawn */
-  regulator: { calm: boolean; store: number; strength: number; drawn: { litMarks: number; pulses: number; calm: boolean; pointer: number } };
+  regulator: { calm: boolean; store: number; strength: number; drawn: { litMarks: number; pulses: number; calm: boolean; pointer: number; flapOpen: boolean } };
   encounter: null | {
     id: string; attempt: number; drawNow: number; stuck: boolean; drawAsked: boolean;
     state: { vitality: number; energy: number; reservoir: number; disturbance: number; outcome: string; turn: number };

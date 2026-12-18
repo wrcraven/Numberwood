@@ -25,12 +25,19 @@ export class IconPainter {
   private camera: THREE.OrthographicCamera | null = null;
   private mats: { body: THREE.MeshStandardMaterial; trim: THREE.MeshStandardMaterial; glow: THREE.MeshStandardMaterial; glass: THREE.MeshStandardMaterial } | null = null;
   private holder = new THREE.Group();
-  private readonly canvas: HTMLCanvasElement;
+  private canvas: HTMLCanvasElement;
+  private readonly size: number;
   readonly drawn = new Map<ShapeId, string>();
 
   constructor(size = 96) {
-    this.canvas = document.createElement('canvas');
-    this.canvas.width = this.canvas.height = size;
+    this.size = size;
+    this.canvas = this.freshCanvas();
+  }
+
+  private freshCanvas(): HTMLCanvasElement {
+    const c = document.createElement('canvas');
+    c.width = c.height = this.size;
+    return c;
   }
 
   private setup(): boolean {
@@ -96,6 +103,8 @@ export class IconPainter {
     for (const m of Object.values(this.mats!)) m.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();
+    // a canvas whose context was lost cannot draw again: the next shelf gets a new one
+    this.canvas = this.freshCanvas();
     this.renderer = null;
     this.mats = null;
     this.scene = null;
