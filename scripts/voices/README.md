@@ -17,6 +17,7 @@ device. Lines come from `src/audio/lines.ts` (listed by `list-lines.ts`).
 | Guide (narrator) | warm, kind woman in her thirties, clear gentle American voice, reading a picture book to a five-year-old, unhurried, smiling | by grade: K 120, g1 124, g2 130, g3 136, g4 142, g5 148, g6 152, story lines 135 words/min |
 | Inventor (beaver) | cheerful, scatterbrained middle-aged man, warm medium-low baritone, quick and bouncy, words tumbling out, dry deadpan wit | 165 words/min |
 | Field mouse | small, curious: light, bright, youthful female voice, a little higher than an adult woman's, soft and sweet, never shrill; breathless bursts, then listening | 160 words/min |
+| Hedgehog (D69) | quiet, shy young man: soft-spoken, gentle, calm, low-medium, a little husky; slow, hesitant, listening | 140 words/min |
 
 No real person's voice is cloned or imitated: each reference voice in `refs/` was
 generated from the description alone. Voices imply genders the canon may leave open.

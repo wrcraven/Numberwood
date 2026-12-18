@@ -159,6 +159,14 @@ body.building .objective { display: none; }
 .progress-table th:first-child, .progress-table td:first-child { text-align: left; }
 .progress-table .used { display: block; font-size: 0.78rem; opacity: 0.8; }
 .progress-next { background: #fff3cf; border-radius: 12px; padding: 8px 10px; }
+@media (max-width: 560px) {
+  /* a narrow screen: each skill is a small card, every figure named beside it */
+  .progress-table thead { display: none; }
+  .progress-table tr { display: block; background: var(--paper-2); border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; }
+  .progress-table td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 2px 0; text-align: right; }
+  .progress-table td:first-child { display: block; font-weight: 700; padding-bottom: 4px; }
+  .progress-table td[data-label]::before { content: attr(data-label); font-weight: 600; text-align: left; }
+}
 .toggle { display: flex; gap: 10px; align-items: center; min-height: 48px; font-weight: 600; }
 .toggle input { width: 26px; height: 26px; }
 .keys { padding-left: 18px; line-height: 1.7; }

@@ -412,7 +412,9 @@ async function boot(): Promise<void> {
   const refreshObjective = () => {
     const questId = celebratingCrossing() ? BRIDGE_QUEST : game.activeQuestId();
     const quest = STORY.quests.get(questId);
-    const title = quest ? (game.questFinished(questId) ? quest.doneTitle : quest.title) : '';
+    // a quest with no reward of its own (the chapter's ending) is finished once it reaches its last stage
+    const atEnd = !!quest && !quest.completion && game.story.quests[questId]?.stage === quest.stages.at(-1)?.id;
+    const title = quest ? (game.questFinished(questId) || atEnd ? quest.doneTitle : quest.title) : '';
     if (title && objectiveTitleEl.textContent !== title) objectiveTitleEl.textContent = title;
     const prog = game.projectActive() ? game.projectProgress() : null;
     const text = prog && !prog.complete ? `${game.objective()} ${prog.placed} of ${prog.total} laid.`
@@ -483,8 +485,10 @@ async function boot(): Promise<void> {
       used.className = 'used';
       used.textContent = `Used in: ${row.contexts.map((c) => CHALLENGE_CONTEXTS.find((x) => x.id === c)?.title ?? c).join(', ') || 'not finished yet'}`;
       name.append(used);
-      const cell = (t: string) => { const td = document.createElement('td'); td.textContent = t; return td; };
-      tr.append(name, cell(String(row.finished)), cell(String(row.independent)), cell(String(row.assisted)), cell(String(row.revealed)), cell(row.finished ? dayText(row.reviewAt) : '-'));
+      // each figure carries its column's name, so a narrow screen can show a row as a small card
+      const cell = (label: string, t: string) => { const td = document.createElement('td'); td.dataset.label = label; td.textContent = t; return td; };
+      tr.append(name, cell('Done', String(row.finished)), cell('On their own', String(row.independent)), cell('With help', String(row.assisted)),
+        cell('Answer shown', String(row.revealed)), cell('Another go', row.finished ? dayText(row.reviewAt) : '-'));
       return tr;
     }));
     $('progress-table').hidden = r.rows.length === 0;
