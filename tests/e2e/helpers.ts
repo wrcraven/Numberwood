@@ -53,7 +53,7 @@ export type Snapshot = {
   drawing: boolean;
   waterPanel: { left: string; feedback: string; dealOffered: boolean; counts: number[] } | null;
   /** the listening station: what the game says and what is drawn (chapter 2) */
-  station: { listening: boolean; cups: boolean[]; chimes: number[]; drawn: { cups: number; listening: boolean; beat: number; glowing: number } };
+  station: { listening: boolean; cups: boolean[]; chimes: number[]; knocks: boolean[]; knockBeats: number[]; knocksSet: boolean; shutter: string; post: { stakes: boolean; outline: boolean[]; bells: boolean }; drawn: { cups: number; listening: boolean; beat: number; glowing: number; knocks: number; knocking: number; shutter: string; shutterOpen: number; stakes: boolean; outline: number; postBells: boolean; postGlowing: number } };
   boardPanel: { feedback: string; helpOffered: boolean; cups: boolean[] } | null;
   interactLabel: string | null;
   challengeTitle: string | null;

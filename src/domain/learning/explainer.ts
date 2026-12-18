@@ -51,6 +51,14 @@ export function explainerFor(v: VariantInstance): Explainer | null {
     const t = rep.things;
     const total = rows * cols;
     const sum = Array(rows).fill(cols).join(' + ');
+    if (t.look === 'tally') {
+      const rec = recordExplainer(v, rows, cols);
+      if (rec) return rec;
+    }
+    if (t.look === 'blocks') {
+      const post = postExplainer(v, rows, cols);
+      if (post) return post;
+    }
     switch (v.skillId) {
       case 'count_objects':
         return {
@@ -98,7 +106,7 @@ export function explainerFor(v: VariantInstance): Explainer | null {
             { kind: 'rows', text: `One row has ${cols} squares.`, rows: [0], label: String(cols) },
             ...(rows > 1 ? [{ kind: 'rows' as const, text: `Every row has ${cols} squares.`, rows: range(1, rows), label: String(cols) }] : []),
             { kind: 'say', text: `${rows} rows of ${cols} squares is ${rows} × ${cols}. That is the same as ${sum}.` },
-            { kind: 'ask', text: `What is ${rows} × ${cols}? That many square tiles cover the deck.` },
+            { kind: 'ask', text: `What is ${rows} × ${cols}? That many square tiles cover ${t.topic}.` },
           ],
         };
       default:
@@ -205,9 +213,184 @@ export function explainerFor(v: VariantInstance): Explainer | null {
 }
 
 /** The beat board's rhythm on a number line: each jump is the wait between two chimes. */
+/**
+ * The second listening post's questions (chapter 2, quest 3) that the
+ * general array explainers do not cover: equal rows, the rope round the plot,
+ * the post's volume and its height. The plot is `cols` long; the picture has
+ * one row per row of blocks.
+ */
+function postExplainer(v: VariantInstance, rows: number, cols: number): Explainer | null {
+  const t = v.representation.things;
+  switch (v.skillId) {
+    case 'equal_groups':
+      return {
+        title: `Adding equal ${t.groups}`,
+        steps: [
+          { kind: 'rows', text: `Each ${t.group} of the post has ${cols} ${t.many}.`, rows: [0], label: String(cols) },
+          { kind: 'rows', text: `All ${rows} ${t.groups} are the same size.`, rows: range(1, rows), label: String(cols) },
+          { kind: 'say', text: `Skip-count by ${cols}s, one ${t.group} at a time: ${range(1, rows).map((k) => k * cols).join(', ')}, …` },
+          { kind: 'ask', text: `What do you say for the last ${t.group}? That is ${Array(rows).fill(cols).join(' + ')}.` },
+        ],
+      };
+    case 'perimeter_rect': {
+      const w = rows;
+      return {
+        title: 'All the way round',
+        steps: [
+          { kind: 'say', text: 'The perimeter is the distance all the way around the edge of the plot.' },
+          { kind: 'rows', text: `Walk along one long side: ${cols} ${t.many}.`, rows: [0], label: String(cols) },
+          { kind: 'say', text: `Then across the end: ${w}. Then back along the other long side: ${cols}, and across the last end: ${w}.` },
+          { kind: 'ask', text: `What is ${cols} + ${w} + ${cols} + ${w}? That is how long the rope is.` },
+        ],
+      };
+    }
+    case 'volume_rect': {
+      const half = Math.floor(rows / 2);
+      return {
+        title: 'Filling the post with blocks',
+        steps: [
+          { kind: 'say', text: 'Volume is how many blocks fill the post, with no gaps.' },
+          { kind: 'rows', text: `The bottom layer is ${cols} long and ${half} wide: ${cols} × ${half} blocks.`, rows: range(0, half), label: `${cols} × ${half}` },
+          { kind: 'rows', text: 'The top layer is the same size.', rows: range(half, rows), label: `${cols} × ${half}` },
+          { kind: 'ask', text: `Find ${cols} × ${half} for one layer, then multiply by the number of layers. How many blocks fill the post?` },
+        ],
+      };
+    }
+    case 'one_step_equation': {
+      const half = Math.floor(rows / 2);
+      const layer = cols * half;
+      const total = rows * cols;
+      return {
+        title: 'Finding h',
+        steps: [
+          { kind: 'rows', text: `One layer covers the whole plot: ${layer} ${t.many}.`, rows: range(0, half), label: String(layer) },
+          { kind: 'say', text: `h is the number of layers. Each layer adds ${layer} ${t.many}, so there are ${layer} × h ${t.many} in all.` },
+          { kind: 'say', text: `The post must hold ${total} ${t.many}, so ${layer} × h = ${total}.` },
+          { kind: 'ask', text: `Which number times ${layer} makes ${total}? That number is h.` },
+        ],
+      };
+    }
+    default:
+      return null;
+  }
+}
+
+/**
+ * The night's records (chapter 2, quest 4) for the questions the general
+ * array explainers do not cover. The picture has one row of tally marks per
+ * turn (`cols` marks a turn).
+ */
+function recordExplainer(v: VariantInstance, rows: number, cols: number): Explainer | null {
+  switch (v.templateId) {
+    case 'add_two_records': {
+      const ones = cols - 10;
+      return {
+        title: 'Putting the records together',
+        steps: [
+          { kind: 'rows', text: `The station's record: ${cols} marks.`, rows: [0], label: String(cols) },
+          { kind: 'rows', text: `The second post's record: ${cols} marks too.`, rows: [1], label: String(cols) },
+          { kind: 'say', text: `Split each into tens and ones: ${cols} is 10 and ${ones}. Add the tens: 10 + 10. Add the ones: ${ones} + ${ones}.` },
+          { kind: 'ask', text: `Put the tens and the ones back together. How many marks are in both records?` },
+        ],
+      };
+    }
+    case 'picture_graph':
+      return {
+        title: 'Reading a picture graph',
+        steps: [
+          { kind: 'say', text: `In this picture graph, one bell picture stands for ${cols} chimes, not just one.` },
+          { kind: 'rows', text: `The first bell: ${cols} chimes.`, rows: [0], label: String(cols) },
+          { kind: 'rows', text: `Every other bell is worth ${cols} chimes too.`, rows: range(1, rows), label: String(cols) },
+          { kind: 'ask', text: `Count by ${cols}s, one bell at a time. What is ${rows} groups of ${cols}?` },
+        ],
+      };
+    case 'night_vs_turn': {
+      const night = rows * cols;
+      return {
+        title: 'How many times as many?',
+        steps: [
+          { kind: 'say', text: `"How many times as many" asks how many ${cols}s fit in ${night}.` },
+          { kind: 'rows', text: `One turn: ${cols} chimes.`, rows: [0], label: String(cols) },
+          { kind: 'say', text: `Count by ${cols}s until you reach ${night}: ${range(1, 5).map((n) => n * cols).join(', ')}, …` },
+          { kind: 'ask', text: `How many ${cols}s did you count to reach ${night}? That is how many times as many.` },
+        ],
+      };
+    }
+    case 'both_records_expression': {
+      const half = Math.floor(rows / 2);
+      return {
+        title: 'Brackets first',
+        steps: [
+          { kind: 'rows', text: `Inside the brackets is one record: ${half} turns of ${cols}.`, rows: range(0, half), label: String(cols) },
+          { kind: 'rows', text: 'The × 2 counts the other record, the same again.', rows: range(half, rows), label: String(cols) },
+          { kind: 'ask', text: 'Work out the brackets, then double it. How many chimes are in both records?' },
+        ],
+      };
+    }
+    case 'crow_mean':
+      return {
+        title: 'The mean: a fair share',
+        steps: [
+          { kind: 'say', text: "The mean is a fair share: level the crow's turns out so every turn has the same." },
+          { kind: 'say', text: 'First put all her marks together: add her turns.' },
+          { kind: 'say', text: `Then share them out equally between her ${rows} turns.` },
+          { kind: 'ask', text: 'How many marks does each turn get? That is her mean.' },
+        ],
+      };
+    default:
+      return null;
+  }
+}
+
 function beatsExplainer(v: VariantInstance, step: number, jumps: number, ends: readonly number[]): Explainer | null {
-  const intro: ExplainStep = { kind: 'say', text: `Each jump on the number line is one wait of ${step} beats, from one chime to the next. We start at 0.` };
-  const hop: ExplainStep = { kind: 'hops', text: `Jump, and say the beat where each chime lands: ${ends.join(', then ')}.`, hops: range(0, jumps - 1), labels: ends.map(String) };
+  // the shutter's knocks (chapter 2, quest 2) are explained the same way as the chime-wings' chimes
+  const knocks = v.representation.things.topic === 'the knocks';
+  const sound = knocks ? 'knock' : 'chime';
+  const intro: ExplainStep = { kind: 'say', text: `Each jump on the number line is one wait of ${step} beats, from one ${sound} to the next. We start at 0.` };
+  const hop: ExplainStep = { kind: 'hops', text: `Jump, and say the beat where each ${sound} lands: ${ends.join(', then ')}.`, hops: range(0, jumps - 1), labels: ends.map(String) };
+  if (knocks) {
+    switch (v.templateId) {
+      case 'count_on_line':
+        return {
+          title: 'Counting on',
+          steps: [
+            intro,
+            { kind: 'say', text: `The first knock is on beat ${step}. Put your finger there, and count on one beat at a time.` },
+            { kind: 'ask', text: `Count on ${step} beats. Which number do you land on? That is the next knock.` },
+          ],
+        };
+      case 'add_three_equal':
+      case 'skip_count_line':
+        return { title: `Jumping by ${step}s`, steps: [intro, hop, { kind: 'ask', text: `Make the last jump of ${step}. On which beat do you land? That is the beat of the last knock.` }] };
+      case 'measure_divide_line':
+        return {
+          title: `How many jumps of ${step}?`,
+          steps: [
+            intro,
+            { kind: 'hops', text: 'Count the jumps as you go: jump 1, jump 2, and on.', hops: range(0, jumps - 1), labels: range(1, jumps).map((k) => `jump ${k}`) },
+            { kind: 'ask', text: 'Make the last jump to the end of the board. How many jumps did you make? Each jump ends in one knock.' },
+          ],
+        };
+      case 'extend_pattern':
+        return {
+          title: 'Keep the pattern going',
+          steps: [intro, { ...hop, text: 'The rule is the same every time: jump, and say where each knock lands.' }, { kind: 'ask', text: `Keep jumping by ${step} past the end of the board. Where do the next two jumps land?` }],
+        };
+      case 'two_patterns_at':
+      case 'ratio_of_counts':
+        return {
+          title: 'Two patterns side by side',
+          steps: [
+            { kind: 'say', text: 'Make two lists: the beats where the chime-wings chime, and the beats where the shutter knocks. Stop at the end of the board.' },
+            { ...hop, text: 'Here are the knocks. Jump, and say where each one lands.' },
+            { kind: 'say', text: 'Now count the numbers in each list.' },
+            { kind: 'ask', text: v.templateId === 'ratio_of_counts' ? 'How many chimes, and how many knocks? Write them in that order.' : 'How many chimes, and how many knocks?' },
+          ],
+        };
+      default:
+        return null;
+    }
+  }
   switch (v.skillId) {
     case 'add_within_20':
     case 'equal_groups':

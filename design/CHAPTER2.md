@@ -8,10 +8,10 @@ Chapter 1 ended with the hedgehog's question: the same carved mark (a ring with 
 ## Quests
 | # | Quest | What happens | Maths job | Status |
 |---|---|---|---|---|
-| 1 | **Chimes after dark** (`q_notes_01`) | The hedgehog takes you to the chime hollow on the north meadow, where small glowing chime-wings flash and chime. A crow is sure it is a secret orchestra (a rumour, kept apart from evidence in the journal). The hedgehog has half-built a listening station: a frame with 12 bells, one for each beat. You hang catch-cups on the beats where the chime-wings chime, the station rings along with them, and the journal records the pattern: a chime every 3 beats. | Rhythm on a 12-beat board (see below). The board must be set right (cups on 3, 6, 9 and 12) whatever the grade's question was. | Building now |
-| 2 | **The crow's orchestra** | The crow's "drummer" is a loose shutter on the mill hut that knocks every 4 beats. Fix it, and compare the two rhythms: they meet every 12 beats. The rumour becomes a better theory. | Comparing two rhythms (multiples, patterns, ratio). | Planned |
-| 3 | **A second listening post** | Build a second listening post (a guided blueprint, like the bridge) by the old regulator. It records the same every-3-beats chime there, even though the chime-wings never fly that far. | Measuring and building (area, perimeter, equal spacing). | Planned |
-| 4 | **The midnight record** | Lay the two records side by side with the hedgehog: the same rhythm, in two places. The mark appears a third time, on the listening station's old frame. Chapter 2 complete. | Reading and comparing data (tallies, a table, a line plot). | Planned |
+| 1 | **Chimes after dark** (`q_notes_01`) | The hedgehog takes you to the chime hollow on the north meadow, where small glowing chime-wings flash and chime. A crow is sure it is a secret orchestra (a rumour, kept apart from evidence in the journal). The hedgehog has half-built a listening station: a frame with 12 bells, one for each beat. You hang catch-cups on the beats where the chime-wings chime, the station rings along with them, and the journal records the pattern: a chime every 3 beats. | Rhythm on a 12-beat board (see below). The board must be set right (cups on 3, 6, 9 and 12) whatever the grade's question was. | Done (D73) |
+| 2 | **The crow's orchestra** | The crow's "drummer" is a loose shutter on the mill hut that knocks every 4 beats. Fix it, and compare the two rhythms: they meet every 12 beats. The rumour becomes a better theory. | Comparing two rhythms (multiples, patterns, ratio). | Done (D74) |
+| 3 | **A second listening post** | Build a second listening post on a staked plot past the old regulator (with the build tools, D75). It records the same every-3-beats chime there, even though the chime-wings never fly that far. | Measuring and building (area, perimeter, volume). | Done (D75) |
+| 4 | **The midnight record** | Lay the two records side by side with the hedgehog: the same rhythm, in two places. The mark appears a third time, on the listening station's old frame. Chapter 2 complete. | Reading and comparing data (tallies, a picture graph, the mean). | Done (D76) |
 
 ## Quest 1 maths: the beat board
 The board has 12 beats; the chime-wings chime every 3 beats (beats 3, 6, 9, 12). Grades 4 and 5 also use the crow's 4-beat tapping as a second pattern.
@@ -27,6 +27,17 @@ The board has 12 beats; the chime-wings chime every 3 beats (beats 3, 6, 9, 12).
 | 6 | 4 chimes in 12 beats. How many beats for 1 chime (the unit rate)? | 3 | unit_rate, 6.RP.A.2 |
 
 After the question, the board itself is the action: tap the beats that should get a cup, then "Listen". A wrong board is not punished: the station plays it back, and the feedback says which beat stayed silent or rang on its own ("Beat 4 rang, but the chime-wings were quiet then"). After two tries the panel offers to play the chime-wings' pattern slowly while the cups go on one by one, as the wheel's gates offer to deal.
+
+## Quest 2 to 4 maths
+| Grade | Quest 2: the shutter's knocks (every 4 beats) | Quest 3: the 3 × 2 × 2 post | Quest 4: the records |
+|---|---|---|---|
+| K | count on to the next knock: 8 | count the bottom layer: 6 | count a record's marks: 12 |
+| 1 | 4 + 4 + 4 = 12 | 6 + 6 = 12 | 4 + 4 + 4 = 12 |
+| 2 | skip-count by 4s: 12 | 3 + 3 + 3 + 3 = 12 | 12 + 12 = 24 |
+| 3 | 12 ÷ 4 = 3 | area of the plot: 6 | picture graph, each bell = 4: 12 |
+| 4 | the next two knocks: 16, 20 | rope round the plot: 10 | the night is how many times one turn: 9 |
+| 5 | chimes and knocks by beat 12: 4, 3 | volume: 12 | (4 + 4 + 4) × 2 = 24 |
+| 6 | ratio of chimes to knocks: 4 : 3 | 6 × h = 12: 2 | mean of the crow's 6, 3, 6: 5 |
 
 ## New characters and creatures
 - **The crow** (`npc_crow`): proud, theatrical, means well, collects facts that are not quite facts. Needs a designed voice (free, offline, same Qwen3-TTS pipeline).

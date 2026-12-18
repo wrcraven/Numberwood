@@ -74,6 +74,7 @@ def say(text: str) -> str:
     text = re.sub(r'\b(\d+)s\b', lambda m: PLURAL.get(m.group(1), m.group(0)), text)
     text = re.sub(r'(\d+)\.(\d+)', lambda m: f"{'zero' if m.group(1) == '0' else m.group(1)} point "
                   + ' '.join(DIGITS[int(d)] for d in m.group(2)), text)
+    text = re.sub(r'\bh\b', 'aitch', text)  # the letter h on its own (an unknown in an equation): the model dropped it
     return re.sub(r'\s*=\s*', ' equals ', text)
 
 
@@ -162,8 +163,10 @@ class Studio:
 
     def act(self, batch: list[dict], seed: int) -> list[np.ndarray]:
         self.torch.manual_seed(seed)
+        # a cap on the codec frames (12 a second) well above any real read of the longest line, so a take that babbles stops early
+        cap = min(2048, 60 + 2 * max(len(say(l['text'])) for l in batch))
         wavs, sr = self.model.generate_voice_clone(text=[say(l['text']) for l in batch], language=['English'] * len(batch),
-                                                   voice_clone_prompt=[self.voices[l['speaker']] for l in batch])
+                                                   voice_clone_prompt=[self.voices[l['speaker']] for l in batch], max_new_tokens=cap)
         assert sr == RATE, sr
         return [np.asarray(w, np.float32) for w in wavs]
 

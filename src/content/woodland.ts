@@ -86,6 +86,23 @@ export const WATERWORKS = {
 export const REGULATOR_SITE = { x: 42, z: 18, top: 3.1 } as const;
 
 /**
+ * The second listening post (chapter 2, quest 3): a staked plot on the open
+ * land east of the old regulator, `length` blocks along x and `width` along z,
+ * built `layers` blocks high by the explorer (3 × 2 × 2 = 12 blocks, one for
+ * each bell). Flat ground (y = BANK), nothing wild grows on it.
+ */
+export const SECOND_POST = { x: 47, z: 21, length: 3, width: 2, layers: 2 } as const;
+
+/** Every cell of the second post, bottom layer first (row by row along x). */
+export function secondPostCells(): [number, number, number][] {
+  const out: [number, number, number][] = [];
+  for (let y = 0; y < SECOND_POST.layers; y++)
+    for (let dz = 0; dz < SECOND_POST.width; dz++)
+      for (let dx = 0; dx < SECOND_POST.length; dx++) out.push([SECOND_POST.x + dx, BANK + y, SECOND_POST.z + dz]);
+  return out;
+}
+
+/**
  * The steady thump the field mouse calls the thrum: every few seconds the
  * regulator jolts, a ring spreads on the stream around it and the wheel
  * shudders. It keeps going after the wheel is fixed (it is not the wheel),

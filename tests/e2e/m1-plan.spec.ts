@@ -139,7 +139,7 @@ test.describe('M1 bridge plan question', () => {
   });
 
   test('every starting grade gets its own deck question, picture and answer boxes, and each fits on screen', async ({ browser }, info) => {
-    test.setTimeout(300_000);
+    test.setTimeout(600_000); // seven fresh players, each about 45 s in SwiftShader
     const expected: [string, RegExp, string, number][] = [
       ['K', /Count the deck tiles/, 'K.CC.B.5', 1],
       ['1', /6 \+ 6 = \?/, '1.OA.C.6', 1],

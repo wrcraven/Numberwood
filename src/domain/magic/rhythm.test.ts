@@ -33,7 +33,7 @@ describe('the beat board', () => {
 
   it('lists every sentence the board can say, so each can be recorded', () => {
     const all = allBoardFeedback(DEF);
-    expect(all).toHaveLength(2 + 12);
+    expect(all).toHaveLength(3 + 2 + 12); // the panel's 3 lines, no cups, all right, one per beat
     // whatever board is set, what it says is on the list
     for (let mask = 0; mask < 1 << 12; mask += 37) {
       const b = Array.from({ length: 12 }, (_, i) => (mask & (1 << i)) !== 0);

@@ -14,11 +14,14 @@ import { rational, toString, type Rational, type ResponseSchema } from '../math/
 
 export type SliceSkillId =
   | 'count_objects'
+  | 'add_within_100'
   | 'add_within_20'
   | 'subtract_within_20'
   | 'equal_groups'
   | 'two_step_problem'
   | 'area_rect'
+  | 'perimeter_rect'
+  | 'volume_rect'
   | 'divide_equal'
   | 'fraction_of_quantity'
   | 'fraction_equivalence'
@@ -30,6 +33,7 @@ export type SliceSkillId =
   | 'percent_of_quantity'
   | 'one_step_equation'
   | 'factors_multiples'
+  | 'sequence_pattern'
   | 'numerical_patterns';
 
 /** What the pictured things are called, so captions and explainers talk about the real thing (deck tiles, water containers). */
@@ -45,7 +49,7 @@ export interface Things {
   /** what is being worked on, for an explainer's title: 'the deck' */
   readonly topic: string;
   /** the picture's style: deck tiles, water jars, energy or water dots, the marks round a dial */
-  readonly look: 'tiles' | 'jars' | 'energy' | 'water' | 'dial' | 'bells' | 'beats';
+  readonly look: 'tiles' | 'jars' | 'energy' | 'water' | 'dial' | 'bells' | 'beats' | 'blocks' | 'tally';
 }
 
 export const DECK_TILES: Things = { one: 'tile', many: 'tiles', all: 'deck tiles', group: 'row', groups: 'rows', topic: 'the deck', look: 'tiles' };
@@ -61,6 +65,14 @@ export const DIAL_MARKS: Things = { one: 'mark', many: 'marks', all: 'marks on t
 export const BOARD_BELLS: Things = { one: 'bell', many: 'bells', all: 'bells on the board', group: 'row', groups: 'rows', topic: 'the beat board', look: 'bells' };
 /** The beats on a number line: each jump is the wait between two chimes. */
 export const BEATS: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'wait', groups: 'waits', topic: 'the chimes', look: 'beats' };
+/** The beats on a number line for the shutter's knocks (chapter 2, quest 2). */
+export const KNOCK_BEATS: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'wait', groups: 'waits', topic: 'the knocks', look: 'beats' };
+/** The second listening post's blocks, seen row by row (chapter 2, quest 3). */
+export const POST_BLOCKS: Things = { one: 'block', many: 'blocks', all: 'blocks in the post', group: 'row', groups: 'rows', topic: 'the plot', look: 'blocks' };
+/** The same blocks, one layer at a time. */
+export const POST_LAYERS: Things = { one: 'block', many: 'blocks', all: 'blocks in the post', group: 'layer', groups: 'layers', topic: 'the post', look: 'blocks' };
+/** The night's records (chapter 2, quest 4): a tally mark for every chime, one row for each listening turn. */
+export const RECORD_TALLIES: Things = { one: 'mark', many: 'marks', all: 'tally marks in the record', group: 'turn', groups: 'turns', topic: 'the record', look: 'tally' };
 /** The beats shared out to the chimes (for a rate: beats for each chime). */
 export const BEATS_PER_CHIME: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'chime', groups: 'chimes', topic: 'the chimes', look: 'beats' };
 
@@ -638,6 +650,353 @@ export function beatVariants(p: BeatPlanParams): VariantInstance[] {
       misconceptions: [
         { answer: said(rational(chimes, p.beats)), tag: 'rate_inverted', feedback: 'That is chimes per beat. The question asks for beats per chime.' },
         { answer: said(p.beats * chimes), tag: 'multiplied_not_divided', feedback: `One chime takes only part of the ${p.beats} beats, so the rate is less than ${p.beats}.` },
+      ],
+    },
+  ]);
+}
+
+export interface KnockPlanParams {
+  /** bells on the board (one per beat) */
+  readonly beats: number;
+  /** the shutter knocks every this many beats */
+  readonly every: number;
+  /** the chime-wings chime every this many beats (the pattern it is compared with) */
+  readonly chimeEvery: number;
+}
+
+/**
+ * The shutter's row on the listening station (chapter 2, quest 2): the loose
+ * mill-hut shutter knocks every 4 beats on the same 12-beat board where the
+ * chime-wings chime every 3. Every grade's question is about those two
+ * patterns; whatever the question, the knock cups must then be hung on beats
+ * 4, 8 and 12 before the station can listen (rhythm.ts).
+ * K counts on to the next knock; grade 1 adds three equal numbers; grade 2
+ * skip-counts by 4s; grade 3 divides the board by the wait; grade 4 extends
+ * the pattern past the board; grade 5 compares the two patterns at beat 12;
+ * grade 6 writes the ratio of chimes to knocks.
+ */
+export function knockVariants(p: KnockPlanParams): VariantInstance[] {
+  const knocks = exactDiv(p.beats, p.every, 'knocks on the board');
+  const chimes = exactDiv(p.beats, p.chimeEvery, 'chimes on the board');
+  if (knocks !== 3) throw new RangeError('the shutter questions are written for 3 knocks on the board');
+  const second = 2 * p.every;
+  const sum = repeat(knocks, p.every).join(' + ');
+  const line: Representation = { kind: 'line', step: p.every, jumps: knocks, things: KNOCK_BEATS };
+  const next = [p.beats + p.every, p.beats + 2 * p.every];
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_on_line', grade: 0, standard: 'K.CC.A.2',
+      prompt: `The shutter knocks on beat ${p.every}. Then it waits ${p.every} beats. Count on from ${p.every}: on which beat is the next knock?`,
+      schema: num, answer: one(second), fieldLabels: ['Beat'],
+      hints: [`Put your finger on ${p.every}. Say the next numbers: ${p.every + 1}, ${p.every + 2}, …`, `Say ${p.every} more numbers after ${p.every}. The last one you say is the beat.`],
+      worked: `${Array.from({ length: p.every }, (_, i) => p.every + i + 1).join(', ')}. Counting on ${p.every} from ${p.every} lands on ${second}. The next knock is on beat ${second}.`,
+      representation: { kind: 'line', step: p.every, jumps: 2, things: KNOCK_BEATS },
+      misconceptions: [
+        { answer: said(p.every + 1), tag: 'next_beat', feedback: `That is the very next beat. The shutter waits ${p.every} beats, so count on ${p.every}.` },
+        { answer: said(second - 1), tag: 'counted_start', feedback: `So close! Start counting with the number after ${p.every}.` },
+      ],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'add_three_equal', grade: 1, standard: '1.OA.A.2',
+      prompt: `The shutter knocks ${knocks} times on the board, waiting ${p.every} beats each time. ${sum} = ?`,
+      schema: num, answer: one(p.beats), fieldLabels: ['Beats'],
+      hints: [`Add two of them first: ${p.every} + ${p.every} = ${second}.`, `Then count on ${p.every} more from ${second}.`],
+      worked: `${p.every} + ${p.every} = ${second}, and ${second} + ${p.every} = ${p.beats}. So ${sum} = ${p.beats}: the last knock is on the last bell.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(second), tag: 'two_addends', feedback: `That adds two of them. There are ${knocks} to add.` },
+        { answer: said(p.beats - 1), tag: 'counted_on_from_start', feedback: `So close! When we count on from ${second}, the first number we say is ${second + 1}.` },
+      ],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'skip_count_line', grade: 2, standard: '2.OA.C.4',
+      prompt: `Skip-count by ${p.every}s on the number line, one jump for each knock. ${p.every}, ${second}, ? On which beat is the ${knocks}rd knock?`,
+      schema: num, answer: one(p.beats), fieldLabels: ['Beat'],
+      hints: [`Each jump is ${p.every} beats. From ${second}, jump ${p.every} more.`, `${second} + ${p.every} = ?`],
+      worked: `${p.every}, ${second}, ${p.beats}. ${knocks} jumps of ${p.every} land on ${p.beats}, so the ${knocks}rd knock is on beat ${p.beats}.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(second + 1), tag: 'counted_by_one', feedback: `Each jump is ${p.every} beats, not 1. Jump ${p.every} from ${second}.` },
+        { answer: said(second + p.chimeEvery), tag: 'chime_wait', feedback: `${p.chimeEvery} is the chime-wings' wait. The shutter waits ${p.every} beats.` },
+      ],
+    },
+    {
+      skillId: 'divide_equal', templateId: 'measure_divide_line', grade: 3, standard: '3.OA.A.2',
+      prompt: `The board has ${p.beats} beats, and the shutter knocks every ${p.every} beats. How many knocks is that? ${p.beats} ÷ ${p.every} = ?`,
+      schema: num, answer: one(knocks), fieldLabels: ['Knocks'],
+      hints: [`${p.beats} ÷ ${p.every} asks: how many jumps of ${p.every} make ${p.beats}?`, `Think multiplication: ? × ${p.every} = ${p.beats}.`],
+      worked: `${knocks} × ${p.every} = ${p.beats}, so ${p.beats} ÷ ${p.every} = ${knocks}. The shutter knocks ${knocks} times on the board.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(chimes), tag: 'chime_count', feedback: `That is how many times the chime-wings chime. Count the shutter's jumps of ${p.every}.` },
+        { answer: said(p.beats - p.every), tag: 'subtracted', feedback: `Dividing asks how many ${p.every}s fit in ${p.beats}, not what is left after one.` },
+      ],
+    },
+    {
+      skillId: 'sequence_pattern', templateId: 'extend_pattern', grade: 4, standard: '4.OA.C.5',
+      prompt: `The knocks go ${p.every}, ${second}, ${p.beats}, and the rule is "add ${p.every}". If the board kept going, on which beats would the next two knocks be?`,
+      schema: { kind: 'number_tuple', length: 2 }, answer: next.map((n) => rational(n)), fieldLabels: ['Next knock', 'The one after'],
+      hints: [`Use the rule: ${p.beats} + ${p.every} is the next knock.`, 'Then add the same again to that number.'],
+      worked: `${p.beats} + ${p.every} = ${next[0]}, and ${next[0]} + ${p.every} = ${next[1]}. Every knock is a multiple of ${p.every}, so the knocks are always on multiples of ${p.every}.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(p.beats + 1, p.beats + 2), tag: 'counted_by_one', feedback: `The rule is add ${p.every}, not add 1.` },
+        { answer: said(next[0]!, next[0]! + 1), tag: 'second_by_one', feedback: `The first one is right! Use the same rule again: add ${p.every}.` },
+      ],
+    },
+    {
+      skillId: 'numerical_patterns', templateId: 'two_patterns_at', grade: 5, standard: '5.OA.B.3',
+      prompt: `The chime-wings chime every ${p.chimeEvery} beats and the shutter knocks every ${p.every} beats. By beat ${p.beats}, how many chimes and how many knocks have there been?`,
+      schema: { kind: 'number_tuple', length: 2 }, answer: [rational(chimes), rational(knocks)], fieldLabels: ['Chimes', 'Knocks'],
+      hints: [`Write each pattern: add ${p.chimeEvery} from 0, and add ${p.every} from 0. Stop at ${p.beats}.`, 'Count the numbers in each list (not counting 0).'],
+      worked: `Chimes: ${Array.from({ length: chimes }, (_, i) => (i + 1) * p.chimeEvery).join(', ')}, that is ${chimes}. Knocks: ${Array.from({ length: knocks }, (_, i) => (i + 1) * p.every).join(', ')}, that is ${knocks}. The faster pattern (the shorter wait) sounds more often.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(knocks, chimes), tag: 'swapped', feedback: 'Close! Check which one waits longer. The one with the longer wait sounds fewer times.' },
+        { answer: said(p.chimeEvery, p.every), tag: 'waits_not_counts', feedback: 'Those are the waits. Count how many times each one sounds by beat 12.' },
+      ],
+    },
+    {
+      skillId: 'ratio_share', templateId: 'ratio_of_counts', grade: 6, standard: '6.RP.A.1',
+      prompt: `In ${p.beats} beats the chime-wings chime ${chimes} times and the shutter knocks ${knocks} times. Write the ratio of chimes to knocks, ? : ?.`,
+      schema: { kind: 'number_tuple', length: 2 }, answer: [rational(chimes), rational(knocks)], fieldLabels: ['Chimes', 'Knocks'],
+      hints: ['A ratio compares two amounts in order. The first number is the chimes.', `"Chimes to knocks" means chimes first, then knocks.`],
+      worked: `${chimes} chimes to ${knocks} knocks is the ratio ${chimes} : ${knocks}. For every ${chimes} chimes there are ${knocks} knocks.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(knocks, chimes), tag: 'ratio_reversed', feedback: 'The order matters in a ratio. Chimes come first here.' },
+        { answer: said(p.chimeEvery, p.every), tag: 'waits_not_counts', feedback: 'Those are the waits between sounds. The ratio compares how many chimes and knocks there are.' },
+      ],
+    },
+  ]);
+}
+
+export interface PostPlanParams {
+  /** the plot's length and width (blocks), and the post's layers */
+  readonly length: number;
+  readonly width: number;
+  readonly layers: number;
+}
+
+/**
+ * The second listening post (chapter 2, quest 3): a block post on a staked
+ * plot by the old regulator, `length` × `width` blocks and `layers` high
+ * (3 × 2 × 2 = 12 blocks, one for each bell). Every grade's question is about
+ * that plot and post; whatever the question, every outlined spot must then be
+ * filled with a block before the bells can be hung (Game.postBuilt).
+ * K counts the bottom layer; grade 1 adds the two layers; grade 2 adds equal
+ * rows; grade 3 finds the plot's area; grade 4 the rope round it (perimeter);
+ * grade 5 the post's volume; grade 6 solves for its height.
+ */
+export function postVariants(p: PostPlanParams): VariantInstance[] {
+  const { length: l, width: w, layers: h } = p;
+  if (h !== 2 || w !== 2) throw new RangeError('the post questions are written for a post 2 wide and 2 layers high');
+  const layer = l * w;
+  const total = layer * h;
+  const rowsAll = w * h;
+  const perimeter = 2 * (l + w);
+  const plot: Representation = { kind: 'array', rows: w, cols: l, things: POST_BLOCKS };
+  const allRows: Representation = { kind: 'array', rows: rowsAll, cols: l, things: POST_BLOCKS };
+  const rowSum = repeat(rowsAll, l).join(' + ');
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_plot', grade: 0, standard: 'K.CC.B.5',
+      prompt: `The stakes mark the bottom layer of the post: ${w} rows of ${l} spots. Count the spots. How many blocks go in the bottom layer?`,
+      schema: num, answer: one(layer), fieldLabels: ['Blocks'],
+      hints: ['Touch each spot once and say one number for it. Start with the top row.', `The first row has ${l} spots. Keep counting on the next row: ${l + 1}, …`],
+      worked: `Each row has ${l} spots. Counting both rows gives ${layer}. The bottom layer takes ${layer} blocks.`,
+      representation: plot,
+      misconceptions: [{ answer: said(l), tag: 'counted_one_row', feedback: 'That is one row. Keep counting the spots on the next row too.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'add_two_layers', grade: 1, standard: '1.OA.C.6',
+      prompt: `The bottom layer of the post takes ${layer} blocks. The top layer takes ${layer} more. ${layer} + ${layer} = ? How many blocks is that?`,
+      schema: num, answer: one(total), fieldLabels: ['Blocks'],
+      hints: [`${layer} + ${layer} is a double. Do you know it?`, `Start at ${layer} and count on ${layer} more: ${layer + 1}, ${layer + 2}, …`],
+      worked: `${layer} + ${layer} = ${total}. The post takes ${total} blocks, one for each bell.`,
+      representation: { kind: 'array', rows: h, cols: layer, things: POST_LAYERS },
+      misconceptions: [
+        { answer: said(layer + 1), tag: 'added_one', feedback: `That adds 1. The top layer has ${layer} blocks, so count on ${layer}.` },
+        { answer: said(total - 1), tag: 'counted_on_from_start', feedback: `So close! When we count on from ${layer}, the first number we say is ${layer + 1}.` },
+      ],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'add_equal_rows', grade: 2, standard: '2.OA.C.4',
+      prompt: `The post has ${rowsAll} rows of ${l} blocks: ${w} rows in each layer. ${rowSum} = ? How many blocks does the post take?`,
+      schema: num, answer: one(total), fieldLabels: ['Blocks'],
+      hints: [`Skip-count by ${l}s, one row at a time: ${l}, ${2 * l}, …`, `Say one number for each of the ${rowsAll} rows.`],
+      worked: `${Array.from({ length: rowsAll }, (_, i) => (i + 1) * l).join(', ')}. ${rowSum} = ${total}, so the post takes ${total} blocks.`,
+      representation: allRows,
+      misconceptions: [
+        { answer: said(l * (rowsAll - 1)), tag: 'missed_a_row', feedback: `That is ${rowsAll - 1} rows. Count on ${l} more for the last row.` },
+        { answer: said(l + rowsAll), tag: 'added_factors', feedback: `That adds ${l} and ${rowsAll}. Add ${l} again for every row.` },
+      ],
+    },
+    {
+      skillId: 'area_rect', templateId: 'area_of_plot', grade: 3, standard: '3.MD.C.7',
+      prompt: `The plot is ${l} blocks long and ${w} blocks wide. What is its area, in squares? ${w} × ${l} = ?`,
+      schema: num, answer: one(layer), fieldLabels: ['Squares'],
+      hints: [`Area counts the squares that cover the plot. There are ${w} rows of ${l}.`, `${w} × ${l} is the same as ${repeat(w, l).join(' + ')}.`],
+      worked: `${w} rows of ${l} squares: ${w} × ${l} = ${layer}. The plot's area is ${layer} squares, so each layer takes ${layer} blocks.`,
+      representation: plot,
+      misconceptions: [
+        { answer: said(l + w), tag: 'added_sides', feedback: `That adds the sides. Area counts every square: ${w} rows of ${l}.` },
+        { answer: said(perimeter), tag: 'perimeter_not_area', feedback: 'That is the distance around the edge. Area counts the squares inside.' },
+      ],
+    },
+    {
+      skillId: 'perimeter_rect', templateId: 'rope_round_plot', grade: 4, standard: '4.MD.A.3',
+      prompt: `A rope goes once around the plot, from stake to stake. The plot is ${l} blocks long and ${w} blocks wide. How long is the rope? 2 × (${l} + ${w}) = ?`,
+      schema: num, answer: one(perimeter), fieldLabels: ['Blocks long'],
+      hints: [`Walk around the edge: ${l}, then ${w}, then ${l}, then ${w}.`, `${l} + ${w} is half-way round. Double it.`],
+      worked: `${l} + ${w} = ${l + w} is half-way round, and 2 × ${l + w} = ${perimeter}. The rope is ${perimeter} blocks long.`,
+      representation: plot,
+      misconceptions: [
+        { answer: said(l + w), tag: 'half_way_round', feedback: 'That goes half-way round. The rope goes all the way round.' },
+        { answer: said(layer), tag: 'area_not_perimeter', feedback: 'That is the area, the squares inside. The rope goes around the edge.' },
+      ],
+    },
+    {
+      skillId: 'volume_rect', templateId: 'volume_of_post', grade: 5, standard: '5.MD.C.5',
+      prompt: `The post is ${l} blocks long, ${w} blocks wide and ${h} blocks tall. What is its volume, in blocks? ${l} × ${w} × ${h} = ?`,
+      schema: num, answer: one(total), fieldLabels: ['Blocks'],
+      hints: [`One layer is ${l} × ${w} blocks.`, `There are ${h} layers the same size. Multiply one layer by ${h}.`],
+      worked: `One layer is ${l} × ${w} = ${layer} blocks, and ${h} layers make ${layer} × ${h} = ${total}. The post's volume is ${total} blocks.`,
+      representation: allRows,
+      misconceptions: [
+        { answer: said(l + w + h), tag: 'added_edges', feedback: 'That adds the edges. Volume counts every block: multiply them.' },
+        { answer: said(layer), tag: 'one_layer', feedback: `That is one layer. The post is ${h} layers tall.` },
+      ],
+    },
+    {
+      skillId: 'one_step_equation', templateId: 'post_height', grade: 6, standard: '6.EE.B.7',
+      prompt: `The post must hold ${total} blocks, one for each bell. Its plot is ${l} by ${w}, so each layer takes ${layer} blocks. Solve ${layer} × h = ${total} to find h, the number of layers.`,
+      schema: num, answer: one(h), fieldLabels: ['h'],
+      hints: [`h is how many layers of ${layer} make ${total}.`, `Undo the multiplying: divide ${total} by ${layer}.`],
+      worked: `${layer} × h = ${total}, so h = ${total} ÷ ${layer} = ${h}. The post is ${h} layers high.`,
+      representation: allRows,
+      misconceptions: [
+        { answer: said(total - layer), tag: 'subtracted', feedback: `h counts layers of ${layer}. Divide ${total} by ${layer} instead of taking ${layer} away.` },
+        { answer: said(total * layer), tag: 'multiplied_not_divided', feedback: `To find h, undo the multiplying: divide ${total} by ${layer}.` },
+      ],
+    },
+  ]);
+}
+
+export interface RecordPlanParams {
+  /** listening turns on each record (each turn is one 12-beat board) */
+  readonly turns: number;
+  /** chimes in one turn (12 beats, a chime every 3) */
+  readonly perTurn: number;
+  /** turns in the whole night */
+  readonly nightTurns: number;
+  /** the crow's own record, turn by turn (she counts with more enthusiasm than care) */
+  readonly crow: readonly number[];
+}
+
+/**
+ * The midnight record (chapter 2, quest 4): the listening station's record and
+ * the second post's record, laid side by side, plus the crow's. Each record is
+ * a row of tally marks for every listening turn. Every grade reads the
+ * records; whatever the question, the second post's record must then be
+ * copied onto the station's board (rhythm.ts) before the two can be compared.
+ * K counts a record's marks; grade 1 adds its turns; grade 2 puts the two
+ * records together; grade 3 reads a scaled picture graph; grade 4 compares the
+ * night with one turn; grade 5 evaluates an expression for both records;
+ * grade 6 finds the mean of the crow's record.
+ */
+export function recordVariants(p: RecordPlanParams): VariantInstance[] {
+  const { turns, perTurn: k } = p;
+  if (turns !== 3) throw new RangeError('the record questions are written for 3 turns');
+  const one = turns * k;
+  const both = 2 * one;
+  const night = p.nightTurns * k;
+  const crowTotal = p.crow.reduce((a, b) => a + b, 0);
+  const mean = exactDiv(crowTotal, p.crow.length, "the crow's mean");
+  if (mean === k) throw new RangeError("the crow's record should not agree with the posts");
+  const rec: Representation = { kind: 'array', rows: turns, cols: k, things: RECORD_TALLIES };
+  const sum = repeat(turns, k).join(' + ');
+  const answer1 = (n: number) => [rational(n)] as const;
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_record', grade: 0, standard: 'K.CC.B.5',
+      prompt: `The second post made a tally mark for every chime it heard: ${turns} rows of marks, one row for each listening turn. Count all the marks. How many chimes did it record?`,
+      schema: num, answer: answer1(one), fieldLabels: ['Chimes'],
+      hints: ['Touch each mark once and say one number for it. Start with the top row.', `The first row has ${k} marks. Keep counting on the next row: ${k + 1}, …`],
+      worked: `Each row has ${k} marks. Counting every row gives ${one}. The second post recorded ${one} chimes.`,
+      representation: rec,
+      misconceptions: [{ answer: said(k), tag: 'counted_one_row', feedback: 'That is one row. Keep counting the marks on the other rows too.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'add_turns', grade: 1, standard: '1.OA.A.2',
+      prompt: `The station's record has ${k} chimes in each of its ${turns} listening turns. ${sum} = ? How many chimes did it record?`,
+      schema: num, answer: answer1(one), fieldLabels: ['Chimes'],
+      hints: [`Add two of them first: ${k} + ${k} = ${2 * k}.`, `Then count on ${k} more from ${2 * k}.`],
+      worked: `${k} + ${k} = ${2 * k}, and ${2 * k} + ${k} = ${one}. The station recorded ${one} chimes.`,
+      representation: rec,
+      misconceptions: [
+        { answer: said(2 * k), tag: 'two_addends', feedback: `That adds two turns. There are ${turns} turns to add.` },
+        { answer: said(one - 1), tag: 'counted_on_from_start', feedback: `So close! When we count on from ${2 * k}, the first number we say is ${2 * k + 1}.` },
+      ],
+    },
+    {
+      skillId: 'add_within_100', templateId: 'add_two_records', grade: 2, standard: '2.NBT.B.5',
+      prompt: `The station recorded ${one} chimes. The second post recorded ${one} chimes too. ${one} + ${one} = ? How many chimes are in both records together?`,
+      schema: num, answer: answer1(both), fieldLabels: ['Chimes'],
+      hints: [`Add the tens, then the ones.`, `${one} is 10 and ${one - 10}. Add 10 + 10, then ${one - 10} + ${one - 10}.`],
+      worked: `10 + 10 = 20 and ${one - 10} + ${one - 10} = ${2 * (one - 10)}, so ${one} + ${one} = ${both}. Both records together have ${both} chimes.`,
+      representation: { kind: 'array', rows: 2, cols: one, things: RECORD_TALLIES },
+      misconceptions: [
+        { answer: said(one), tag: 'one_record', feedback: 'That is one record. Add the other record too.' },
+        { answer: said(20 + one - 10), tag: 'missed_ones', feedback: 'You added the tens. Add the ones from both records too.' },
+      ],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'picture_graph', grade: 3, standard: '3.MD.B.3',
+      prompt: `In the hedgehog's picture graph, each bell picture stands for ${k} chimes. The second post's row has ${turns} bell pictures. How many chimes did the second post record?`,
+      schema: num, answer: answer1(one), fieldLabels: ['Chimes'],
+      hints: [`Each bell is worth ${k} chimes, not 1.`, `Count by ${k}s, one bell at a time.`],
+      worked: `${turns} bells of ${k} chimes: ${turns} × ${k} = ${one}. The second post recorded ${one} chimes.`,
+      representation: rec,
+      misconceptions: [
+        { answer: said(turns), tag: 'counted_pictures', feedback: `That counts the bell pictures. Each one stands for ${k} chimes.` },
+        { answer: said(turns + k), tag: 'added_key', feedback: `Each bell is worth ${k} chimes. Add ${k} for every bell.` },
+      ],
+    },
+    {
+      skillId: 'multiplicative_compare', templateId: 'night_vs_turn', grade: 4, standard: '4.OA.A.2',
+      prompt: `In one listening turn the station records ${k} chimes. In the whole night it recorded ${night} chimes. The night's record is how many times as many as one turn's?`,
+      schema: num, answer: answer1(p.nightTurns), fieldLabels: ['Times as many'],
+      hints: [`"How many times as many" asks: how many ${k}s make ${night}?`, `Think: ? × ${k} = ${night}.`],
+      worked: `${p.nightTurns} × ${k} = ${night}, so ${night} is ${p.nightTurns} times as many as ${k}. The night was ${p.nightTurns} listening turns long.`,
+      representation: { kind: 'array', rows: p.nightTurns, cols: k, things: RECORD_TALLIES },
+      misconceptions: [
+        { answer: said(night - k), tag: 'subtracted', feedback: `That is how many more. "Times as many" asks how many ${k}s fit in ${night}.` },
+        { answer: said(night * k), tag: 'multiplied_not_divided', feedback: `The whole night is more than one turn, so find how many ${k}s make ${night}.` },
+      ],
+    },
+    {
+      skillId: 'two_step_problem', templateId: 'both_records_expression', grade: 5, standard: '5.OA.A.1',
+      prompt: `Each record has ${turns} turns of ${k} chimes. The chimes in both records are (${sum}) × 2. Work it out: brackets first.`,
+      schema: num, answer: answer1(both), fieldLabels: ['Chimes'],
+      hints: ['Work inside the brackets first.', `${sum} = ${one}. Then multiply by 2.`],
+      worked: `${sum} = ${one}, and ${one} × 2 = ${both}. Both records together have ${both} chimes.`,
+      representation: { kind: 'array', rows: 2 * turns, cols: k, things: RECORD_TALLIES },
+      misconceptions: [
+        { answer: said(k + k + k * 2), tag: 'ignored_brackets', feedback: 'Brackets first: add all three turns, then multiply by 2.' },
+        { answer: said(one), tag: 'one_record', feedback: 'That is one record. The × 2 counts both.' },
+      ],
+    },
+    {
+      skillId: 'divide_equal', templateId: 'crow_mean', grade: 6, standard: '6.SP.B.5c',
+      prompt: `The crow kept a record too: ${p.crow.join(', ')} chimes in her ${p.crow.length} turns. What is the mean number of chimes per turn in her record?`,
+      schema: num, answer: answer1(mean), fieldLabels: ['Mean'],
+      hints: ['The mean is the total shared out equally between the turns.', `Add her turns: ${p.crow.join(' + ')}. Then divide by ${p.crow.length}.`],
+      worked: `${p.crow.join(' + ')} = ${crowTotal}, and ${crowTotal} ÷ ${p.crow.length} = ${mean}. Her mean is ${mean} chimes a turn, but the posts heard ${k} every turn: her record is not as careful as theirs.`,
+      representation: { kind: 'array', rows: p.crow.length, cols: mean, things: RECORD_TALLIES },
+      misconceptions: [
+        { answer: said(crowTotal), tag: 'total_not_mean', feedback: `That is her total. Share it out equally between her ${p.crow.length} turns.` },
+        { answer: said(k), tag: 'posts_mean', feedback: `That is what the posts heard each turn. Work out the crow's own mean from her numbers.` },
       ],
     },
   ]);

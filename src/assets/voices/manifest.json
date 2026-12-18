@@ -8,6 +8,190 @@
   "npc_crow": "designed voice, refs/npc_crow.flac"
  },
  "clips": {
+  "npc_hedgehog|Both posts listened all night, and each one kept a record: a tally mark for every chime.": [
+   "2e9e161a6cde",
+   6.204
+  ],
+  "npc_hedgehog|Let us lay the two records side by side at the station. If they match, it is the same rhythm in two places.": [
+   "61e47a1bcae1",
+   7.688
+  ],
+  "npc_hedgehog|The records are waiting at the listening station.": [
+   "537a2bf538ad",
+   2.47
+  ],
+  "npc_hedgehog|The same rhythm, in two places, and the same mark, three times. Somebody left those marks on purpose.": [
+   "1a2b7af198bb",
+   7.702
+  ],
+  "npc_hedgehog|I will keep listening. You keep building.": [
+   "ce4d170955ce",
+   2.976
+  ],
+  "npc_crow|I kept a record too! It may have a few extra chimes in it. Enthusiasm counts.": [
+   "83ba828f3460",
+   6.4
+  ],
+  "narrator|The hedgehog unrolls two long strips of tally marks: the station's record and the second post's. The crow adds a third, very crumpled.": [
+   "56e0b86b907f",
+   10.832
+  ],
+  "npc_hedgehog|Let us read them carefully.": [
+   "0a93a3566fcb",
+   1.801
+  ],
+  "npc_hedgehog|Two records, a tally mark for every chime.": [
+   "4b6aed0c1960",
+   3.429
+  ],
+  "narrator|The station rings its own row, and the second post's row rings with it: beat 3, beat 6, beat 9, beat 12.": [
+   "0387442abc61",
+   9.778
+  ],
+  "npc_hedgehog|They match, beat for beat. The same rhythm, in two places.": [
+   "76227137312c",
+   4.696
+  ],
+  "npc_crow|My record says something else entirely. I will keep it anyway, for sentimental reasons.": [
+   "3e6442aa17ee",
+   5.595
+  ],
+  "narrator|Under the bells, scratched into the station's old frame, is a ring with three dots.": [
+   "0ffe0777eded",
+   6.667
+  ],
+  "npc_hedgehog|The same mark as on the flat stone and on the stone box's flap. That is three times now.": [
+   "a658ae8b02b7",
+   6.326
+  ],
+  "npc_hedgehog|This frame was here before I found it. Somebody built it, long ago, to listen to the same chimes.": [
+   "6251a18fe2d0",
+   6.24
+  ],
+  "narrator|The bells ring every 3 beats, here and at the second post. The ring with three dots stays quiet.": [
+   "a749fcf7cf96",
+   8.17
+  ],
+  "npc_hedgehog|If the chimes belong to the chime-wings, a post far away from the hollow should hear nothing at all.": [
+   "024210d39058",
+   6.604
+  ],
+  "npc_hedgehog|So let us build a second listening post, far away, on the open land past the old stone box. I put stakes in to mark the spot.": [
+   "01f017b8acf5",
+   9.343
+  ],
+  "npc_hedgehog|The stakes are on the open land, past the old stone box. I will bring the bells when the post is built.": [
+   "06c2a5dee88c",
+   7.079
+  ],
+  "npc_crow|A second post? Splendid. More seats for the audience.": [
+   "06cb30c407f5",
+   4.008
+  ],
+  "narrator|Four stakes and a string mark out a plot: 3 blocks long and 2 blocks wide.": [
+   "379bf5eb2229",
+   7.078
+  ],
+  "npc_hedgehog|This is the spot. Now we need to work out the post.": [
+   "862ea2e83900",
+   3.681
+  ],
+  "npc_hedgehog|The post needs 2 layers of blocks on this plot, one block for each of the 12 bells. How many blocks will that take?": [
+   "a34b2cfbd48f",
+   9.299
+  ],
+  "npc_hedgehog|A plot 3 blocks long and 2 wide, and 2 layers high.": [
+   "dcfc2d1ffb2b",
+   4.199
+  ],
+  "narrator|The hedgehog hangs 12 little bells along the new post. Then you both wait, very quietly.": [
+   "bc694c4455fa",
+   7.11
+  ],
+  "narrator|Beat 3, beat 6, beat 9, beat 12: the bells ring!": [
+   "069983ede0f8",
+   4.878
+  ],
+  "npc_hedgehog|The same chime, every 3 beats, and not a chime-wing anywhere near. They are not making the rhythm. They are following it.": [
+   "164f04c2d97d",
+   7.944
+  ],
+  "narrator|The bells on the second post ring every 3 beats.": [
+   "b7f9f1f8d645",
+   4.161
+  ],
+  "npc_crow|Did you hear it? Under the chimes there is a drum, knock, knock! Every orchestra needs a drummer.": [
+   "b0c3aa2237a5",
+   7.199
+  ],
+  "npc_crow|It comes from down by the mill. Go and find my drummer!": [
+   "dc50e7e3f54c",
+   4.057
+  ],
+  "npc_crow|A drummer made of wood is still a drummer. Probably.": [
+   "b765c8fe829e",
+   3.966
+  ],
+  "npc_crow|I may have been a tiny bit wrong about the drummer. The chimes, though! Those are still a mystery.": [
+   "e75c2897a2a9",
+   7.214
+  ],
+  "narrator|A wooden shutter on the mill hut swings loose in the breeze. Knock! It waits, then knocks again.": [
+   "5b0ba4b02a3d",
+   8.0
+  ],
+  "npc_hedgehog|So that is the crow's drummer. It knocks every 4 beats, I think.": [
+   "6d21b657f621",
+   5.236
+  ],
+  "npc_hedgehog|If the station gets a row of cups for the knocks, we can hear both patterns at once.": [
+   "7b000923e14b",
+   4.77
+  ],
+  "narrator|Knock! The shutter waits, then knocks again.": [
+   "f5933cc0f483",
+   4.27
+  ],
+  "narrator|You lift the little hook and latch the shutter. The knocking stops.": [
+   "620fcd75b5a2",
+   5.072
+  ],
+  "narrator|Up on the meadow, the chime-wings keep chiming, every 3 beats, all by themselves.": [
+   "9d72e4a97d39",
+   7.402
+  ],
+  "npc_hedgehog|So the chimes were never keeping time with the shutter. Then what are they keeping time with?": [
+   "4636a30949f7",
+   5.898
+  ],
+  "narrator|The shutter is latched tight. Not a knock.": [
+   "dc39f6f4cc76",
+   3.523
+  ],
+  "npc_hedgehog|The chime-wings' cups stay where they are. The knocks get a row of cups of their own.": [
+   "a4d72fc69ad6",
+   5.073
+  ],
+  "npc_hedgehog|The shutter knocks, waits, and knocks again, every 4 beats. Which bells should get a cup?": [
+   "3f067772626f",
+   6.845
+  ],
+  "narrator|12 bells, and the shutter knocks every 4 beats.": [
+   "23885bc70b5d",
+   3.999
+  ],
+  "narrator|Chime on 3, knock on 4, chime on 6, knock on 8, chime on 9, and on beat 12, both at once!": [
+   "8ab19d0cfe0f",
+   9.778
+  ],
+  "npc_hedgehog|Two patterns, and they meet on beat 12. Now we can tell them apart.": [
+   "684b4d7be4ef",
+   4.669
+  ],
+  "npc_crow|Hmm. So my drummer is a shutter. Then let us stop it, and hear what is left!": [
+   "a76b1406aa72",
+   6.789
+  ],
   "npc_hedgehog|Since we found that mark, I have been out listening every evening.": [
    "628708e7cede",
    4.19
@@ -599,6 +783,134 @@
   "narrator|The chime-wings chimed on beat 12, but there was no cup there to catch it.": [
    "3bbcf75b5d10",
    6.399
+  ],
+  "narrator|Want to listen along with me? We count the beats, and hang a cup each time the shutter knocks.": [
+   "157a3995d83b",
+   7.638
+  ],
+  "narrator|Count with me from 0. One, two, three, four: knock! Hang a cup there. Then count four more.": [
+   "ff797e8a11ad",
+   7.892
+  ],
+  "narrator|No cups yet: the station stayed silent. Tap the bells where the shutter knocks.": [
+   "507604f49a70",
+   6.218
+  ],
+  "narrator|Every cup rang with the shutter!": [
+   "f49019de7d3f",
+   2.497
+  ],
+  "narrator|Beat 1 rang, but the shutter was quiet then. Its first knock comes after 4 beats.": [
+   "1fc9f2a2287e",
+   7.111
+  ],
+  "narrator|Beat 2 rang, but the shutter was quiet then. Its first knock comes after 4 beats.": [
+   "5b8c58995266",
+   6.428
+  ],
+  "narrator|Beat 3 rang, but the shutter was quiet then. Its first knock comes after 4 beats.": [
+   "a5890e337bbc",
+   7.106
+  ],
+  "narrator|The shutter knocked on beat 4, but there was no cup there to catch it.": [
+   "9fb681eb373d",
+   5.664
+  ],
+  "narrator|Beat 5 rang, but the shutter was quiet then. After beat 4, it waits 4 beats.": [
+   "e290507d482f",
+   7.107
+  ],
+  "narrator|Beat 6 rang, but the shutter was quiet then. After beat 4, it waits 4 beats.": [
+   "0966ce62c2ea",
+   7.111
+  ],
+  "narrator|Beat 7 rang, but the shutter was quiet then. After beat 4, it waits 4 beats.": [
+   "8d9ad0c6d113",
+   6.995
+  ],
+  "narrator|The shutter knocked on beat 8, but there was no cup there to catch it.": [
+   "ce7cab6ba264",
+   5.068
+  ],
+  "narrator|Beat 9 rang, but the shutter was quiet then. After beat 8, it waits 4 beats.": [
+   "d86be5e41090",
+   7.031
+  ],
+  "narrator|Beat 10 rang, but the shutter was quiet then. After beat 8, it waits 4 beats.": [
+   "92eda9cf786a",
+   7.111
+  ],
+  "narrator|Beat 11 rang, but the shutter was quiet then. After beat 8, it waits 4 beats.": [
+   "914302645fbc",
+   7.101
+  ],
+  "narrator|The shutter knocked on beat 12, but there was no cup there to catch it.": [
+   "2223d578ab14",
+   5.668
+  ],
+  "narrator|Want to listen along with me? We count the beats, and hang a cup each time the second post rings.": [
+   "981b1bae7f79",
+   8.498
+  ],
+  "narrator|Count with me from 0. One, two, three: ring! Hang a cup there. Then count three more.": [
+   "6f49265438c4",
+   7.556
+  ],
+  "narrator|No cups yet: the station stayed silent. Tap the bells where the second post rings.": [
+   "76f732f3ceb3",
+   7.044
+  ],
+  "narrator|Every cup rang with the second post!": [
+   "c02c4a725cdc",
+   3.105
+  ],
+  "narrator|Beat 1 rang, but the second post was quiet then. Its first ring comes after 3 beats.": [
+   "360c9f7e7595",
+   7.545
+  ],
+  "narrator|Beat 2 rang, but the second post was quiet then. Its first ring comes after 3 beats.": [
+   "7f22b88d68a6",
+   7.489
+  ],
+  "narrator|The second post rang on beat 3, but there was no cup there to catch it.": [
+   "c314e34777dd",
+   5.997
+  ],
+  "narrator|Beat 4 rang, but the second post was quiet then. After beat 3, it waits 3 beats.": [
+   "8e4634d1f3a6",
+   7.555
+  ],
+  "narrator|Beat 5 rang, but the second post was quiet then. After beat 3, it waits 3 beats.": [
+   "7f3f4f3eccc7",
+   7.556
+  ],
+  "narrator|The second post rang on beat 6, but there was no cup there to catch it.": [
+   "cbe21bcd673d",
+   5.45
+  ],
+  "narrator|Beat 7 rang, but the second post was quiet then. After beat 6, it waits 3 beats.": [
+   "dc76492884c0",
+   7.552
+  ],
+  "narrator|Beat 8 rang, but the second post was quiet then. After beat 6, it waits 3 beats.": [
+   "22bcfce77062",
+   7.535
+  ],
+  "narrator|The second post rang on beat 9, but there was no cup there to catch it.": [
+   "1ae6003ce5e2",
+   6.22
+  ],
+  "narrator|Beat 10 rang, but the second post was quiet then. After beat 9, it waits 3 beats.": [
+   "804308eb7691",
+   7.512
+  ],
+  "narrator|Beat 11 rang, but the second post was quiet then. After beat 9, it waits 3 beats.": [
+   "c1e8945d678c",
+   7.545
+  ],
+  "narrator|The second post rang on beat 12, but there was no cup there to catch it.": [
+   "85187fbb7d21",
+   6.058
   ],
   "narrator|Bring the thump down to zero, and the regulator will be calm again.": [
    "ac0a23dee085",
@@ -1871,6 +2183,814 @@
   "narrator|How many beats for 1 chime? That is the unit rate.": [
    "ec4a39f3210e",
    4.332
+  ],
+  "narrator|The shutter knocks on beat 4. Then it waits 4 beats. Count on from 4: on which beat is the next knock?": [
+   "d0f5d4e4f8a7",
+   9.348
+  ],
+  "narrator|Put your finger on 4. Say the next numbers: 5, 6, ...": [
+   "5028b7cf8c16",
+   5.948
+  ],
+  "narrator|Say 4 more numbers after 4. The last one you say is the beat.": [
+   "51725502ad1e",
+   5.756
+  ],
+  "narrator|5, 6, 7, 8. Counting on 4 from 4 lands on 8. The next knock is on beat 8.": [
+   "2cb1a8eaa21d",
+   9.5
+  ],
+  "narrator|Yes! 5, 6, 7, 8. Counting on 4 from 4 lands on 8. The next knock is on beat 8.": [
+   "f81813d770b9",
+   9.995
+  ],
+  "narrator|That is the very next beat. The shutter waits 4 beats, so count on 4.": [
+   "6236a17def26",
+   6.628
+  ],
+  "narrator|So close! Start counting with the number after 4.": [
+   "951e912c503e",
+   4.499
+  ],
+  "narrator|Each jump on the number line is one wait of 4 beats, from one knock to the next. We start at 0.": [
+   "f0cb84f600ab",
+   9.69
+  ],
+  "narrator|The first knock is on beat 4. Put your finger there, and count on one beat at a time.": [
+   "f49a6886511c",
+   7.425
+  ],
+  "narrator|Count on 4 beats. Which number do you land on? That is the next knock.": [
+   "e825ee572101",
+   6.247
+  ],
+  "narrator|The shutter knocks 3 times on the board, waiting 4 beats each time. 4 plus 4 plus 4 equals what?": [
+   "62fd3cf44b60",
+   9.211
+  ],
+  "narrator|Then count on 4 more from 8.": [
+   "475b5591b870",
+   2.559
+  ],
+  "narrator|4 plus 4 equals 8, and 8 plus 4 equals 12. So 4 plus 4 plus 4 equals 12: the last knock is on the last bell.": [
+   "e21b7ccae4ea",
+   12.614
+  ],
+  "narrator|Yes! 4 plus 4 equals 8, and 8 plus 4 equals 12. So 4 plus 4 plus 4 equals 12: the last knock is on the last bell.": [
+   "dc3fc39740a7",
+   13.376
+  ],
+  "narrator|That adds two of them. There are 3 to add.": [
+   "ad27733f49be",
+   4.124
+  ],
+  "narrator|So close! When we count on from 8, the first number we say is 9.": [
+   "e29db108aef3",
+   6.851
+  ],
+  "narrator|Jump, and say the beat where each knock lands: 4, then 8.": [
+   "1137b5ea9d2d",
+   5.806
+  ],
+  "narrator|Make the last jump of 4. On which beat do you land? That is the beat of the last knock.": [
+   "d3d0c580b52f",
+   8.138
+  ],
+  "narrator|Skip-count by 4s on the number line, one jump for each knock. 4, 8, what On which beat is the 3rd knock?": [
+   "7d8a61b64080",
+   10.142
+  ],
+  "narrator|Each jump is 4 beats. From 8, jump 4 more.": [
+   "052c353efe93",
+   4.977
+  ],
+  "narrator|8 plus 4 equals what?": [
+   "e93249076745",
+   2.4
+  ],
+  "narrator|4, 8, 12. 3 jumps of 4 land on 12, so the 3rd knock is on beat 12.": [
+   "a87f330640f7",
+   8.72
+  ],
+  "narrator|Yes! 4, 8, 12. 3 jumps of 4 land on 12, so the 3rd knock is on beat 12.": [
+   "accc8d7982f4",
+   9.31
+  ],
+  "narrator|Each jump is 4 beats, not 1. Jump 4 from 8.": [
+   "7573a0c41b7a",
+   5.076
+  ],
+  "narrator|3 is the chime-wings' wait. The shutter waits 4 beats.": [
+   "cbd182aef3b2",
+   4.534
+  ],
+  "narrator|The board has 12 beats, and the shutter knocks every 4 beats. How many knocks is that? 12 divided by 4 equals what?": [
+   "bc7825b2a919",
+   10.137
+  ],
+  "narrator|12 divided by 4 asks: how many jumps of 4 make 12?": [
+   "f45257d8ef62",
+   5.294
+  ],
+  "narrator|Think multiplication: what times 4 equals 12.": [
+   "83dd3c352248",
+   4.745
+  ],
+  "narrator|3 times 4 equals 12, so 12 divided by 4 equals 3. The shutter knocks 3 times on the board.": [
+   "9bbcedf32d55",
+   8.82
+  ],
+  "narrator|Yes! 3 times 4 equals 12, so 12 divided by 4 equals 3. The shutter knocks 3 times on the board.": [
+   "fd03a3b1d29b",
+   9.972
+  ],
+  "narrator|That is how many times the chime-wings chime. Count the shutter's jumps of 4.": [
+   "29562b2c12d3",
+   6.168
+  ],
+  "narrator|Dividing asks how many 4s fit in 12, not what is left after one.": [
+   "55aa8cadd9e9",
+   6.149
+  ],
+  "narrator|Make the last jump to the end of the board. How many jumps did you make? Each jump ends in one knock.": [
+   "c265e40e8827",
+   8.551
+  ],
+  "narrator|The knocks go 4, 8, 12, and the rule is \"add 4\". If the board kept going, on which beats would the next two knocks be?": [
+   "7817062c35e4",
+   10.986
+  ],
+  "narrator|Use the rule: 12 plus 4 is the next knock.": [
+   "27248c229525",
+   4.216
+  ],
+  "narrator|Then add the same again to that number.": [
+   "4971142ee9c4",
+   3.308
+  ],
+  "narrator|12 plus 4 equals 16, and 16 plus 4 equals 20. Every knock is a multiple of 4, so the knocks are always on multiples of 4.": [
+   "9a5da7b0311d",
+   11.402
+  ],
+  "narrator|Yes! 12 plus 4 equals 16, and 16 plus 4 equals 20. Every knock is a multiple of 4, so the knocks are always on multiples of 4.": [
+   "08863c6aee3f",
+   12.299
+  ],
+  "narrator|The rule is add 4, not add 1.": [
+   "7c0cacf49380",
+   3.429
+  ],
+  "narrator|The first one is right! Use the same rule again: add 4.": [
+   "8e6c3bcbbcad",
+   5.032
+  ],
+  "narrator|The rule is the same every time: jump, and say where each knock lands.": [
+   "4e026250567d",
+   5.802
+  ],
+  "narrator|Keep jumping by 4 past the end of the board. Where do the next two jumps land?": [
+   "bf2bf01daf1b",
+   6.72
+  ],
+  "narrator|The chime-wings chime every 3 beats and the shutter knocks every 4 beats. By beat 12, how many chimes and how many knocks have there been?": [
+   "7b041e68f658",
+   10.51
+  ],
+  "narrator|Write each pattern: add 3 from 0, and add 4 from 0. Stop at 12.": [
+   "9afcec29a972",
+   7.105
+  ],
+  "narrator|Count the numbers in each list (not counting 0).": [
+   "a59ae54d296e",
+   3.764
+  ],
+  "narrator|Chimes: 3, 6, 9, 12, that is 4. Knocks: 4, 8, 12, that is 3. The faster pattern (the shorter wait) sounds more often.": [
+   "43b35cff2890",
+   10.568
+  ],
+  "narrator|Yes! Chimes: 3, 6, 9, 12, that is 4. Knocks: 4, 8, 12, that is 3. The faster pattern (the shorter wait) sounds more often.": [
+   "3915cd92b216",
+   12.079
+  ],
+  "narrator|Close! Check which one waits longer. The one with the longer wait sounds fewer times.": [
+   "add2d9bf0245",
+   6.544
+  ],
+  "narrator|Make two lists: the beats where the chime-wings chime, and the beats where the shutter knocks. Stop at the end of the board.": [
+   "b1690c7fe231",
+   9.32
+  ],
+  "narrator|Here are the knocks. Jump, and say where each one lands.": [
+   "55e110ee6d29",
+   4.46
+  ],
+  "narrator|Now count the numbers in each list.": [
+   "b57ca3b46f85",
+   3.874
+  ],
+  "narrator|How many chimes, and how many knocks?": [
+   "e9746734bdea",
+   2.833
+  ],
+  "narrator|In 12 beats the chime-wings chime 4 times and the shutter knocks 3 times. Write the ratio of chimes to knocks, what : what.": [
+   "8ffe3695b506",
+   10.247
+  ],
+  "narrator|A ratio compares two amounts in order. The first number is the chimes.": [
+   "f249aa35ffae",
+   5.516
+  ],
+  "narrator|\"Chimes to knocks\" means chimes first, then knocks.": [
+   "ed3d8f74756f",
+   3.771
+  ],
+  "narrator|4 chimes to 3 knocks is the ratio 4 to 3. For every 4 chimes there are 3 knocks.": [
+   "b3e65c4a00b6",
+   7.44
+  ],
+  "narrator|Yes! 4 chimes to 3 knocks is the ratio 4 to 3. For every 4 chimes there are 3 knocks.": [
+   "9a2b2bf5a7c0",
+   7.895
+  ],
+  "narrator|The order matters in a ratio. Chimes come first here.": [
+   "eb60eeec9fc7",
+   3.947
+  ],
+  "narrator|How many chimes, and how many knocks? Write them in that order.": [
+   "fc9a72c5a12e",
+   4.73
+  ],
+  "narrator|The stakes mark the bottom layer of the post: 2 rows of 3 spots. Count the spots. How many blocks go in the bottom layer?": [
+   "dfd990c570d7",
+   10.72
+  ],
+  "narrator|Touch each spot once and say one number for it. Start with the top row.": [
+   "911ef75f668d",
+   6.78
+  ],
+  "narrator|The first row has 3 spots. Keep counting on the next row: 4, ...": [
+   "728c7265b207",
+   5.941
+  ],
+  "narrator|Each row has 3 spots. Counting both rows gives 6. The bottom layer takes 6 blocks.": [
+   "3fb42ccb29fd",
+   7.998
+  ],
+  "narrator|Yes! Each row has 3 spots. Counting both rows gives 6. The bottom layer takes 6 blocks.": [
+   "c3b66f1900b4",
+   8.497
+  ],
+  "narrator|That is one row. Keep counting the spots on the next row too.": [
+   "f8c57710e649",
+   5.335
+  ],
+  "narrator|Let's count the blocks in the post together. We touch each block once and say the next number.": [
+   "7c9070eb4aaa",
+   8.457
+  ],
+  "narrator|Start at the first row: 1, 2, 3.": [
+   "afb436081b90",
+   3.995
+  ],
+  "narrator|One block is left. What number does it get? That number is how many blocks there are.": [
+   "71b7ce7bc521",
+   8.026
+  ],
+  "narrator|The bottom layer of the post takes 6 blocks. The top layer takes 6 more. 6 plus 6 equals what? How many blocks is that?": [
+   "589959110668",
+   12.056
+  ],
+  "narrator|6 plus 6 is a double. Do you know it?": [
+   "3ae9bd4af176",
+   3.36
+  ],
+  "narrator|6 plus 6 equals 12. The post takes 12 blocks, one for each bell.": [
+   "ec353edd4994",
+   6.764
+  ],
+  "narrator|Yes! 6 plus 6 equals 12. The post takes 12 blocks, one for each bell.": [
+   "abdbff273f24",
+   7.241
+  ],
+  "narrator|That adds 1. The top layer has 6 blocks, so count on 6.": [
+   "1c04eb27453c",
+   6.284
+  ],
+  "narrator|This layer has 6 blocks.": [
+   "aae5bdee8577",
+   2.419
+  ],
+  "narrator|The next layer has 6 blocks too.": [
+   "f9cf78447adc",
+   2.949
+  ],
+  "narrator|What number comes on the last block? That is 6 plus 6.": [
+   "94f604fc0edd",
+   5.375
+  ],
+  "narrator|The post has 4 rows of 3 blocks: 2 rows in each layer. 3 plus 3 plus 3 plus 3 equals what? How many blocks does the post take?": [
+   "f5cf24cdaef0",
+   11.95
+  ],
+  "narrator|Skip-count by 3s, one row at a time: 3, 6, ...": [
+   "4550cde19b6c",
+   5.606
+  ],
+  "narrator|Say one number for each of the 4 rows.": [
+   "f3d6896f6681",
+   3.242
+  ],
+  "narrator|3, 6, 9, 12. 3 plus 3 plus 3 plus 3 equals 12, so the post takes 12 blocks.": [
+   "803fca9e3f80",
+   8.819
+  ],
+  "narrator|Yes! 3, 6, 9, 12. 3 plus 3 plus 3 plus 3 equals 12, so the post takes 12 blocks.": [
+   "09ec7a1d7300",
+   10.362
+  ],
+  "narrator|That is 3 rows. Count on 3 more for the last row.": [
+   "b0c9d0dcee0a",
+   5.497
+  ],
+  "narrator|That adds 3 and 4. Add 3 again for every row.": [
+   "cda683098f47",
+   5.404
+  ],
+  "narrator|Each row of the post has 3 blocks.": [
+   "27314908f085",
+   3.069
+  ],
+  "narrator|All 4 rows are the same size.": [
+   "08969284782a",
+   3.231
+  ],
+  "narrator|Skip-count by 3s, one row at a time: 3, 6, 9, ...": [
+   "99118e700903",
+   5.538
+  ],
+  "narrator|What do you say for the last row? That is 3 plus 3 plus 3 plus 3.": [
+   "c446828d267b",
+   7.191
+  ],
+  "narrator|The plot is 3 blocks long and 2 blocks wide. What is its area, in squares? 2 times 3 equals what?": [
+   "fe64d47c602c",
+   9.254
+  ],
+  "narrator|Area counts the squares that cover the plot. There are 2 rows of 3.": [
+   "95eac5ed0617",
+   5.952
+  ],
+  "narrator|2 times 3 is the same as 3 plus 3.": [
+   "3ce8d665f70d",
+   3.544
+  ],
+  "narrator|2 rows of 3 squares: 2 times 3 equals 6. The plot's area is 6 squares, so each layer takes 6 blocks.": [
+   "e38069b42783",
+   9.62
+  ],
+  "narrator|Yes! 2 rows of 3 squares: 2 times 3 equals 6. The plot's area is 6 squares, so each layer takes 6 blocks.": [
+   "3d47b5793609",
+   11.244
+  ],
+  "narrator|That adds the sides. Area counts every square: 2 rows of 3.": [
+   "dff93c24afeb",
+   5.413
+  ],
+  "narrator|That is the distance around the edge. Area counts the squares inside.": [
+   "cec998869c61",
+   5.285
+  ],
+  "narrator|Area is how many squares cover the whole plot, with no gaps and no overlaps.": [
+   "65a69685c8cf",
+   6.617
+  ],
+  "narrator|One row has 3 squares.": [
+   "af11f01606bd",
+   2.193
+  ],
+  "narrator|Every row has 3 squares.": [
+   "59168e524ead",
+   2.226
+  ],
+  "narrator|2 rows of 3 squares is 2 times 3. That is the same as 3 plus 3.": [
+   "cd6c2763f8f0",
+   6.999
+  ],
+  "narrator|What is 2 times 3? That many square tiles cover the plot.": [
+   "96a291a8753f",
+   5.286
+  ],
+  "narrator|A rope goes once around the plot, from stake to stake. The plot is 3 blocks long and 2 blocks wide. How long is the rope? 2 times (3 plus 2) equals what?": [
+   "8e6e9ca6fd78",
+   13.877
+  ],
+  "narrator|Walk around the edge: 3, then 2, then 3, then 2.": [
+   "ed3cf423a684",
+   5.309
+  ],
+  "narrator|3 plus 2 is half-way round. Double it.": [
+   "8a291ea44a82",
+   4.598
+  ],
+  "narrator|3 plus 2 equals 5 is half-way round, and 2 times 5 equals 10. The rope is 10 blocks long.": [
+   "8f69b42edb85",
+   8.32
+  ],
+  "narrator|Yes! 3 plus 2 equals 5 is half-way round, and 2 times 5 equals 10. The rope is 10 blocks long.": [
+   "24aa3f43d5db",
+   9.722
+  ],
+  "narrator|That goes half-way round. The rope goes all the way round.": [
+   "8561d1d251f1",
+   4.648
+  ],
+  "narrator|That is the area, the squares inside. The rope goes around the edge.": [
+   "9e01a7cb8210",
+   5.647
+  ],
+  "narrator|The perimeter is the distance all the way around the edge of the plot.": [
+   "6103a51b5dba",
+   5.097
+  ],
+  "narrator|Walk along one long side: 3 blocks.": [
+   "0d63e8a08ff0",
+   3.875
+  ],
+  "narrator|Then across the end: 2. Then back along the other long side: 3, and across the last end: 2.": [
+   "0cba2e8a8ecf",
+   9.344
+  ],
+  "narrator|What is 3 plus 2 plus 3 plus 2? That is how long the rope is.": [
+   "58f18881abd2",
+   6.697
+  ],
+  "narrator|The post is 3 blocks long, 2 blocks wide and 2 blocks tall. What is its volume, in blocks? 3 times 2 times 2 equals what?": [
+   "00e3c8c8fb88",
+   10.565
+  ],
+  "narrator|One layer is 3 times 2 blocks.": [
+   "76618f556933",
+   2.838
+  ],
+  "narrator|There are 2 layers the same size. Multiply one layer by 2.": [
+   "858831cf50af",
+   5.079
+  ],
+  "narrator|One layer is 3 times 2 equals 6 blocks, and 2 layers make 6 times 2 equals 12. The post's volume is 12 blocks.": [
+   "4705c3f9ca88",
+   10.218
+  ],
+  "narrator|Yes! One layer is 3 times 2 equals 6 blocks, and 2 layers make 6 times 2 equals 12. The post's volume is 12 blocks.": [
+   "9e35585c7b15",
+   10.972
+  ],
+  "narrator|That adds the edges. Volume counts every block: multiply them.": [
+   "e3caaae047e8",
+   5.115
+  ],
+  "narrator|That is one layer. The post is 2 layers tall.": [
+   "05c45125beee",
+   4.256
+  ],
+  "narrator|Volume is how many blocks fill the post, with no gaps.": [
+   "0c49869168ce",
+   4.453
+  ],
+  "narrator|The bottom layer is 3 long and 2 wide: 3 times 2 blocks.": [
+   "3eef951075af",
+   5.27
+  ],
+  "narrator|The top layer is the same size.": [
+   "0083cd8f752f",
+   2.834
+  ],
+  "narrator|Find 3 times 2 for one layer, then multiply by the number of layers. How many blocks fill the post?": [
+   "c47bec52b8f8",
+   8.108
+  ],
+  "narrator|The post must hold 12 blocks, one for each bell. Its plot is 3 by 2, so each layer takes 6 blocks. Solve 6 times h = 12 to find h, the number of layers.": [
+   "a8e2cdac32cb",
+   13.816
+  ],
+  "narrator|h is how many layers of 6 make 12.": [
+   "a560260ef629",
+   3.554
+  ],
+  "narrator|Undo the multiplying: divide 12 by 6.": [
+   "a41fef908424",
+   3.341
+  ],
+  "narrator|6 times h = 12, so h = 12 divided by 6 equals 2. The post is 2 layers high.": [
+   "a8a7f2f0d2d8",
+   8.656
+  ],
+  "narrator|Yes! 6 times h = 12, so h = 12 divided by 6 equals 2. The post is 2 layers high.": [
+   "4ffd46127f76",
+   10.832
+  ],
+  "narrator|h counts layers of 6. Divide 12 by 6 instead of taking 6 away.": [
+   "5d460a3853f9",
+   5.906
+  ],
+  "narrator|To find h, undo the multiplying: divide 12 by 6.": [
+   "68ca0cb5bc99",
+   4.565
+  ],
+  "narrator|One layer covers the whole plot: 6 blocks.": [
+   "4b8fae62e4bb",
+   4.335
+  ],
+  "narrator|h is the number of layers. Each layer adds 6 blocks, so there are 6 times h blocks in all.": [
+   "89c1bfbe2630",
+   8.183
+  ],
+  "narrator|The post must hold 12 blocks, so 6 times h = 12.": [
+   "941919ea8351",
+   5.321
+  ],
+  "narrator|Which number times 6 makes 12? That number is h.": [
+   "0458f1366670",
+   4.266
+  ],
+  "narrator|The second post made a tally mark for every chime it heard: 3 rows of marks, one row for each listening turn. Count all the marks. How many chimes did it record?": [
+   "90745bb114d2",
+   14.459
+  ],
+  "narrator|Touch each mark once and say one number for it. Start with the top row.": [
+   "eac54cdba62e",
+   6.624
+  ],
+  "narrator|The first row has 4 marks. Keep counting on the next row: 5, ...": [
+   "23ae3ebd103b",
+   6.182
+  ],
+  "narrator|Each row has 4 marks. Counting every row gives 12. The second post recorded 12 chimes.": [
+   "52ce1cedfe12",
+   7.999
+  ],
+  "narrator|Yes! Each row has 4 marks. Counting every row gives 12. The second post recorded 12 chimes.": [
+   "8329445c996f",
+   8.958
+  ],
+  "narrator|That is one row. Keep counting the marks on the other rows too.": [
+   "40db9f4fba45",
+   6.067
+  ],
+  "narrator|Let's count the tally marks in the record together. We touch each mark once and say the next number.": [
+   "6a7dd0d64f10",
+   7.726
+  ],
+  "narrator|Start at the first turn: 1, 2, 3, 4.": [
+   "353577380538",
+   4.497
+  ],
+  "narrator|Keep going on the next turns. Don't start again at 1!": [
+   "431617d72678",
+   5.683
+  ],
+  "narrator|The station's record has 4 chimes in each of its 3 listening turns. 4 plus 4 plus 4 equals what? How many chimes did it record?": [
+   "6b0d4e5e0d11",
+   11.404
+  ],
+  "narrator|4 plus 4 equals 8, and 8 plus 4 equals 12. The station recorded 12 chimes.": [
+   "45d84bab27d9",
+   7.68
+  ],
+  "narrator|Yes! 4 plus 4 equals 8, and 8 plus 4 equals 12. The station recorded 12 chimes.": [
+   "6d36bd9b561f",
+   9.659
+  ],
+  "narrator|That adds two turns. There are 3 turns to add.": [
+   "47528cbefa75",
+   4.352
+  ],
+  "narrator|This turn has 4 marks.": [
+   "32d95833fa37",
+   2.571
+  ],
+  "narrator|The other turns have 4 marks too.": [
+   "53ba00bff2d3",
+   2.921
+  ],
+  "narrator|What number comes on the last mark? That is 4 plus 4 plus 4.": [
+   "4d98be562cba",
+   6.737
+  ],
+  "narrator|The station recorded 12 chimes. The second post recorded 12 chimes too. 12 plus 12 equals what? How many chimes are in both records together?": [
+   "3244dbc5acf9",
+   11.536
+  ],
+  "narrator|Add the tens, then the ones.": [
+   "e2f6ec703841",
+   2.767
+  ],
+  "narrator|12 is 10 and 2. Add 10 plus 10, then 2 plus 2.": [
+   "f5e0a2c2fec0",
+   6.319
+  ],
+  "narrator|10 plus 10 equals 20 and 2 plus 2 equals 4, so 12 plus 12 equals 24. Both records together have 24 chimes.": [
+   "39a391e98699",
+   11.662
+  ],
+  "narrator|Yes! 10 plus 10 equals 20 and 2 plus 2 equals 4, so 12 plus 12 equals 24. Both records together have 24 chimes.": [
+   "cd715d735eb4",
+   11.902
+  ],
+  "narrator|That is one record. Add the other record too.": [
+   "25f1b128c040",
+   4.143
+  ],
+  "narrator|You added the tens. Add the ones from both records too.": [
+   "db215eb3bc15",
+   4.929
+  ],
+  "narrator|The station's record: 12 marks.": [
+   "0db779a3a1e4",
+   2.646
+  ],
+  "narrator|The second post's record: 12 marks too.": [
+   "739716811dcd",
+   3.227
+  ],
+  "narrator|Split each into tens and ones: 12 is 10 and 2. Add the tens: 10 plus 10. Add the ones: 2 plus 2.": [
+   "b87d151174ec",
+   10.61
+  ],
+  "narrator|Put the tens and the ones back together. How many marks are in both records?": [
+   "81deb01a214d",
+   5.67
+  ],
+  "narrator|In the hedgehog's picture graph, each bell picture stands for 4 chimes. The second post's row has 3 bell pictures. How many chimes did the second post record?": [
+   "234f2ff2ede6",
+   12.348
+  ],
+  "narrator|Each bell is worth 4 chimes, not 1.": [
+   "bfc45eabbba0",
+   3.529
+  ],
+  "narrator|Count by 4s, one bell at a time.": [
+   "9a2dde810d6a",
+   3.447
+  ],
+  "narrator|3 bells of 4 chimes: 3 times 4 equals 12. The second post recorded 12 chimes.": [
+   "cc06c1d7d2c1",
+   7.013
+  ],
+  "narrator|Yes! 3 bells of 4 chimes: 3 times 4 equals 12. The second post recorded 12 chimes.": [
+   "c05dd8471121",
+   7.76
+  ],
+  "narrator|That counts the bell pictures. Each one stands for 4 chimes.": [
+   "7f3e6085c0af",
+   4.892
+  ],
+  "narrator|Each bell is worth 4 chimes. Add 4 for every bell.": [
+   "c55a8863ce76",
+   5.622
+  ],
+  "narrator|In this picture graph, one bell picture stands for 4 chimes, not just one.": [
+   "dddac56b0d9b",
+   6.189
+  ],
+  "narrator|The first bell: 4 chimes.": [
+   "a9865bd53d82",
+   2.531
+  ],
+  "narrator|Every other bell is worth 4 chimes too.": [
+   "569e8a1e4cce",
+   3.687
+  ],
+  "narrator|Count by 4s, one bell at a time. What is 3 groups of 4?": [
+   "3cec39b9507b",
+   5.925
+  ],
+  "narrator|In one listening turn the station records 4 chimes. In the whole night it recorded 36 chimes. The night's record is how many times as many as one turn's?": [
+   "11c42c496703",
+   11.78
+  ],
+  "narrator|\"How many times as many\" asks: how many 4s make 36?": [
+   "751e69809abd",
+   5.053
+  ],
+  "narrator|Think: what times 4 equals 36.": [
+   "a9ecf94cd5f1",
+   3.76
+  ],
+  "narrator|9 times 4 equals 36, so 36 is 9 times as many as 4. The night was 9 listening turns long.": [
+   "6c244feb78ba",
+   9.189
+  ],
+  "narrator|Yes! 9 times 4 equals 36, so 36 is 9 times as many as 4. The night was 9 listening turns long.": [
+   "8179e9a67718",
+   10.186
+  ],
+  "narrator|That is how many more. \"Times as many\" asks how many 4s fit in 36.": [
+   "6c90b7890508",
+   6.335
+  ],
+  "narrator|The whole night is more than one turn, so find how many 4s make 36.": [
+   "27ad4cec7a73",
+   6.334
+  ],
+  "narrator|\"How many times as many\" asks how many 4s fit in 36.": [
+   "ac2400a05ba3",
+   5.058
+  ],
+  "narrator|One turn: 4 chimes.": [
+   "b0b9d90bfd84",
+   2.665
+  ],
+  "narrator|Count by 4s until you reach 36 to 4, 8, 12, 16, ...": [
+   "5ca38a72c7f2",
+   6.007
+  ],
+  "narrator|How many 4s did you count to reach 36? That is how many times as many.": [
+   "d0b249c52a6c",
+   6.699
+  ],
+  "narrator|Each record has 3 turns of 4 chimes. The chimes in both records are (4 plus 4 plus 4) times 2. Work it out: brackets first.": [
+   "3c115d6484cd",
+   10.387
+  ],
+  "narrator|Work inside the brackets first.": [
+   "b899765770a3",
+   2.114
+  ],
+  "narrator|4 plus 4 plus 4 equals 12. Then multiply by 2.": [
+   "0bb1d19b236c",
+   4.656
+  ],
+  "narrator|4 plus 4 plus 4 equals 12, and 12 times 2 equals 24. Both records together have 24 chimes.": [
+   "f755ee9e3602",
+   10.152
+  ],
+  "narrator|Yes! 4 plus 4 plus 4 equals 12, and 12 times 2 equals 24. Both records together have 24 chimes.": [
+   "0c612c3e0cac",
+   9.889
+  ],
+  "narrator|Brackets first: add all three turns, then multiply by 2.": [
+   "b0189fb6f153",
+   5.327
+  ],
+  "narrator|That is one record. The times 2 counts both.": [
+   "6a8fd620d3c8",
+   3.919
+  ],
+  "narrator|Inside the brackets is one record: 3 turns of 4.": [
+   "38b918ede37b",
+   4.054
+  ],
+  "narrator|The times 2 counts the other record, the same again.": [
+   "e34a1c7c02d2",
+   4.007
+  ],
+  "narrator|Work out the brackets, then double it. How many chimes are in both records?": [
+   "391fdca4a492",
+   5.665
+  ],
+  "narrator|The crow kept a record too: 6, 3, 6 chimes in her 3 turns. What is the mean number of chimes per turn in her record?": [
+   "c4644651377d",
+   10.257
+  ],
+  "narrator|The mean is the total shared out equally between the turns.": [
+   "f662c2d40e0e",
+   4.33
+  ],
+  "narrator|Add her turns: 6 plus 3 plus 6. Then divide by 3.": [
+   "d6d2df33cde9",
+   5.46
+  ],
+  "narrator|6 plus 3 plus 6 equals 15, and 15 divided by 3 equals 5. Her mean is 5 chimes a turn, but the posts heard 4 every turn: her record is not as careful as theirs.": [
+   "47f462e9fa5f",
+   14.208
+  ],
+  "narrator|Yes! 6 plus 3 plus 6 equals 15, and 15 divided by 3 equals 5. Her mean is 5 chimes a turn, but the posts heard 4 every turn: her record is not as careful as theirs.": [
+   "7f53e22b3716",
+   14.6
+  ],
+  "narrator|That is her total. Share it out equally between her 3 turns.": [
+   "10c9a3afb23d",
+   4.658
+  ],
+  "narrator|That is what the posts heard each turn. Work out the crow's own mean from her numbers.": [
+   "bab988c98f0f",
+   6.7
+  ],
+  "narrator|The mean is a fair share: level the crow's turns out so every turn has the same.": [
+   "15aa64d985d0",
+   6.706
+  ],
+  "narrator|First put all her marks together: add her turns.": [
+   "b5b761b81eb9",
+   4.052
+  ],
+  "narrator|Then share them out equally between her 3 turns.": [
+   "1aae12256ac5",
+   3.546
+  ],
+  "narrator|How many marks does each turn get? That is her mean.": [
+   "4a3b47ec8ecd",
+   4.338
   ]
  }
 }

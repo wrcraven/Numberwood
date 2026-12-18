@@ -5,11 +5,11 @@
  * real deck, energy or water. Tier = starting grade (0 = kindergarten).
  */
 import type { ChallengeContext } from '../domain/learning/challenge.ts';
-import { beatVariants, bridgeVariants, byGrade, dialVariants, wheelVariants } from '../domain/learning/sliceVariants.ts';
+import { beatVariants, bridgeVariants, knockVariants, postVariants, recordVariants, byGrade, dialVariants, wheelVariants } from '../domain/learning/sliceVariants.ts';
 import { chimeBeats } from '../domain/magic/rhythm.ts';
-import { CHIME_RHYTHM, CROW_TAPS, WHEEL_DEVICE } from './devices.ts';
+import { CHIME_RHYTHM, CROW_TAPS, RECORD_RHYTHM, SHUTTER_RHYTHM, WHEEL_DEVICE } from './devices.ts';
 import { REGULATOR, REGULATOR_DIAL } from './encounters.ts';
-import { WOODLAND } from './woodland.ts';
+import { SECOND_POST, WOODLAND } from './woodland.ts';
 
 export const BRIDGE_SOURCE_ENERGY = 12;
 export const BRIDGE_RATIO: readonly [number, number] = [1, 2];
@@ -75,4 +75,37 @@ export const LISTEN_PLAN: ChallengeContext = {
   energyConfiguration: chimeBeats(CHIME_RHYTHM),
 };
 
-export const CHALLENGE_CONTEXTS: readonly ChallengeContext[] = [BRIDGE_PLAN, WHEEL_PLAN, REGULATOR_DRAW, LISTEN_PLAN];
+/** The shutter's row (chapter 2, quest 2): knocks every 4 beats on the same board; the cups go on 4, 8 and 12. */
+const knock = byGrade(knockVariants({ beats: SHUTTER_RHYTHM.beats, every: SHUTTER_RHYTHM.every, chimeEvery: CHIME_RHYTHM.every }));
+
+export const KNOCK_PLAN: ChallengeContext = {
+  id: 'knock_plan',
+  version: 1,
+  title: "The shutter's row",
+  ...knock,
+  energyConfiguration: chimeBeats(SHUTTER_RHYTHM),
+};
+
+/** The second listening post (chapter 2, quest 3): a 3 × 2 plot, 2 layers of blocks (12, one for each bell). */
+const post = byGrade(postVariants({ length: SECOND_POST.length, width: SECOND_POST.width, layers: SECOND_POST.layers }));
+
+export const POST_PLAN: ChallengeContext = {
+  id: 'post_plan',
+  version: 1,
+  title: 'The second post',
+  ...post,
+  energyConfiguration: [SECOND_POST.length, SECOND_POST.width, SECOND_POST.layers],
+};
+
+/** The midnight record (chapter 2, quest 4): 3 turns of 4 chimes on each post's record, a 9-turn night, and the crow's wobbly record. */
+const record = byGrade(recordVariants({ turns: 3, perTurn: RECORD_RHYTHM.beats / RECORD_RHYTHM.every, nightTurns: 9, crow: [6, 3, 6] }));
+
+export const RECORD_PLAN: ChallengeContext = {
+  id: 'record_plan',
+  version: 1,
+  title: 'The midnight record',
+  ...record,
+  energyConfiguration: chimeBeats(RECORD_RHYTHM),
+};
+
+export const CHALLENGE_CONTEXTS: readonly ChallengeContext[] = [BRIDGE_PLAN, WHEEL_PLAN, REGULATOR_DRAW, LISTEN_PLAN, KNOCK_PLAN, POST_PLAN, RECORD_PLAN];

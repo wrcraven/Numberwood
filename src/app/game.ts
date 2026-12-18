@@ -6,8 +6,8 @@ import { BASIC_MATERIAL_IDS, MATERIAL_BY_ID } from '../content/materials.ts';
 import { paintName, PALETTE_IDS } from '../content/palette.ts';
 import { PIECE_BY_ID } from '../content/catalog.ts';
 import type { CompanionDef } from '../domain/narrative/story.ts';
-import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT } from '../content/woodland.ts';
-import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, LISTENING_STATION, NOTES_QUEST, REGULATOR_QUEST, STORY, WHEEL_QUEST, WHEEL_TANK } from '../content/story.ts';
+import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT, secondPostCells } from '../content/woodland.ts';
+import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, LISTENING_STATION, REGULATOR_QUEST, STORY, WHEEL_QUEST, WHEEL_TANK } from '../content/story.ts';
 import {
   applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, npcPlace, questOpen,
   type EncounterStoryDef, type Line, type StoryState, type WalkerDef,
@@ -15,7 +15,7 @@ import {
 import { activeQuest, completeQuest, encounterAllowed, questDone, type CompletionFacts, type CompletionResult, type Missing } from '../domain/narrative/completion.ts';
 import { initialProgress, type ProgressState, type Receipt } from '../domain/progress/progress.ts';
 import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, CHALLENGE_CONTEXTS, LISTEN_PLAN, WHEEL_PLAN } from '../content/challenges.ts';
-import { CHIME_RHYTHM, WHEEL_DEVICE } from '../content/devices.ts';
+import { BOARDS, CHIME_RHYTHM, SECOND_POST_PROJECT, SHUTTER_RHYTHM, WHEEL_DEVICE, type BoardDef } from '../content/devices.ts';
 import { boardFeedback, checkBoard, chimeBeats, cupSteps, emptyBoard, toggleBeat, type BoardCheck } from '../domain/magic/rhythm.ts';
 import { ENCOUNTERS, REGULATOR } from '../content/encounters.ts';
 import {
@@ -140,8 +140,28 @@ export interface StationView {
   readonly listening: boolean;
   /** the cups on the board, one per beat (all the chiming beats once it is listening) */
   readonly cups: readonly boolean[];
+  /** the shutter's row (chapter 2, quest 2): its cups while being set, all its knocking beats once it is done */
+  readonly knocks: readonly boolean[];
+  /** beats (1-based) the shutter knocks on */
+  readonly knockBeats: readonly number[];
+  /** the shutter's row is set (its quest is paid) */
+  readonly knocksSet: boolean;
   /** beats (1-based) that chime with the chime-wings */
   readonly chimes: readonly number[];
+  /** the mill hut's shutter: still (before the crow asks), knocking (every few beats) or latched */
+  readonly shutter: 'still' | 'knocking' | 'latched';
+  /** the second listening post (chapter 2, quest 3) */
+  readonly post: PostView;
+}
+
+/** The second listening post as the view draws it (chapter 2, quest 3). */
+export interface PostView {
+  /** the hedgehog's stakes and string stand on the plot */
+  readonly stakes: boolean;
+  /** while it is being built: for each of its cells (secondPostCells order), whether it still needs a block; empty when no outline is shown */
+  readonly outline: readonly boolean[];
+  /** its bells hang on it and ring with the chimes (quest paid and the post still standing) */
+  readonly bells: boolean;
 }
 
 /** What talking to or looking at something did. */
@@ -192,7 +212,8 @@ const NOT_READY_TEXT: Readonly<Record<Missing, string>> = {
   allocation_matched: 'Set the three gates first, so every unit goes to a trough.',
   encounter_won: 'The regulator is still thumping.',
   habitat_placed: 'Make a moss nook on your meadow first.',
-  pattern_matched: 'Hang the cups on the beats where the chime-wings chime first.',
+  pattern_matched: 'Hang the cups on the right beats first, then listen.',
+  post_built: 'Fill every outlined spot on the plot with a block first.',
   wrong_stage: 'That is not ready yet.',
 };
 
@@ -305,8 +326,8 @@ export class Game {
   gates: readonly number[] = WHEEL_DEVICE.shares.map(() => 0);
   /** tries at opening the gates with a share that does not work (after two, the panel offers to deal them out) */
   private gateTries = 0;
-  /** the listening station's cups while the child hangs them (not saved: after a reload the board starts empty) */
-  cups: readonly boolean[] = emptyBoard(CHIME_RHYTHM);
+  /** each board's cups while the child hangs them, by quest (not saved: after a reload a board starts empty) */
+  private readonly boardCups = new Map<string, readonly boolean[]>();
   /** tries at listening with a board that is not right (after two, the panel offers to listen along slowly) */
   private listenTries = 0;
   /** where a companion that follows the explorer is walking (not saved: after a reload it starts right behind them) */
@@ -730,6 +751,56 @@ export class Game {
     return this.listen()?.kind === 'listening';
   }
 
+  /** Test builds only: chapter 2's second quest played through (after finishNotes): crow, shutter, question, knock row, latch. */
+  finishOrchestraForTest(): boolean {
+    for (const [x, z, id] of [[17.6, 28.8, 'npc_crow'], [29.5, 24.6, 'poi_mill_shutter'], [22.6, 28.4, LISTENING_STATION]] as const) {
+      this.placeAvatarForTest(x, z);
+      this.interact(id);
+    }
+    const view = this.openChallenge('knock_plan');
+    if (view) this.submitChallenge('knock_plan', view.variant.answer.map(rationalText));
+    this.applyChallenge('knock_plan');
+    this.helpCups();
+    if (this.listen()?.kind !== 'listening') return false;
+    this.placeAvatarForTest(29.5, 24.6);
+    this.interact('poi_mill_shutter');
+    return this.story.flags.includes('shutter_latched');
+  }
+
+  /** Test builds only: chapter 2's third quest played through (after finishOrchestra): hedgehog, plot, question, the 12 blocks placed with the build rules, the bells. */
+  finishPostForTest(): boolean {
+    for (const [x, z, id] of [[23.9, 24.0, 'npc_hedgehog'], [48.5, 24.4, 'poi_post_plot'], [48.5, 24.4, 'poi_post_plot']] as const) {
+      this.placeAvatarForTest(x, z);
+      this.interact(id);
+    }
+    const view = this.openChallenge(SECOND_POST_PROJECT.challenge);
+    if (view) this.submitChallenge(SECOND_POST_PROJECT.challenge, view.variant.answer.map(rationalText));
+    this.applyChallenge(SECOND_POST_PROJECT.challenge);
+    this.placeAvatarForTest(48.5, 24.4);
+    for (const cell of secondPostCells()) {
+      const r = applyEdit(this.world, { type: 'place', commandId: `test-post-${cellKey(cell)}`, expectedRevision: this.world.revision, cell, material: 'timber', rotation: 0 }, this.buildContext());
+      if (r.kind !== 'applied') return false;
+      this.world = r.state;
+    }
+    this.events.worldChanged(this.world);
+    return this.interact('poi_post_plot')?.completed != null && questDone(STORY, this, SECOND_POST_PROJECT.quest);
+  }
+
+  /** Test builds only: chapter 2's last quest played through (after finishPost): hedgehog, records question, the record row, the third mark. */
+  finishRecordForTest(): boolean {
+    for (const [x, z, id] of [[23.9, 24.0, 'npc_hedgehog'], [22.6, 28.4, LISTENING_STATION]] as const) {
+      this.placeAvatarForTest(x, z);
+      this.interact(id);
+    }
+    const view = this.openChallenge('record_plan');
+    if (view) this.submitChallenge('record_plan', view.variant.answer.map(rationalText));
+    this.applyChallenge('record_plan');
+    this.helpCups();
+    if (this.listen()?.kind !== 'listening') return false;
+    this.interact(LISTENING_STATION);
+    return this.story.flags.includes('chapter2_complete');
+  }
+
   tryEditForTest(cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }): CommandResult {
     const full: EditCommand = cmd.type === 'remove'
       ? { type: 'remove', cell: cmd.cell, commandId: `test:${++this.commandCounter}`, expectedRevision: this.world.revision }
@@ -876,7 +947,7 @@ export class Game {
     for (const n of STORY.npcs) consider(n.id, npcPlace(n, this.story).position, n.talkRadius, `Talk to the ${n.roleLabel.toLowerCase()}`);
     const playing = this.playableEncounter();
     for (const p of STORY.inspectables) {
-      const label = p.id === WHEEL_TANK && this.waterReady() ? 'Share the water' : p.id === LISTENING_STATION && this.boardReady() ? 'Hang the cups' : playing?.story.target === p.id ? playing.story.actionLabel : p.actionLabel;
+      const label = p.id === WHEEL_TANK && this.waterReady() ? 'Share the water' : this.activeBoard()?.target === p.id ? 'Hang the cups' : playing?.story.target === p.id ? playing.story.actionLabel : p.actionLabel;
       consider(p.id, p.position, p.radius, label);
     }
     for (const h of this.habitatPlaces()) consider(h.id, [h.x, 0, h.z], HABITAT_REACH, h.label);
@@ -895,7 +966,7 @@ export class Game {
     // the plan for the water is ready: the tank's gates are set in their own panel (opening them finishes the quest)
     if (t.id === WHEEL_TANK && this.waterReady()) return { target: t.id, lines: [], challenge: null, completed: null, water: true, encounter: null };
     // the beat plan is done: the cups are hung in the station's own panel (listening with them finishes the quest)
-    if (t.id === LISTENING_STATION && this.boardReady()) return { target: t.id, lines: [], challenge: null, completed: null, water: false, board: true, encounter: null };
+    if (this.activeBoard()?.target === t.id) return { target: t.id, lines: [], challenge: null, completed: null, water: false, board: true, encounter: null };
     const finished = this.finishAt(t.id);
     if (finished) return { target: t.id, ...finished, challenge: null, water: false, encounter: null };
     const c = storyInteract(STORY, this.story, t.id);
@@ -967,8 +1038,12 @@ export class Game {
       return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: false, habitatPlaced: this.habitats(home).length > 0 };
     }
     const won = [...STORY.encounters.values()].some((e) => e.quest === questId && this.encounter?.id === e.id && this.encounter.state.outcome === 'won');
-    if (questId === NOTES_QUEST) {
-      return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: false, patternMatched: checkBoard(CHIME_RHYTHM, this.cups).ok };
+    if (project === SECOND_POST_PROJECT.id) {
+      return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: false, postBuilt: this.postBuilt() };
+    }
+    const board = BOARDS.find((b) => b.quest === questId);
+    if (board) {
+      return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: false, patternMatched: checkBoard(board.rhythm, this.cupsOf(board)).ok };
     }
     if (questId === WHEEL_QUEST) {
       return {
@@ -1063,24 +1138,48 @@ export class Game {
 
   // ------------------------------------------------------ listening station
 
-  /** The board can be set: the beat plan is done (its token is held, not yet used) and the station is not listening yet. */
+  /** The board being set now: its plan is done (its token is held, not yet used) and its quest is not paid. */
+  activeBoard(): BoardDef | null {
+    return BOARDS.find((b) => {
+      const t = this.tokenFor(b.challenge);
+      return this.story.quests[b.quest]?.stage === 'cups' && !!t && !t.consumed && !questDone(STORY, this, b.quest);
+    }) ?? null;
+  }
+
   boardReady(): boolean {
-    const t = this.tokenFor(LISTEN_PLAN.id);
-    return this.story.quests[NOTES_QUEST]?.stage === 'cups' && !!t && !t.consumed && !questDone(STORY, this, NOTES_QUEST);
+    return this.activeBoard() !== null;
   }
 
-  /** Hang or take down the cup on one beat (1-based). Null when the board cannot be set right now. */
+  private cupsOf(b: BoardDef): readonly boolean[] {
+    return this.boardCups.get(b.quest) ?? emptyBoard(b.rhythm);
+  }
+
+  /** The cups on the board being set (an empty board when none is). */
+  get cups(): readonly boolean[] {
+    const b = this.activeBoard();
+    return b ? this.cupsOf(b) : emptyBoard(CHIME_RHYTHM);
+  }
+
+  /** What the board being set listens for (the chime-wings, or the shutter). */
+  boardRhythm(): BoardDef['rhythm'] | null {
+    return this.activeBoard()?.rhythm ?? null;
+  }
+
+  /** Hang or take down the cup on one beat (1-based). Null when no board can be set right now. */
   toggleCup(beat: number): readonly boolean[] | null {
-    if (!this.boardReady()) return null;
-    this.cups = toggleBeat(CHIME_RHYTHM, this.cups, beat);
-    return this.cups;
+    const b = this.activeBoard();
+    if (!b) return null;
+    const next = toggleBeat(b.rhythm, this.cupsOf(b), beat);
+    this.boardCups.set(b.quest, next);
+    return next;
   }
 
-  /** Listen along slowly: the cups go on one at a time where the chime-wings chime (every step, for the panel to show). */
+  /** Listen along slowly: the cups go on one at a time on the beats that sound (every step, for the panel to show). */
   helpCups(): (readonly boolean[])[] {
-    if (!this.boardReady()) return [];
-    const steps = cupSteps(CHIME_RHYTHM);
-    this.cups = steps.at(-1) ?? this.cups;
+    const b = this.activeBoard();
+    if (!b) return [];
+    const steps = cupSteps(b.rhythm);
+    this.boardCups.set(b.quest, steps.at(-1) ?? this.cupsOf(b));
     return steps;
   }
 
@@ -1092,23 +1191,51 @@ export class Game {
    * reward paid once).
    */
   listen(): ListenResult | null {
-    if (!this.boardReady()) return null;
-    const check = checkBoard(CHIME_RHYTHM, this.cups);
+    const b = this.activeBoard();
+    if (!b) return null;
+    const check = checkBoard(b.rhythm, this.cupsOf(b));
     if (!check.ok) {
       this.listenTries += 1;
-      return { kind: 'refused', check, text: boardFeedback(CHIME_RHYTHM, check), offerHelp: this.listenTries >= 2 };
+      return { kind: 'refused', check, text: boardFeedback(b.rhythm, check), offerHelp: this.listenTries >= 2 };
     }
-    const r = this.finishAt(LISTENING_STATION);
+    const r = this.finishAt(b.target);
     if (!r || r.lines.length === 0) return null;
     this.listenTries = 0;
+    this.boardCups.delete(b.quest);
     return { kind: 'listening', lines: r.lines, receipt: r.completed };
   }
 
-  /** The station as the view draws it: the board being set, or every chiming beat cupped once it listens. */
+  /** The station as the view draws it: each row as it is being set, or all its beats once its quest is paid. */
   stationView(): StationView {
-    const listening = questDone(STORY, this, NOTES_QUEST);
-    const chimes = chimeBeats(CHIME_RHYTHM);
-    return { listening, cups: listening ? cupSteps(CHIME_RHYTHM).at(-1)! : this.cups, chimes };
+    const [chime, shutter] = BOARDS as [BoardDef, BoardDef];
+    const listening = questDone(STORY, this, chime.quest);
+    const knocksSet = questDone(STORY, this, shutter.quest);
+    return {
+      listening,
+      cups: listening ? cupSteps(CHIME_RHYTHM).at(-1)! : this.cupsOf(chime),
+      chimes: chimeBeats(CHIME_RHYTHM),
+      knocks: knocksSet ? cupSteps(SHUTTER_RHYTHM).at(-1)! : this.cupsOf(shutter),
+      knockBeats: chimeBeats(SHUTTER_RHYTHM),
+      knocksSet,
+      shutter: this.story.flags.includes('shutter_latched') ? 'latched' : this.story.flags.includes('orchestra_started') ? 'knocking' : 'still',
+      post: this.postView(),
+    };
+  }
+
+  /** Every cell of the second listening post holds something the explorer placed (looked up in the world, never a counter). */
+  postBuilt(): boolean {
+    return secondPostCells().every((c) => this.world.edits.has(cellKey(c)));
+  }
+
+  private postView(): PostView {
+    const q = this.story.quests[SECOND_POST_PROJECT.quest];
+    const paid = questDone(STORY, this, SECOND_POST_PROJECT.quest);
+    const building = !paid && !!q && (q.stage === 'plan' || q.stage === 'build');
+    return {
+      stakes: this.story.flags.includes('post_started'),
+      outline: building ? secondPostCells().map((c) => !this.world.edits.has(cellKey(c))) : [],
+      bells: paid && this.postBuilt(),
+    };
   }
 
   /** The wheel, the tank and the troughs as the view draws them: all the water in the tank until the gates are opened. */

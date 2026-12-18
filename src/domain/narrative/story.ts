@@ -55,8 +55,8 @@ export interface JournalDef {
  * bridge.completion_requires, plus the wheel's "commit only actual correct
  * allocation": every stored unit reaches a branch, each branch gets its share).
  */
-export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection' | 'allocation_matched' | 'encounter_won' | 'habitat_placed' | 'pattern_matched';
-export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection', 'allocation_matched', 'encounter_won', 'habitat_placed', 'pattern_matched'];
+export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection' | 'allocation_matched' | 'encounter_won' | 'habitat_placed' | 'pattern_matched' | 'post_built';
+export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection', 'allocation_matched', 'encounter_won', 'habitat_placed', 'pattern_matched', 'post_built'];
 
 /**
  * How a quest is finished: one atomic transaction, run when the player talks

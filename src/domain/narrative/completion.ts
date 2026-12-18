@@ -37,6 +37,8 @@ export interface CompletionFacts {
   readonly habitatPlaced?: boolean;
   /** the listening station's cups hang on exactly the beats that chime (rhythm.ts) */
   readonly patternMatched?: boolean;
+  /** every outlined cell of the second listening post holds a block (chapter 2, quest 3; looked up in the world) */
+  readonly postBuilt?: boolean;
 }
 
 export type Missing = CompletionRequirement | 'wrong_stage';
@@ -68,6 +70,7 @@ export function completeQuest(defs: StoryDefs, questId: string, s: QuestSnapshot
     encounter_won: facts.encounterWon,
     habitat_placed: facts.habitatPlaced === true,
     pattern_matched: facts.patternMatched === true,
+    post_built: facts.postBuilt === true,
   };
   const missing = c.requires.filter((r) => !holds[r]);
   // a quest with a question needs its plan's token (one without, such as a habitat, needs none)
