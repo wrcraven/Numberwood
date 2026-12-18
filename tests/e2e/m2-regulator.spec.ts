@@ -137,7 +137,9 @@ test.describe('M2 the old regulator', () => {
     expect((await readConversation(page)).join(' ')).toMatch(/fade away/);
     s = await snap(page);
     expect(s.regulator).toMatchObject({ calm: true, drawn: { calm: true, litMarks: 0 } });
-    await expect(page.locator('#objective-title')).toHaveText('The thump has stopped');
+    // with the calm heard, the next quest appears: something is scratching behind the regulator's little flap (D68)
+    await expect(page.locator('#objective-title')).toHaveText('A small friend in the moss');
+    expect(s.goal?.id).toBe('poi_regulator_flap');
     expect(await thumpsOverAPeriod(page)).toBe(0);
     await expect.poll(async () => (await snap(page)).look, { timeout: 10_000 }).toBeNull(); // back to the explorer
 
