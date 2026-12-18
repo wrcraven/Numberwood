@@ -24,6 +24,16 @@
         { "flag": "crossed", "position": [35.4, 2, 23.6], "facing": 3.1416 },
         { "flag": "regulator_found", "position": [41.4, 2, 21.6], "facing": 2.81 }
       ]
+    },
+    {
+      "id": "npc_hedgehog",
+      "role_label": "Hedgehog",
+      "species": "hedgehog",
+      "position": [23.9, 2, 25.4],
+      "facing": -1.9,
+      "talk_radius": 2.0,
+      "fallback_lines": ["Shh. Can you hear a little chime? Three notes, then nothing. Maybe it is only me."],
+      "stations": []
     }
   ],
   "inspectables": [
@@ -33,7 +43,8 @@
     { "id": "poi_troughs", "position": [36.6, 2, 21.8], "radius": 3.0, "action_label": "Look at the garden troughs" },
     { "id": "poi_tank", "position": [32.0, 2, 21.4], "radius": 2.2, "action_label": "Look at the water tank" },
     { "id": "poi_regulator", "position": [42.5, 2, 19.9], "radius": 2.4, "action_label": "Look at the old stone box" },
-    { "id": "poi_regulator_flap", "position": [43.6, 2, 19.8], "radius": 1.3, "action_label": "Look at the little flap" }
+    { "id": "poi_regulator_flap", "position": [43.6, 2, 19.8], "radius": 1.3, "action_label": "Look at the little flap" },
+    { "id": "poi_mark_stone", "position": [25.4, 2, 23.9], "radius": 1.6, "action_label": "Look at the flat stone" }
   ],
   "journal_entries": [
     { "id": "j_gap", "kind": "observation", "text": "The crossing is missing two rows of six deck planks. The water underneath is too deep to wade." },
@@ -56,9 +67,12 @@
     { "id": "j_regulator_steady", "kind": "observation", "text": "The regulator is calm: its thump came down to zero, and no more rings spread across the stream." },
     { "id": "j_moss_freed", "kind": "observation", "text": "A moss carrier was stuck inside the old regulator, behind a little flap. It is about the size of a teacup, with moss and tiny ferns growing on its back." },
     { "id": "j_moss_theory", "kind": "theory", "text": "The field mouse thinks the thumping rattled the flap shut while the moss carrier was napping inside. Moss carriers like a shady, damp nook." },
-    { "id": "j_moss_home", "kind": "observation", "text": "The moss carrier has moved into the moss nook on my meadow. It peeks out whenever I come by." }
+    { "id": "j_moss_home", "kind": "observation", "text": "The moss carrier has moved into the moss nook on my meadow. It peeks out whenever I come by." },
+    { "id": "j_inventor_sorry", "kind": "report", "text": "The inventor says the backward wheel was efficient at the wrong thing. Next time, the inventor will ask the gardens before improving them." },
+    { "id": "j_mark_seen", "kind": "observation", "text": "A circle with three dots inside, in a triangle, is carved into a flat stone by the picnic meadow. The same mark is on the regulator's little flap." },
+    { "id": "j_mark_theory", "kind": "theory", "text": "The hedgehog thinks the mark turns up wherever something has gone wrong, and wonders if it is happening somewhere else too." }
   ],
-  "flags": ["met_inventor", "gap_inspected", "heard_thrum", "plan_requested", "plan_resolved", "deck_laid", "crossing_open", "crossed", "wheel_seen", "troughs_seen", "wheel_plan_requested", "wheel_plan_resolved", "wheel_fixed", "inventor_wheel_heard", "regulator_found", "regulator_steady", "regulator_thanked", "moss_freed", "moss_home"],
+  "flags": ["met_inventor", "gap_inspected", "heard_thrum", "plan_requested", "plan_resolved", "deck_laid", "crossing_open", "crossed", "wheel_seen", "troughs_seen", "wheel_plan_requested", "wheel_plan_resolved", "wheel_fixed", "inventor_wheel_heard", "regulator_found", "regulator_steady", "regulator_thanked", "moss_freed", "moss_home", "inventor_sorry", "hedgehog_met", "chapter1_complete"],
   "quests": [
     {
       "id": "q_bridge_01",
@@ -153,6 +167,23 @@
       "initial_stage": "free",
       "reward_receipt_id": "rcpt_q_moss_01_v1",
       "completion": { "stage": "home", "project": "moss_habitat_01", "challenge": null, "event": "ev_moss_home", "reward_xp": 20, "requires": ["habitat_placed"] }
+    },
+    {
+      "id": "q_return_01",
+      "title": "Back across the stream",
+      "done_title": "Chapter 1 complete",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "moss_home",
+      "why_the_child_cares": "Everyone is getting ready for the gathering, the inventor has something to say, and the quiet hedgehog has noticed something strange.",
+      "stages": [
+        { "id": "inventor", "objective": "Go back to the hollow-tree workshop and tell the inventor how things went.", "target": "npc_inventor" },
+        { "id": "hedgehog", "objective": "The hedgehog by the picnic meadow wants to show you something.", "target": "npc_hedgehog" },
+        { "id": "mark", "objective": "Look closely at the flat stone the hedgehog found.", "target": "poi_mark_stone" },
+        { "id": "done", "objective": "Chapter 1 is complete! Build on your meadow, visit the moss carrier, and explore. More adventures are on the way.", "target": null }
+      ],
+      "initial_stage": "inventor",
+      "reward_receipt_id": "rcpt_q_return_01_v1"
     }
   ],
   "triggers": [
@@ -177,6 +208,66 @@
         { "speaker": "npc_inventor", "text": "Could you look at the gap and tell me what is missing? I would look myself, but I am busy building a plank-launcher." }
       ],
       "effects": { "set_stage": { "quest": "q_bridge_01", "stage": "inspect" }, "add_flags": ["met_inventor"], "add_journal": ["j_flood"] }
+    },
+    {
+      "id": "t_inventor_sorry",
+      "target": "npc_inventor",
+      "when": { "quest": "q_return_01", "stage_in": ["inventor"], "flags_all": ["moss_home"] },
+      "lines": [
+        { "speaker": "npc_inventor", "text": "A moss carrier, living on your meadow? And the thump, gone? You have been busy!" },
+        { "speaker": "npc_inventor", "text": "I have been thinking. My wheel was very good at pushing water the wrong way. Good at the wrong thing is not really good, is it?" },
+        { "speaker": "npc_inventor", "text": "Next time, I will ask the gardens before I improve them. Oh, and the hedgehog was asking for you, over by the picnic." }
+      ],
+      "effects": { "add_flags": ["inventor_sorry"], "add_journal": ["j_inventor_sorry"], "advance_if": { "quest": "q_return_01", "from": ["inventor"], "to": "hedgehog" } }
+    },
+    {
+      "id": "t_hedgehog_mark",
+      "target": "npc_hedgehog",
+      "when": { "quest": "q_return_01", "stage_in": ["hedgehog"] },
+      "lines": [
+        { "speaker": "npc_hedgehog", "text": "Oh, hello! I hope I am not bothering you. I keep hearing a little chime, always three notes." },
+        { "speaker": "npc_hedgehog", "text": "And I keep finding the same mark. There is one on that flat stone. Will you look?" }
+      ],
+      "effects": { "add_flags": ["hedgehog_met"], "advance_if": { "quest": "q_return_01", "from": ["hedgehog"], "to": "mark" } }
+    },
+    {
+      "id": "t_hedgehog_wait",
+      "target": "npc_hedgehog",
+      "when": { "quest": "q_return_01", "stage_in": ["mark"] },
+      "lines": [
+        { "speaker": "npc_hedgehog", "text": "The flat stone, just over there. Look closely." }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_hedgehog_after",
+      "target": "npc_hedgehog",
+      "when": { "quest": "q_return_01", "stage_in": ["done"] },
+      "lines": [
+        { "speaker": "npc_hedgehog", "text": "I will keep listening for the chimes. Tell me if you ever find that mark somewhere else." }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_mark_stone",
+      "target": "poi_mark_stone",
+      "when": { "quest": "q_return_01", "stage_in": ["mark"] },
+      "lines": [
+        { "speaker": null, "text": "A circle is carved into the stone, with three dots inside it, in a triangle." },
+        { "speaker": "npc_hedgehog", "text": "It is on the regulator's little flap too. I checked. Both places had something go wrong." },
+        { "speaker": "npc_hedgehog", "text": "Do you think it could be happening somewhere else, too?" },
+        { "speaker": null, "text": "Chapter 1 is complete! Your meadow, your moss carrier and the whole woodland are yours to explore." }
+      ],
+      "effects": { "add_flags": ["chapter1_complete"], "add_journal": ["j_mark_seen", "j_mark_theory"], "advance_if": { "quest": "q_return_01", "from": ["mark"], "to": "done" } }
+    },
+    {
+      "id": "t_mark_stone_again",
+      "target": "poi_mark_stone",
+      "when": {},
+      "lines": [
+        { "speaker": null, "text": "An old flat stone with a carved circle and three dots inside, like the mark on the regulator's flap." }
+      ],
+      "effects": {}
     },
     {
       "id": "t_inventor_waiting",

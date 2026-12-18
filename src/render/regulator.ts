@@ -16,6 +16,7 @@
 import * as THREE from 'three';
 import { BANK, PULSE, REGULATOR_SITE } from '../content/woodland.ts';
 import { merged, put, std, tint } from './waterworks.ts';
+import { carvedMark } from './mark.ts';
 
 export interface RegulatorFrame {
   /** its quest is done: no more thumps, a soft even glow */
@@ -135,7 +136,11 @@ export function buildRegulator(): Regulator {
   const door = new THREE.Mesh(put(new THREE.BoxGeometry(0.035, 0.3, 0.34), 0, -0.15, 0), std(0x9a7448, { roughness: 0.85 }));
   const latch = new THREE.Mesh(put(new THREE.BoxGeometry(0.03, 0.05, 0.08), 0.03, -0.26, 0), std(0xc0913c, { metalness: 0.55, roughness: 0.4 }));
   door.castShadow = true;
-  flap.add(door, latch);
+  // the same carved mark as the hedgehog's stone, on the flap's outside (D69)
+  const mark = carvedMark(0.075, 0x5a3f22);
+  mark.rotation.z = -Math.PI / 2;
+  mark.position.set(0.02, -0.14, 0);
+  flap.add(door, latch, mark);
   box.add(flapFrame, flapHole, flap);
   let flapAngle = 0;
 

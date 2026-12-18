@@ -3,7 +3,8 @@
  "voices": {
   "narrator": "designed voice, refs/narrator.flac",
   "npc_inventor": "designed voice, refs/npc_inventor.flac",
-  "npc_field_mouse": "designed voice, refs/npc_field_mouse.flac"
+  "npc_field_mouse": "designed voice, refs/npc_field_mouse.flac",
+  "npc_hedgehog": "designed voice, refs/npc_hedgehog.flac"
  },
  "clips": {
   "npc_inventor|Oh! A new neighbor, and you have already looked at my crossing.": [
@@ -29,6 +30,54 @@
   "npc_inventor|Could you look at the gap and tell me what is missing? I would look myself, but I am busy building a plank-launcher.": [
    "60f293effd2b",
    6.661
+  ],
+  "npc_inventor|A moss carrier, living on your meadow? And the thump, gone? You have been busy!": [
+   "4f983751200d",
+   5.373
+  ],
+  "npc_inventor|I have been thinking. My wheel was very good at pushing water the wrong way. Good at the wrong thing is not really good, is it?": [
+   "b3fc654f4072",
+   7.316
+  ],
+  "npc_inventor|Next time, I will ask the gardens before I improve them. Oh, and the hedgehog was asking for you, over by the picnic.": [
+   "e10d6f37c6c9",
+   7.004
+  ],
+  "npc_hedgehog|Oh, hello! I hope I am not bothering you. I keep hearing a little chime, always three notes.": [
+   "d2e093bf27f0",
+   6.912
+  ],
+  "npc_hedgehog|And I keep finding the same mark. There is one on that flat stone. Will you look?": [
+   "3012bc90c059",
+   5.64
+  ],
+  "npc_hedgehog|The flat stone, just over there. Look closely.": [
+   "57d1bdce64c3",
+   3.432
+  ],
+  "npc_hedgehog|I will keep listening for the chimes. Tell me if you ever find that mark somewhere else.": [
+   "39c06024be79",
+   5.549
+  ],
+  "narrator|A circle is carved into the stone, with three dots inside it, in a triangle.": [
+   "7ac74f6c9d67",
+   6.664
+  ],
+  "npc_hedgehog|It is on the regulator's little flap too. I checked. Both places had something go wrong.": [
+   "0ae956a18ffa",
+   6.194
+  ],
+  "npc_hedgehog|Do you think it could be happening somewhere else, too?": [
+   "5c9b21786a0d",
+   2.958
+  ],
+  "narrator|Chapter 1 is complete! Your meadow, your moss carrier and the whole woodland are yours to explore.": [
+   "79cbc9d672d1",
+   7.556
+  ],
+  "narrator|An old flat stone with a carved circle and three dots inside, like the mark on the regulator's flap.": [
+   "ac3ba27b5500",
+   7.289
   ],
   "npc_inventor|The crossing is just up the path, by the stream. Count what is missing while I keep launching. Carefully!": [
    "85a93571ba77",

@@ -7,7 +7,7 @@ import { paintName, PALETTE_IDS } from '../content/palette.ts';
 import { PIECE_BY_ID } from '../content/catalog.ts';
 import type { CompanionDef } from '../domain/narrative/story.ts';
 import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT } from '../content/woodland.ts';
-import { BRIDGE_QUEST, REGULATOR_QUEST, STORY, WHEEL_QUEST, WHEEL_TANK } from '../content/story.ts';
+import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, REGULATOR_QUEST, STORY, WHEEL_QUEST, WHEEL_TANK } from '../content/story.ts';
 import {
   applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, npcPlace, questOpen,
   type EncounterStoryDef, type Line, type StoryState, type WalkerDef,
@@ -82,6 +82,8 @@ export interface GameEvents {
   carry?(kind: 'picked_up' | 'laid' | 'full', cell?: Vec3i): void;
   /** a quest was finished and its reward paid (exactly once) */
   rewarded?(receipt: Receipt): void;
+  /** the chapter's last conversation has just been had (once) */
+  chapterComplete?(): void;
 }
 
 /** A resident out on an authored route, as the view draws it. */
@@ -662,6 +664,19 @@ export class Game {
     return this.story.flags.includes('regulator_thanked');
   }
 
+  /** Test builds only: the moss carrier freed and moved into a nook on the meadow (after finishRegulator). */
+  finishMossForTest(): boolean {
+    this.placeAvatarForTest(43.6, 19.8);
+    this.interact('poi_regulator_flap');
+    const cell: Vec3i = [0, BANK, 2];
+    const r = applyEdit(this.world, { type: 'place', commandId: 'test-nook', expectedRevision: this.world.revision, cell, material: 'timber', shape: 'moss_nook', rotation: 0, color: null }, this.buildContext());
+    if (r.kind !== 'applied') return false;
+    this.world = r.state;
+    this.events.worldChanged(this.world);
+    this.placeAvatarForTest(0.5, 4.2);
+    return this.interact()?.completed !== null && this.questFinished('q_moss_01');
+  }
+
   tryEditForTest(cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }): CommandResult {
     const full: EditCommand = cmd.type === 'remove'
       ? { type: 'remove', cell: cmd.cell, commandId: `test:${++this.commandCounter}`, expectedRevision: this.world.revision }
@@ -832,9 +847,11 @@ export class Game {
     const trig = c.triggerId ? STORY.triggers.find((x) => x.id === c.triggerId) : undefined;
     if (c.changed) {
       const joined = STORY.companions.filter((m) => !this.story.flags.includes(m.joinsWithFlag) && c.state.flags.includes(m.joinsWithFlag));
+      const chapterDone = !this.story.flags.includes(CHAPTER_COMPLETE_FLAG) && c.state.flags.includes(CHAPTER_COMPLETE_FLAG);
       this.story = c.state;
       this.refreshNpcs();
       this.persist();
+      if (chapterDone) this.events.chapterComplete?.();
       for (const m of joined) this.events.message(`New in your builder's kit: the ${PIECE_BY_ID.get(m.habitat.piece as ShapeId)?.label ?? m.habitat.piece}, on the Home shelf.`, 'info');
     }
     const challenge = trig?.effects.requestChallenge ?? null;

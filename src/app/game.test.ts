@@ -153,12 +153,13 @@ function finishingGame(save: Save, backend = new MemoryBackend()) {
   const store = new SaveStore(backend, ctx);
   const rewards: Receipt[] = [];
   const messages: string[] = [];
+  const chapters: number[] = [];
   let t = 50_000;
   const game = new Game({
     region: WOODLAND, store, clock: { now: () => (t += 10) }, save, profileId: 'local-1a2b3c4d', settings,
-    events: { worldChanged: () => {}, saveStatus: () => {}, message: (m) => messages.push(m), moveEvents: () => {}, rewarded: (r) => rewards.push(r) },
+    events: { worldChanged: () => {}, saveStatus: () => {}, message: (m) => messages.push(m), moveEvents: () => {}, rewarded: (r) => rewards.push(r), chapterComplete: () => chapters.push(1) },
   });
-  return { game, store, backend, rewards, messages };
+  return { game, store, backend, rewards, messages, chapters };
 }
 const still = { x: 0, z: 0, jump: false };
 
@@ -753,8 +754,8 @@ describe('the moss carrier and its nook (slice beat 7, D68)', () => {
     expect(game.progress.xp).toBe(160);
     expect(game.story.quests['q_moss_01']!.stage).toBe('done');
     expect(game.story.journal.at(-1)).toBe('j_moss_home');
-    expect(game.goal()).toBeNull(); // the story rests
-    expect(game.objective()).toMatch(/lives in its nook/);
+    expect(game.goal()?.id).toBe('npc_inventor'); // the chapter's last steps begin
+    expect(game.objective()).toMatch(/tell the inventor how things went/);
     expect(game.companionHome()).toEqual({ cell: NOOK, rotation: 0 });
     // it sits at the nook's open end, looking out, and stays there while the explorer walks off
     walkTo(game, 6.5, 6.5, 1);
@@ -804,6 +805,79 @@ describe('the moss carrier and its nook (slice beat 7, D68)', () => {
     game.interact();
     expect(game.finishQuest('q_moss_01')).toMatchObject({ kind: 'not_ready', missing: ['habitat_placed'] });
     expect(game.progress.xp).toBe(140);
+  });
+});
+
+/** A save where the moss carrier has just moved into its nook (quest 4 paid). */
+async function mossHomeSave(): Promise<Save> {
+  const { game } = finishingGame(await regulatorDoneSave());
+  game.placeAvatarForTest(43.6, 19.8);
+  game.interact();
+  game.placeAvatarForTest(-10.5, -12.5);
+  game.setBuildActive(true);
+  Object.assign(game.build, { tool: 'place', shape: 'moss_nook', material: 'timber', color: null, rotation: 0 });
+  at(game, NOOK);
+  game.setBuildActive(false);
+  game.placeAvatarForTest(0.5, 4.2);
+  if (!game.interact()?.completed) throw new Error('the moss carrier did not move in');
+  await game.flush();
+  return { ...game.snapshot(), schemaVersion: 9, writeCount: 5 };
+}
+
+const said = (r: { lines: readonly { text: string }[] } | null) => (r?.lines ?? []).map((l) => l.text).join(' ');
+
+describe('the chapter ending (slice beat 8, D69)', () => {
+  it('before its time the hedgehog only wonders about chimes, and the stone is just a stone', async () => {
+    const { game } = finishingGame(await regulatorDoneSave());
+    game.placeAvatarForTest(23.9, 24.0);
+    expect(game.nearbyTarget()).toEqual({ id: 'npc_hedgehog', label: 'Talk to the hedgehog' });
+    expect(said(game.interact())).toMatch(/Can you hear a little chime/);
+    expect(game.story.flags).not.toContain('hedgehog_met');
+  });
+
+  it('the inventor owns up, the hedgehog shows the mark, and the chapter is complete once; free play goes on', async () => {
+    const { game, backend, chapters, rewards } = finishingGame(await mossHomeSave());
+    expect(game.activeQuestId()).toBe('q_return_01');
+    expect(game.goal()?.id).toBe('npc_inventor');
+    game.placeAvatarForTest(18.6, 7.4);
+    const sorry = game.interact()!;
+    expect(said(sorry)).toMatch(/Good at the wrong thing is not really good/);
+    expect(game.story.journal).toContain('j_inventor_sorry');
+    expect(game.goal()?.id).toBe('npc_hedgehog');
+    expect(game.objective()).toMatch(/hedgehog by the picnic meadow/);
+    game.placeAvatarForTest(23.9, 24.0);
+    expect(said(game.interact())).toMatch(/same mark/);
+    expect(game.goal()?.id).toBe('poi_mark_stone');
+    expect(said(game.interact('npc_hedgehog'))).toMatch(/Look closely/);
+    expect(chapters).toEqual([]);
+    game.placeAvatarForTest(25.4, 22.6);
+    expect(game.nearbyTarget()).toEqual({ id: 'poi_mark_stone', label: 'Look at the flat stone' });
+    const end = game.interact()!;
+    expect(said(end)).toMatch(/somewhere else, too\?.*Chapter 1 is complete!/);
+    expect(chapters).toEqual([1]);
+    expect(game.story.flags).toContain('chapter1_complete');
+    expect(game.story.journal).toEqual(expect.arrayContaining(['j_mark_seen', 'j_mark_theory']));
+    expect(game.story.quests['q_return_01']!.stage).toBe('done');
+    expect(game.goal()).toBeNull(); // the story rests; free play goes on
+    expect(game.objective()).toMatch(/Chapter 1 is complete!/);
+    expect(game.progress.xp).toBe(160); // the slice's total: the ending pays no XP of its own
+    expect(rewards).toEqual([]);
+    // again: no second ending
+    expect(said(game.interact())).toMatch(/like the mark on the regulator's flap/);
+    game.placeAvatarForTest(23.9, 24.0);
+    expect(said(game.interact())).toMatch(/keep listening for the chimes/);
+    expect(chapters).toEqual([1]);
+    // building still works after the end
+    game.placeAvatarForTest(-10.5, -12.5);
+    game.setBuildActive(true);
+    Object.assign(game.build, { tool: 'place', shape: 'cube', material: 'timber', color: null, rotation: 0 });
+    expect(at(game, [4, 2, 4])?.kind).toBe('applied');
+    await game.flush();
+    const later = await reloadGame(backend);
+    expect(later.game.story.quests['q_return_01']!.stage).toBe('done');
+    expect(later.game.goal()).toBeNull();
+    expect(later.game.progress.xp).toBe(160);
+    expect(later.game.companionHome()).toEqual({ cell: NOOK, rotation: 0 });
   });
 });
 

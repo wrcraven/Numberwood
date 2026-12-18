@@ -55,6 +55,18 @@ CAST: dict[str, dict] = {
         'seed': 3,
         'wpm': {None: 160},
     },
+    # THE HEDGEHOG (D69): quiet and watchful, notices what others miss (three-note chimes,
+    # a carved mark); shy, never sure it is worth bothering you; a different register from
+    # the two female voices and the inventor's baritone.
+    'npc_hedgehog': {
+        'design': ('A quiet, shy young man in his twenties, a cartoon hedgehog: a soft-spoken, gentle, calm '
+                   'male voice in a low-medium register, a little husky. He speaks slowly and a little hesitantly, '
+                   'thoughtful and kind, with small pauses as if listening for something far away.'),
+        'ref_text': ('Oh, hello. I hope I am not bothering you. Do you hear that little chime? Three notes, '
+                     'then nothing. I always seem to notice the small things.'),
+        'seed': 8,
+        'wpm': {None: 140},
+    },
 }
 
 MAX_STRETCH = 1.2

@@ -89,7 +89,7 @@ test.describe('M2 the moss carrier', () => {
     expect(s.progress.xp).toBe(160);
     expect(s.story.quests[QUEST]!.stage).toBe('done');
     expect(s.companionHome?.cell).toEqual(cell);
-    await expect(page.locator('#objective-title')).toHaveText('The moss carrier has a home');
+    await expect(page.locator('#objective-title')).toHaveText('Back across the stream'); // the chapter's last steps (D69)
     await shot(page, '3-home', info.project.name);
 
     // it stays at home while the explorer walks off; a visit pays nothing; a reload keeps it all

@@ -21,5 +21,9 @@ export const REGULATOR_QUEST = 'q_regulator_01';
 /** the old regulator in the edge of the stream (its encounter is played here) */
 export const REGULATOR_POI = 'poi_regulator';
 export const MOSS_QUEST = 'q_moss_01';
+/** set by the last conversation of the chapter (the hedgehog's mark): the chapter is complete, free play goes on */
+export const CHAPTER_COMPLETE_FLAG = 'chapter1_complete';
+/** the chapter's working title (VERTICAL_SLICE.md), shown when it is complete */
+export const CHAPTER_TITLE = 'A Crossing in the Wrong Direction';
 /** the little flap on the regulator's side, where the moss carrier is stuck */
 export const REGULATOR_FLAP = 'poi_regulator_flap';

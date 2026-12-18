@@ -151,6 +151,14 @@ body.building .objective { display: none; }
   max-height: calc(100dvh - 24px); overflow-y: auto; padding: 18px; z-index: 10;
 }
 .settings h2 { margin-top: 0; }
+.progress { width: min(640px, calc(100vw - 24px)); }
+.progress-summary { font-weight: 700; margin: 6px 0; }
+.progress-table-wrap { overflow-x: auto; margin: 0 0 8px; }
+.progress-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
+.progress-table th, .progress-table td { padding: 6px 6px; border-bottom: 1px solid var(--edge); text-align: center; vertical-align: top; }
+.progress-table th:first-child, .progress-table td:first-child { text-align: left; }
+.progress-table .used { display: block; font-size: 0.78rem; opacity: 0.8; }
+.progress-next { background: #fff3cf; border-radius: 12px; padding: 8px 10px; }
 .toggle { display: flex; gap: 10px; align-items: center; min-height: 48px; font-weight: 600; }
 .toggle input { width: 26px; height: 26px; }
 .keys { padding-left: 18px; line-height: 1.7; }

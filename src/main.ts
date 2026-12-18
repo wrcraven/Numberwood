@@ -2,6 +2,8 @@
  * Bootstrap: capability check → open local save → game controller → view →
  * input/HUD → fixed-step loop. Exposes a read-only test hook only in test builds.
  */
+import { progressReport } from './domain/learning/report.ts';
+import { SKILL_LABEL } from './content/skills.ts';
 import { createFixedStep } from './app/loop.ts';
 import { FrameBudget } from './app/quality.ts';
 import type { Receipt } from './domain/progress/progress.ts';
@@ -10,7 +12,7 @@ import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
 import { isMeadowColumn, PLOT, WOODLAND } from './content/woodland.ts';
-import { BRIDGE_QUEST, REGULATOR_FLAP, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
+import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, CHAPTER_TITLE, REGULATOR_FLAP, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { ENCOUNTERS, REGULATOR, REGULATOR_TEXT } from './content/encounters.ts';
 import { PROJECTS } from './content/projects.ts';
@@ -119,9 +121,12 @@ async function boot(): Promise<void> {
   let firstCrossingPending = false;
   let wheelLookPending = false;
   let regulatorLookPending = false;
-  const showReward = (r: Receipt) => {
-    $('reward-quest').textContent = STORY.quests.get(r.source)?.title ?? '';
-    $('reward-xp').textContent = `+${r.xp} XP`;
+  /** the chapter's last conversation was had: its banner shows once the lines close */
+  let chapterPending = false;
+  const showReward = (r: Receipt | null) => {
+    $('reward-head').textContent = r ? 'Quest complete!' : 'Chapter 1 complete!';
+    $('reward-quest').textContent = r ? (STORY.quests.get(r.source)?.title ?? '') : CHAPTER_TITLE;
+    $('reward-xp').textContent = r ? `+${r.xp} XP` : `${game.progress.xp} XP`;
     rewardEl.hidden = false;
     rewardEl.classList.remove('pop');
     void rewardEl.offsetWidth; // restart the pop
@@ -157,6 +162,7 @@ async function boot(): Promise<void> {
         if (r.source === BRIDGE_QUEST) firstCrossingPending = true; // when the inventor's lines close, the otter sets off and the camera looks
         if (r.source === WHEEL_QUEST) wheelLookPending = true; // the camera looks at the wheel while the lines are read
       },
+      chapterComplete: () => { chapterPending = true; },
     },
   });
   if (savingOff) window.setTimeout(() => say('Saving is not available on this page, so progress lasts until you close it.', 'warn'), 1500);
@@ -366,6 +372,10 @@ async function boot(): Promise<void> {
       const fight = encounterAfterSpeech;
       encounterAfterSpeech = false;
       if (firstCrossingPending) startFirstCrossing();
+      if (chapterPending) {
+        chapterPending = false;
+        showReward(null);
+      }
       if (fight && encounter.show()) return; // the camera keeps looking at the regulator
       if (look?.kind === 'wheel' || look?.kind === 'regulator') look.until = Math.min(look.until, time + 1.2); // a moment more, then back to the explorer
       if (ask && panel.show(ask)) return;
@@ -429,11 +439,13 @@ async function boot(): Promise<void> {
     $('journal-empty').hidden = game.story.journal.length > 0;
     $('journal-done').hidden = game.progress.receipts.length === 0;
     $('journal-xp').textContent = String(game.progress.xp);
+    const chapterLine = document.createElement('li');
+    chapterLine.textContent = `★ Chapter 1 complete: ${CHAPTER_TITLE}`;
     $('journal-quests').replaceChildren(...game.progress.receipts.map((r) => {
       const li = document.createElement('li');
       li.textContent = `✔ ${STORY.quests.get(r.source)?.doneTitle ?? r.source}: +${r.xp} XP`;
       return li;
-    }));
+    }), ...(game.story.flags.includes(CHAPTER_COMPLETE_FLAG) ? [chapterLine] : []));
     journal.hidden = false;
     $('btn-journal-close').focus();
   };
@@ -449,6 +461,44 @@ async function boot(): Promise<void> {
   const closeSettings = () => {
     settings.hidden = true;
     lastFocus?.focus({ preventScroll: true });
+  };
+  // the private progress view (D70): opened from Settings, Back returns there
+  const progressEl = $('progress');
+  const dayText = (at: number) => {
+    const days = Math.round((at - Date.now()) / 86_400_000);
+    return days <= 0 ? 'now' : days === 1 ? 'tomorrow' : `in ${days} days`;
+  };
+  const openProgress = () => {
+    settings.hidden = true;
+    const r = progressReport(game.learning, (id) => SKILL_LABEL.get(id) ?? id);
+    $('progress-summary').textContent = r.finished
+      ? `${r.finished} puzzle${r.finished === 1 ? '' : 's'} finished, ${r.independent} of them on their own.`
+      : '';
+    $('progress-rows').replaceChildren(...r.rows.map((row) => {
+      const tr = document.createElement('tr');
+      tr.dataset.skill = row.skillId;
+      const name = document.createElement('td');
+      name.textContent = row.label;
+      const used = document.createElement('span');
+      used.className = 'used';
+      used.textContent = `Used in: ${row.contexts.map((c) => CHALLENGE_CONTEXTS.find((x) => x.id === c)?.title ?? c).join(', ') || 'not finished yet'}`;
+      name.append(used);
+      const cell = (t: string) => { const td = document.createElement('td'); td.textContent = t; return td; };
+      tr.append(name, cell(String(row.finished)), cell(String(row.independent)), cell(String(row.assisted)), cell(String(row.revealed)), cell(row.finished ? dayText(row.reviewAt) : '-'));
+      return tr;
+    }));
+    $('progress-table').hidden = r.rows.length === 0;
+    $('progress-empty').hidden = r.rows.length > 0;
+    const next = $('progress-next');
+    next.hidden = r.practise.length === 0;
+    next.textContent = r.practise.length ? `Worth another go together: ${r.practise.map((s) => (SKILL_LABEL.get(s) ?? s).toLowerCase()).join('; ')}.` : '';
+    progressEl.hidden = false;
+    $('btn-progress-close').focus();
+  };
+  const closeProgress = () => {
+    progressEl.hidden = true;
+    settings.hidden = false;
+    $('btn-progress').focus();
   };
   // ---------------------------------------------------------------- maths panel and readiness
   const explainer = new ExplainerView({
@@ -577,6 +627,8 @@ async function boot(): Promise<void> {
   };
   $('btn-change-explorer').addEventListener('click', () => { closeSettings(); openCreator(); });
   $('btn-show-intro').addEventListener('click', () => { closeSettings(); showIntro(); });
+  $('btn-progress').addEventListener('click', openProgress);
+  $('btn-progress-close').addEventListener('click', closeProgress);
 
   // sound: read-aloud and music, both changeable in Settings and saved
   const readAloudBox = $<HTMLInputElement>('opt-read-aloud');
@@ -647,7 +699,7 @@ async function boot(): Promise<void> {
   };
 
   const handleAction = (a: Action) => {
-    const modal = !settings.hidden || !journal.hidden || panel.open || water.open || encounter.open || !welcome.hidden || !intro.hidden || creator.open;
+    const modal = !settings.hidden || !progressEl.hidden || !journal.hidden || panel.open || water.open || encounter.open || !welcome.hidden || !intro.hidden || creator.open;
     if (!modal && !(a === 'interact' && !speech.hidden)) look = null; // reading on through the lines (or a panel's keys) keeps the look
     if (modal && a !== 'escape') return;
     switch (a) {
@@ -668,6 +720,7 @@ async function boot(): Promise<void> {
       case 'zoomIn': v.rig.distance = Math.max(CAMERA_LIMITS.minDistance, v.rig.distance - 1); return;
       case 'zoomOut': v.rig.distance = Math.min(CAMERA_LIMITS.maxDistance, v.rig.distance + 1); return;
       case 'escape':
+        if (!progressEl.hidden) return closeProgress();
         if (!settings.hidden) return closeSettings();
         if (!journal.hidden) return closeJournal();
         if (!speech.hidden) { queue = []; return showLine(); }
@@ -783,7 +836,7 @@ async function boot(): Promise<void> {
     const simpler = budget?.push(elapsed) ?? null;
     if (simpler !== null) v.setQualityLevel(simpler);
     const { ticks } = step.advance(elapsed);
-    const blocked = !settings.hidden || !journal.hidden || panel.open || water.open || encounter.open || !welcome.hidden || !intro.hidden || creator.open; // reasoning pauses the world
+    const blocked = !settings.hidden || !progressEl.hidden || !journal.hidden || panel.open || water.open || encounter.open || !welcome.hidden || !intro.hidden || creator.open; // reasoning pauses the world
     for (let i = 0; i < ticks; i++) {
       const intent = blocked ? { forward: 0, right: 0 } : input.moveIntent();
       const { forward, right } = v.cameraBasis();
@@ -962,6 +1015,8 @@ async function boot(): Promise<void> {
       finishWheel: () => game.finishWheelForTest(),
       /** test setup only: the regulator calmed with the game's own rules and its calm heard (after finishWheel) */
       finishRegulator: () => game.finishRegulatorForTest(),
+      /** test setup only: the moss carrier freed and at home in a nook on the meadow (after finishRegulator) */
+      finishMoss: () => game.finishMossForTest(),
       /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
       placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),
       /** test setup only: turn the camera so "forward" is a known compass direction (and optionally tilt and pull back) */

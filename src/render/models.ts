@@ -20,6 +20,7 @@ import {
 import { WHEEL_DEVICE } from '../content/devices.ts';
 import { buildWaterworks, type Waterworks } from './waterworks.ts';
 import { buildRegulator, type Regulator } from './regulator.ts';
+import { carvedMark } from './mark.ts';
 
 const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
   new THREE.MeshStandardMaterial({ color, roughness: 0.9, metalness: 0, ...extra });
@@ -533,6 +534,22 @@ function crossing(): Crossing {
   return { group, broken, finished };
 }
 
+function markedStone(x: number, z: number): THREE.Group {
+  const g = new THREE.Group();
+  g.name = 'marked-stone';
+  const stone = new THREE.Mesh(new THREE.CylinderGeometry(0.42, 0.48, 0.14, 9), std(0xa29e93, { roughness: 1, flatShading: true }));
+  stone.scale.set(1.15, 1, 0.9);
+  stone.position.y = 0.07;
+  stone.receiveShadow = true;
+  g.add(stone);
+  const mark = carvedMark(0.2);
+  mark.position.y = 0.145;
+  g.add(mark);
+  g.position.set(x, BANK, z);
+  g.rotation.y = 0.4;
+  return g;
+}
+
 /**
  * Things the residents bring across for the gathering once they can cross:
  * a picnic blanket, baskets and a string of little flags. Only there once
@@ -542,6 +559,8 @@ function gatheringSpot(): THREE.Group {
   const g = new THREE.Group();
   g.name = 'gathering';
   g.visible = false;
+  // an old flat stone with a carved mark: a circle with three dots in a triangle (the chapter's recurring clue, D69)
+  g.add(markedStone(25.4, 23.9));
   const cx = 21.6, cz = 24.6;
   const blanket = new THREE.Mesh(new THREE.BoxGeometry(1.9, 0.04, 1.3), std(0xe9e1cf, { roughness: 1 }));
   blanket.position.set(cx, BANK + 0.02, cz);
@@ -1266,6 +1285,75 @@ function mossCarrier(): { root: THREE.Group; body: THREE.Group } {
   return { root, body };
 }
 
+/**
+ * The hedgehog (PROTOTYPE art, original; D69): small and round, a soft cream
+ * face and belly, a coat of brown spines with pale tips, little round ears
+ * and a pointed snout. Quiet and watchful: it stands very still.
+ */
+function hedgehog(): { root: THREE.Group; body: THREE.Group } {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const face = std(0xe3cfa8, { roughness: 0.9 });
+  const dark = std(0x2a1c12, { roughness: 0.5 });
+  const torso = new THREE.Mesh(new THREE.SphereGeometry(0.26, 16, 12), face);
+  torso.scale.set(1, 1.05, 1.05);
+  torso.position.y = 0.32;
+  torso.castShadow = true;
+  body.add(torso);
+  // the coat of spines over the back and head: cones pointing outward from the body's centre, in rings
+  const spineGeo = new THREE.ConeGeometry(0.035, 0.17, 5);
+  spineGeo.translate(0, 0.085, 0);
+  const spines = new THREE.InstancedMesh(spineGeo, std(0xffffff, { roughness: 0.85 }), 140);
+  spines.castShadow = true;
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), up = new THREE.Vector3(0, 1, 0), dir = new THREE.Vector3(), pos = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1);
+  const brown = new THREE.Color(0x6e4a2c), tip = new THREE.Color(0xb89a74), c = new THREE.Color();
+  let n = 0;
+  for (let ring = 0; ring < 10 && n < 140; ring++) {
+    const polar = 0.25 + ring * 0.2; // from the top of the head back over the body
+    const count = 6 + ring * 2;
+    for (let k = 0; k < count && n < 140; k++) {
+      // only the back half (away from the face, which looks along +z), plus the crown
+      const az = Math.PI * 0.5 + (k / (count - 1 || 1)) * Math.PI + ring * 0.13;
+      dir.set(Math.sin(polar) * Math.cos(az), Math.cos(polar), Math.sin(polar) * Math.sin(az) - 0.25).normalize();
+      if (dir.y < -0.35) continue;
+      pos.set(dir.x * 0.25, 0.34 + dir.y * 0.26, dir.z * 0.26);
+      q.setFromUnitVectors(up, dir);
+      spines.setMatrixAt(n, m.compose(pos, q, one));
+      spines.setColorAt(n, c.copy(brown).lerp(tip, (n * 7) % 3 === 0 ? 0.7 : 0.1));
+      n++;
+    }
+  }
+  spines.count = n;
+  body.add(spines);
+  const head = new THREE.Group();
+  head.position.set(0, 0.42, 0.2);
+  head.name = 'head';
+  body.add(head);
+  const snout = new THREE.Mesh(new THREE.ConeGeometry(0.09, 0.2, 12), face);
+  snout.rotation.x = Math.PI / 2;
+  snout.position.set(0, -0.04, 0.1);
+  head.add(snout);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.03, 8, 6), dark);
+  nose.position.set(0, -0.04, 0.2);
+  head.add(nose);
+  eyes(head, 0.075, 0.02, 0.06, 0.03);
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), face);
+    ear.scale.set(1, 1, 0.5);
+    ear.position.set(0.12 * sx, 0.1, -0.02);
+    head.add(ear);
+    const foot = new THREE.Mesh(new THREE.SphereGeometry(0.05, 8, 6), dark);
+    foot.scale.set(1, 0.5, 1.4);
+    foot.position.set(0.12 * sx, 0.03, 0.12);
+    body.add(foot);
+    const hand = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), face);
+    hand.position.set(0.16 * sx, 0.3, 0.2);
+    body.add(hand);
+  }
+  return { root, body };
+}
+
 /** The model for a resident who walks a route, or a companion that follows (the otter for anything else). */
 export function buildWalker(species: string): WalkerModel {
   return species === 'moss_carrier' ? mossCarrier() : otter();
@@ -1273,7 +1361,7 @@ export function buildWalker(species: string): WalkerModel {
 
 export function buildNpcs(story: StoryDefs): NpcModel[] {
   return story.npcs.map((def) => {
-    const m = def.species === 'beaver' ? beaver() : fieldMouse();
+    const m = def.species === 'beaver' ? beaver() : def.species === 'hedgehog' ? hedgehog() : fieldMouse();
     m.root.position.set(def.position[0], def.position[1], def.position[2]);
     m.root.rotation.y = def.facing;
     m.root.name = def.id;
