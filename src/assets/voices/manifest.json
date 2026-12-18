@@ -4,9 +4,94 @@
   "narrator": "designed voice, refs/narrator.flac",
   "npc_inventor": "designed voice, refs/npc_inventor.flac",
   "npc_field_mouse": "designed voice, refs/npc_field_mouse.flac",
-  "npc_hedgehog": "designed voice, refs/npc_hedgehog.flac"
+  "npc_hedgehog": "designed voice, refs/npc_hedgehog.flac",
+  "npc_crow": "designed voice, refs/npc_crow.flac"
  },
  "clips": {
+  "npc_hedgehog|Since we found that mark, I have been out listening every evening.": [
+   "628708e7cede",
+   4.19
+  ],
+  "npc_hedgehog|The chimes come from the little hollow up on the north meadow. Will you come and hear them?": [
+   "10d269894113",
+   5.325
+  ],
+  "npc_hedgehog|I left my listening station by the hollow. It is not finished yet.": [
+   "f5009de3757a",
+   4.452
+  ],
+  "npc_hedgehog|Every 3 beats, all night long. I wonder what they are keeping time with.": [
+   "f9be530273de",
+   4.971
+  ],
+  "narrator|Tiny insects with glowing, bell-shaped wings rise out of the grass.": [
+   "0152aa82bf56",
+   5.309
+  ],
+  "narrator|They flash and chime all together, then wait, then chime again.": [
+   "3b603e86ddef",
+   4.8
+  ],
+  "npc_hedgehog|Chime-wings! Old stories say they chime when something is out of balance.": [
+   "79b1cc293245",
+   4.59
+  ],
+  "narrator|The chime-wings flash and chime, wait, and chime again.": [
+   "ed590bd662e5",
+   3.998
+  ],
+  "npc_crow|Ah, you hear it too! A secret orchestra plays here every night.": [
+   "164beae749af",
+   4.837
+  ],
+  "npc_crow|I have not seen the conductor yet. But an orchestra always has a conductor. Always!": [
+   "45421dd0b403",
+   6.381
+  ],
+  "npc_hedgehog|Maybe. My listening station could tell us more, if we finish it.": [
+   "da0cdabee77e",
+   3.72
+  ],
+  "npc_crow|A listening station? Splendid. It will hear the conductor, mark my words.": [
+   "b65f68b43afb",
+   4.913
+  ],
+  "npc_crow|Every 3 beats. Hmm. A very patient conductor, then.": [
+   "111e4206cc3c",
+   4.595
+  ],
+  "narrator|A wooden frame holds 12 little bells in two rows, one bell for every beat.": [
+   "daabbdc65b59",
+   6.639
+  ],
+  "npc_hedgehog|A catch-cup on a bell makes it ring along when the chime-wings chime. But which bells?": [
+   "54f5b5fcdf53",
+   6.606
+  ],
+  "npc_hedgehog|They chime, wait 3 beats, and chime again. Let us work it out.": [
+   "c64ecd4c0aef",
+   5.353
+  ],
+  "narrator|12 bells, and the chime-wings chime every 3 beats.": [
+   "a71533567c65",
+   4.635
+  ],
+  "narrator|The chime-wings chime, and the bells with cups ring along: beat 3, beat 6, beat 9, beat 12.": [
+   "2a0c610e00c4",
+   7.975
+  ],
+  "npc_hedgehog|It caught them! The station is listening.": [
+   "bebd03c52785",
+   2.972
+  ],
+  "npc_hedgehog|Always a wait of 3 beats. I wonder if this rhythm turns up anywhere else.": [
+   "997e55dc1555",
+   5.277
+  ],
+  "narrator|The bells with cups ring along with the chime-wings: wait 3 beats, ring, wait 3 beats, ring.": [
+   "28c7b898a9f3",
+   7.546
+  ],
   "npc_inventor|Oh! A new neighbor, and you have already looked at my crossing.": [
    "e6ed0b61a278",
    3.84
@@ -446,6 +531,74 @@
   "narrator|That does not share the water out yet. Try again.": [
    "b51f87f503aa",
    4.436
+  ],
+  "narrator|Tap a bell to hang a catch-cup on it. Tap it again to take the cup off. Then press Listen.": [
+   "94f6f0b6f740",
+   7.72
+  ],
+  "narrator|Want to listen along with me? We count the beats, and hang a cup each time the chime-wings chime.": [
+   "8e35bf4d70c0",
+   7.351
+  ],
+  "narrator|Count with me from 0. One, two, three: chime! Hang a cup there. Then count three more.": [
+   "cdd11a6147a5",
+   9.013
+  ],
+  "narrator|No cups yet: the station stayed silent. Tap the bells where the chime-wings chime.": [
+   "dbc48257d081",
+   6.222
+  ],
+  "narrator|Every cup rang with the chime-wings!": [
+   "567ca24928ea",
+   2.667
+  ],
+  "narrator|Beat 1 rang, but the chime-wings were quiet then. Their first chime comes after 3 beats.": [
+   "51eb201bc822",
+   7.573
+  ],
+  "narrator|Beat 2 rang, but the chime-wings were quiet then. Their first chime comes after 3 beats.": [
+   "27929e447e9a",
+   7.106
+  ],
+  "narrator|The chime-wings chimed on beat 3, but there was no cup there to catch it.": [
+   "a4bbb03a5dc9",
+   5.833
+  ],
+  "narrator|Beat 4 rang, but the chime-wings were quiet then. After beat 3, they wait 3 beats.": [
+   "8ed8ecfc83c6",
+   7.096
+  ],
+  "narrator|Beat 5 rang, but the chime-wings were quiet then. After beat 3, they wait 3 beats.": [
+   "248ca50ab3fe",
+   7.108
+  ],
+  "narrator|The chime-wings chimed on beat 6, but there was no cup there to catch it.": [
+   "fef56fe3308d",
+   6.238
+  ],
+  "narrator|Beat 7 rang, but the chime-wings were quiet then. After beat 6, they wait 3 beats.": [
+   "32173b4cd5d5",
+   7.111
+  ],
+  "narrator|Beat 8 rang, but the chime-wings were quiet then. After beat 6, they wait 3 beats.": [
+   "ccbd9634cfbf",
+   7.105
+  ],
+  "narrator|The chime-wings chimed on beat 9, but there was no cup there to catch it.": [
+   "630fecfc14e2",
+   5.852
+  ],
+  "narrator|Beat 10 rang, but the chime-wings were quiet then. After beat 9, they wait 3 beats.": [
+   "aa80b99e7b3c",
+   7.338
+  ],
+  "narrator|Beat 11 rang, but the chime-wings were quiet then. After beat 9, they wait 3 beats.": [
+   "91c96560b45a",
+   7.671
+  ],
+  "narrator|The chime-wings chimed on beat 12, but there was no cup there to catch it.": [
+   "3bbcf75b5d10",
+   6.399
   ],
   "narrator|Bring the thump down to zero, and the regulator will be calm again.": [
    "ac0a23dee085",
@@ -1458,6 +1611,266 @@
   "narrator|25 percent means 25 out of every 100. 4 times 25 percent = 100 percent, the whole, so 25 percent is one fourth.": [
    "01c1f8b56d49",
    10.807
+  ],
+  "narrator|The listening station has a bell for every beat. Count the bells. How many bells are on the board?": [
+   "cda8f0800892",
+   8.184
+  ],
+  "narrator|Touch each bell once and say one number for it. Start with the top row.": [
+   "e45f0b9b5c1d",
+   6.787
+  ],
+  "narrator|The top row has 6 bells. Keep counting on the next row: 7, 8, ...": [
+   "fa0157439591",
+   7.118
+  ],
+  "narrator|Each row has 6 bells. Counting every row gives 12 bells. The last number we say tells how many.": [
+   "0007501e6737",
+   9.381
+  ],
+  "narrator|Yes! Each row has 6 bells. Counting every row gives 12 bells. The last number we say tells how many.": [
+   "2606cbca4d3c",
+   9.957
+  ],
+  "narrator|That is one row. Keep counting the bells on the next row too.": [
+   "cd26f54d3d85",
+   5.616
+  ],
+  "narrator|Let's count the bells on the board together. We touch each bell once and say the next number.": [
+   "ebf76e3a9f4a",
+   7.645
+  ],
+  "narrator|One bell is left. What number does it get? That number is how many bells there are.": [
+   "9479088b85e9",
+   7.085
+  ],
+  "narrator|The first chime comes on beat 3. The next chime comes 3 beats later. 3 plus 3 equals what? On which beat is the next chime?": [
+   "e059046c1fb8",
+   11.562
+  ],
+  "narrator|3 plus 3 is a double. Do you know it?": [
+   "b00428b7b6bf",
+   4.288
+  ],
+  "narrator|Start at 3 and count on 3 more: 4, 5, ...": [
+   "e6c1c9f1656d",
+   5.311
+  ],
+  "narrator|3 plus 3 equals 6. The next chime comes on beat 6.": [
+   "74a1bf755260",
+   5.853
+  ],
+  "narrator|Yes! 3 plus 3 equals 6. The next chime comes on beat 6.": [
+   "f916bc5ee22f",
+   6.29
+  ],
+  "narrator|That is the very next beat. The chime-wings wait 3 beats, so count on 3.": [
+   "40013f974c1f",
+   7.235
+  ],
+  "narrator|So close! When we count on from 3, the first number we say is 4.": [
+   "83806fe0a155",
+   6.528
+  ],
+  "narrator|Each jump on the number line is one wait of 3 beats, from one chime to the next. We start at 0.": [
+   "e886291af63c",
+   9.092
+  ],
+  "narrator|Jump, and say the beat where each chime lands: 3.": [
+   "6ad1cab5cd8c",
+   4.785
+  ],
+  "narrator|Make the last jump of 3. On which beat do you land? That is the beat of the last chime.": [
+   "05f16efd78a3",
+   8.085
+  ],
+  "narrator|The chime-wings chime every 3 beats. 3 plus 3 plus 3 plus 3 equals what? Jump by 3s on the number line. On which beat is the 4th chime?": [
+   "122b1270c7c2",
+   13.383
+  ],
+  "narrator|Make 4 jumps of 3. Say where each one lands.": [
+   "56a21ecaec81",
+   4.609
+  ],
+  "narrator|3 plus 3 plus 3 plus 3 equals 12. 4 jumps of 3 land on 12, so the 4th chime is on beat 12: the last bell.": [
+   "5e616435aece",
+   12.344
+  ],
+  "narrator|Yes! 3 plus 3 plus 3 plus 3 equals 12. 4 jumps of 3 land on 12, so the 4th chime is on beat 12: the last bell.": [
+   "a140f4b30cbc",
+   12.65
+  ],
+  "narrator|That is the 3rd chime. Make one more jump.": [
+   "0cf61234ab3c",
+   4.14
+  ],
+  "narrator|That adds 3 and 4. Add 3 again for every chime.": [
+   "1facb2c4a594",
+   5.073
+  ],
+  "narrator|Jump, and say the beat where each chime lands: 3, then 6, then 9.": [
+   "758c92d20718",
+   6.748
+  ],
+  "narrator|The board has 12 beats. The chime-wings chime every 3 beats. How many chimes is that? 12 divided by 3 equals what?": [
+   "10360591469d",
+   10.084
+  ],
+  "narrator|12 divided by 3 asks: how many jumps of 3 make 12?": [
+   "01407b26a538",
+   5.23
+  ],
+  "narrator|Think multiplication: what times 3 equals 12.": [
+   "66fc54d77f4a",
+   4.141
+  ],
+  "narrator|4 times 3 equals 12, so 12 divided by 3 equals 4. The chime-wings chime 4 times on the board.": [
+   "a1ace6c05229",
+   9.063
+  ],
+  "narrator|Yes! 4 times 3 equals 12, so 12 divided by 3 equals 4. The chime-wings chime 4 times on the board.": [
+   "b727ecd86124",
+   9.4
+  ],
+  "narrator|Dividing asks how many 3s fit in 12, not what is left after one.": [
+   "112ed3943cfa",
+   6.173
+  ],
+  "narrator|There are fewer chimes than beats, so the answer is less than 12.": [
+   "cf020b444478",
+   5.122
+  ],
+  "narrator|Count the jumps as you go: jump 1, jump 2, and on.": [
+   "096e2ff93cdf",
+   5.293
+  ],
+  "narrator|Make the last jump to the end of the board. How many jumps did you make? Each jump ends in one chime.": [
+   "fb67f9f155ec",
+   8.03
+  ],
+  "narrator|The chime-wings chime every 3 beats. The crow taps every 4 beats. Both start counting at 0. On which beat do they first sound together?": [
+   "881bbceb36df",
+   10.384
+  ],
+  "narrator|List the multiples of 3. They go 3, 6, 9, and on. Then list the multiples of 4 the same way.": [
+   "7847467672b5",
+   9.647
+  ],
+  "narrator|Look for the first number that is on both lists.": [
+   "fba29b8b4c85",
+   3.859
+  ],
+  "narrator|The multiples of 3 are 3, 6, 9, 12. The multiples of 4 are 4, 8, 12. The first number on both lists is 12, so they first sound together on beat 12.": [
+   "9e117afd3842",
+   13.926
+  ],
+  "narrator|Yes! The multiples of 3 are 3, 6, 9, 12. The multiples of 4 are 4, 8, 12. The first number on both lists is 12, so they first sound together on beat 12.": [
+   "c93c106a3150",
+   14.233
+  ],
+  "narrator|Is 7 a multiple of 3? Find a number that is on both lists.": [
+   "e7037035b289",
+   5.888
+  ],
+  "narrator|The chime-wings land on the multiples of 3. They go 3, 6, 9, and on.": [
+   "1345269eeedd",
+   7.049
+  ],
+  "narrator|Now write the crow's taps the same way: count by its number, and make a list.": [
+   "2ff3dc22ae1e",
+   6.689
+  ],
+  "narrator|Which number is on both lists first? That is when they sound together.": [
+   "e8b199bdbd81",
+   5.48
+  ],
+  "narrator|Chime number: 1, 2, 3, 4. Beat: 3, 6, 9, what. Each beat is how many times its chime number? On which beat is chime 4?": [
+   "617f4d627a46",
+   12.0
+  ],
+  "narrator|Line the two patterns up: chime 1 goes with the first beat, chime 2 with the second.": [
+   "986cf25746df",
+   6.888
+  ],
+  "narrator|Divide each beat by its chime number. Then use that rule for chime 4.": [
+   "68fe6b84a9ba",
+   5.675
+  ],
+  "narrator|3 divided by 1 equals 3, 6 divided by 2 equals 3, 9 divided by 3 equals 3: every beat is 3 times its chime number. So chime 4 is on beat 4 times 3 equals 12.": [
+   "f6f5c38a3a2d",
+   14.857
+  ],
+  "narrator|Yes! 3 divided by 1 equals 3, 6 divided by 2 equals 3, 9 divided by 3 equals 3: every beat is 3 times its chime number. So chime 4 is on beat 4 times 3 equals 12.": [
+   "fd139bb43fe1",
+   15.387
+  ],
+  "narrator|The rule is right! The beats grow by 3 each time, not by 1.": [
+   "cd7687198974",
+   5.927
+  ],
+  "narrator|Beat 12 is right! Check the first part: how many times chime number 1 is beat 3?": [
+   "a553d9435e09",
+   6.88
+  ],
+  "narrator|One pattern counts the chimes: 1, 2, 3, and on. The other gives each chime's beat.": [
+   "3db9f42a84ac",
+   7.484
+  ],
+  "narrator|Jump, and say the beat of each chime: chime 1, chime 2, chime 3.": [
+   "847890f71e54",
+   6.868
+  ],
+  "narrator|Put each beat beside its chime number. Divide the beat by the chime number. Is it the same every time?": [
+   "3db881e09c9e",
+   8.105
+  ],
+  "narrator|What is that number? Use it to find the beat of the last chime.": [
+   "a47c53ee8606",
+   5.261
+  ],
+  "narrator|The chime-wings chimed 4 times in 12 beats, always the same wait. What is the unit rate, in beats per chime?": [
+   "008ef17621fc",
+   8.141
+  ],
+  "narrator|A unit rate tells how much for 1. Here: how many beats for 1 chime?": [
+   "27e229cce8b2",
+   6.623
+  ],
+  "narrator|12 beats for 4 chimes is the same rate as what beats for 1 chime. Divide both numbers by 4.": [
+   "8ab143ce9bcb",
+   7.895
+  ],
+  "narrator|12 beats for 4 chimes: 12 divided by 4 equals 3, so the unit rate is 3 beats per chime.": [
+   "6422ed834705",
+   7.979
+  ],
+  "narrator|Yes! 12 beats for 4 chimes: 12 divided by 4 equals 3, so the unit rate is 3 beats per chime.": [
+   "9e07563a3d53",
+   8.8
+  ],
+  "narrator|That is chimes per beat. The question asks for beats per chime.": [
+   "91a863b5802d",
+   4.677
+  ],
+  "narrator|One chime takes only part of the 12 beats, so the rate is less than 12.": [
+   "9be68343a9b0",
+   6.305
+  ],
+  "narrator|Sharing equally means every chime gets the same amount.": [
+   "262d872d63b2",
+   3.712
+  ],
+  "narrator|Share the 12 beats out one at a time: one to each chime, round and round.": [
+   "cf497d389e0e",
+   6.316
+  ],
+  "narrator|Every chime got the same amount. Count the beats in one chime.": [
+   "40595963ff73",
+   4.734
+  ],
+  "narrator|How many beats for 1 chime? That is the unit rate.": [
+   "ec4a39f3210e",
+   4.332
   ]
  }
 }

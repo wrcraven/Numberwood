@@ -226,7 +226,7 @@ function beatsExplainer(v: VariantInstance, step: number, jumps: number, ends: r
         title: 'Two patterns',
         steps: [
           intro,
-          { ...hop, text: `The chime-wings land on multiples of ${step}: ${ends.join(', ')}, and on.` },
+          { ...hop, text: `The chime-wings land on the multiples of ${step}. They go ${ends.join(', ')}, and on.` },
           { kind: 'say', text: 'Now write the crow’s taps the same way: count by its number, and make a list.' },
           { kind: 'ask', text: 'Which number is on both lists first? That is when they sound together.' },
         ],

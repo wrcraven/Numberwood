@@ -608,8 +608,8 @@ export function beatVariants(p: BeatPlanParams): VariantInstance[] {
       skillId: 'factors_multiples', templateId: 'first_common_multiple', grade: 4, standard: '4.OA.B.4',
       prompt: `The chime-wings chime every ${p.every} beats. The crow taps every ${p.other} beats. Both start counting at 0. On which beat do they first sound together?`,
       schema: num, answer: one(together), fieldLabels: ['Beat'],
-      hints: [`List the multiples of ${p.every}: ${chimeList(3).join(', ')}, … Then the multiples of ${p.other}: ${p.other}, ${2 * p.other}, …`, 'Look for the first number that is on both lists.'],
-      worked: `Multiples of ${p.every}: ${chimeList(together / p.every).join(', ')}. Multiples of ${p.other}: ${Array.from({ length: together / p.other }, (_, i) => (i + 1) * p.other).join(', ')}. The first number on both lists is ${together}, so they first sound together on beat ${together}.`,
+      hints: [`List the multiples of ${p.every}. They go ${chimeList(3).join(', ')}, and on. Then list the multiples of ${p.other} the same way.`, 'Look for the first number that is on both lists.'],
+      worked: `The multiples of ${p.every} are ${chimeList(together / p.every).join(', ')}. The multiples of ${p.other} are ${Array.from({ length: together / p.other }, (_, i) => (i + 1) * p.other).join(', ')}. The first number on both lists is ${together}, so they first sound together on beat ${together}.`,
       representation: line,
       misconceptions: [
         { answer: said(p.every + p.other), tag: 'added', feedback: `Is ${p.every + p.other} a multiple of ${p.every}? Find a number that is on both lists.` },

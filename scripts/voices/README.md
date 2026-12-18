@@ -18,6 +18,7 @@ device. Lines come from `src/audio/lines.ts` (listed by `list-lines.ts`).
 | Inventor (beaver) | cheerful, scatterbrained middle-aged man, warm medium-low baritone, quick and bouncy, words tumbling out, dry deadpan wit | 165 words/min |
 | Field mouse | small, curious: light, bright, youthful female voice, a little higher than an adult woman's, soft and sweet, never shrill; breathless bursts, then listening | 160 words/min |
 | Hedgehog (D69) | quiet, shy young man: soft-spoken, gentle, calm, low-medium, a little husky; slow, hesitant, listening | 140 words/min |
+| Crow (D73) | older woman, deep husky low alto, dramatic storyteller who savours her theories; never shrill (seed 2 of 4, median pitch about 156 Hz) | 150 words/min |
 
 No real person's voice is cloned or imitated: each reference voice in `refs/` was
 generated from the description alone. Voices imply genders the canon may leave open.
