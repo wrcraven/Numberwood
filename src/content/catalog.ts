@@ -64,8 +64,9 @@ export const PIECES: readonly PieceDef[] = [
   p('potted_plant', 'Potted plant', 'garden', false, '🪴'),
   p('mushroom', 'Mushroom', 'garden', false, '🍄'),
   p('pumpkin', 'Pumpkin', 'garden', false, '🎃'),
-  p('lantern', 'Lantern', 'home', false, '🏮'),
+  // a companion's habitat first on its shelf, so it is easy to find once it joins (D68)
   p('moss_nook', 'Moss nook', 'home', true, '🪵'),
+  p('lantern', 'Lantern', 'home', false, '🏮'),
   p('crate', 'Crate', 'home', false, '📦'),
   p('barrel', 'Barrel', 'home', false, '🛢️'),
   p('bench', 'Bench', 'home', true, '🪑'),

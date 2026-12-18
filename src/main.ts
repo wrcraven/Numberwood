@@ -10,7 +10,7 @@ import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
 import { isMeadowColumn, PLOT, WOODLAND } from './content/woodland.ts';
-import { BRIDGE_QUEST, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
+import { BRIDGE_QUEST, REGULATOR_FLAP, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { ENCOUNTERS, REGULATOR, REGULATOR_TEXT } from './content/encounters.ts';
 import { PROJECTS } from './content/projects.ts';
@@ -221,6 +221,7 @@ async function boot(): Promise<void> {
     redo: () => { game.redo(); refreshBuildUi(); },
     canUndo: () => game.canUndo(),
     canRedo: () => game.canRedo(),
+    lockedShapes: () => game.lockedShapes(),
   });
   /** The turn that makes a new piece climb away from the camera (and face back toward it). */
   const facingRotation = (): Rotation => {
@@ -287,6 +288,7 @@ async function boot(): Promise<void> {
       painter.release();
     }
     if (on) {
+      kit.refreshPieces();
       syncForward();
       speech.hidden = true;
       game.build.rotation = facingRotation();
@@ -656,7 +658,7 @@ async function boot(): Promise<void> {
         if (c?.water) water.show();
         else if (c && c.lines.length) {
           if (c.target === WHEEL_POI || c.target === WHEEL_TANK) wheelLookPending = true; // see what the lines are about
-          if (c.target === REGULATOR_POI) regulatorLookPending = true;
+          if (c.target === REGULATOR_POI || c.target === REGULATOR_FLAP) regulatorLookPending = true;
           openConversation(c.lines, c.challenge, !!c.encounter);
         }
         else if (c?.encounter) encounter.show();
@@ -870,7 +872,7 @@ async function boot(): Promise<void> {
       rope: game.railActive(),
       portrait: creator.open,
       crossingOpen: game.crossingOpen(),
-      walkers: game.walkers(),
+      walkers: [...game.walkers(), ...game.companionViews()],
       focus,
       focusRig,
       npcs: game.npcPlaces(),
@@ -910,6 +912,8 @@ async function boot(): Promise<void> {
         progress: game.progress,
         crossingOpen: game.crossingOpen(),
         walkers: game.walkers(),
+        companion: game.companionViews()[0] ?? null,
+        companionHome: game.companionHome(),
         look: look?.kind ?? null,
         activeQuest: game.activeQuestId(),
         npcs: game.npcPlaces(),

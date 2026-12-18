@@ -1179,9 +1179,90 @@ export interface WalkerModel {
   readonly body: THREE.Group;
 }
 
-/** The model for a resident who walks a route (only the otter so far; anything else gets the otter too). */
-export function buildWalker(_species: string): WalkerModel {
-  return otter();
+/**
+ * The moss carrier (PROTOTYPE art, original; D68): a round, teacup-sized
+ * creature with soft moss and tiny ferns growing on its back, stubby legs and
+ * big dark eyes. The ferns sway like a tail (the view moves the "tail" group).
+ */
+function mossCarrier(): { root: THREE.Group; body: THREE.Group } {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const skin = std(0x9a7f5c, { roughness: 0.85 });
+  const belly = std(0xe2cfa6, { roughness: 0.9 });
+  const dark = std(0x3a2a1c, { roughness: 0.6 });
+  const round = new THREE.Mesh(new THREE.SphereGeometry(0.2, 16, 12), skin);
+  round.scale.set(1, 0.8, 1.15);
+  round.position.y = 0.2;
+  round.castShadow = true;
+  body.add(round);
+  const front = new THREE.Mesh(new THREE.SphereGeometry(0.13, 12, 10), belly);
+  front.scale.set(1.05, 0.9, 0.5);
+  front.position.set(0, 0.17, 0.15);
+  body.add(front);
+  // moss over the back, in a few soft clumps
+  const mosses: readonly [number, number, number, number, number][] = [
+    [0, 0.33, -0.02, 0.15, 0x5d8a3a], [-0.1, 0.3, -0.1, 0.1, 0x6f9e45], [0.1, 0.3, -0.09, 0.1, 0x7aa64c], [0.02, 0.29, 0.1, 0.09, 0x6f9e45], [-0.08, 0.27, 0.06, 0.08, 0x83b052],
+  ];
+  for (const [x, y, z, r, c] of mosses) {
+    const clump = new THREE.Mesh(new THREE.IcosahedronGeometry(r, 1), std(c, { roughness: 1, flatShading: true }));
+    clump.scale.set(1, 0.55, 1);
+    clump.position.set(x, y, z);
+    body.add(clump);
+  }
+  // tiny ferns standing up out of the moss: they sway as it walks
+  const ferns = new THREE.Group();
+  ferns.name = 'tail';
+  ferns.position.set(0, 0.36, -0.04);
+  const frond = std(0x4f8f3a, { roughness: 0.9, side: THREE.DoubleSide });
+  for (const [a, lean, h] of [[0, 0.25, 0.2], [2.1, 0.4, 0.16], [4.2, 0.35, 0.18], [1.0, 0.55, 0.13]] as const) {
+    const f = new THREE.Group();
+    f.rotation.set(lean, a, 0);
+    const stem = new THREE.Mesh(new THREE.ConeGeometry(0.035, h, 4), frond);
+    stem.scale.set(1, 1, 0.3);
+    stem.position.y = h / 2;
+    f.add(stem);
+    for (let k = 1; k <= 3; k++) {
+      const leaf = new THREE.Mesh(new THREE.SphereGeometry(0.022, 5, 4), frond);
+      leaf.scale.set(2.2, 0.5, 1);
+      leaf.position.y = (h * k) / 4;
+      f.add(leaf);
+    }
+    ferns.add(f);
+  }
+  body.add(ferns);
+  const head = new THREE.Group();
+  head.position.set(0, 0.22, 0.2);
+  head.name = 'head';
+  body.add(head);
+  eyes(head, 0.07, 0.03, 0.02, 0.032);
+  const nose = new THREE.Mesh(new THREE.SphereGeometry(0.022, 8, 6), dark);
+  nose.position.set(0, -0.01, 0.045);
+  head.add(nose);
+  for (const sx of [-1, 1]) {
+    const ear = new THREE.Mesh(new THREE.SphereGeometry(0.04, 8, 6), skin);
+    ear.scale.set(0.7, 1, 0.4);
+    ear.position.set(0.12 * sx, 0.1, -0.03);
+    ear.rotation.z = -0.4 * sx;
+    head.add(ear);
+    // stubby legs: the front pair steps (named for the view), the back pair stays put
+    for (const [z, named] of [[0.1, true], [-0.12, false]] as const) {
+      const leg = new THREE.Group();
+      leg.position.set(0.11 * sx, 0.1, z);
+      if (named) leg.name = sx < 0 ? 'leg-l' : 'leg-r';
+      const foot = new THREE.Mesh(new THREE.SphereGeometry(0.045, 8, 6), dark);
+      foot.scale.set(1, 0.6, 1.3);
+      foot.position.set(0, -0.07, 0.01);
+      leg.add(foot);
+      body.add(leg);
+    }
+  }
+  return { root, body };
+}
+
+/** The model for a resident who walks a route, or a companion that follows (the otter for anything else). */
+export function buildWalker(species: string): WalkerModel {
+  return species === 'moss_carrier' ? mossCarrier() : otter();
 }
 
 export function buildNpcs(story: StoryDefs): NpcModel[] {

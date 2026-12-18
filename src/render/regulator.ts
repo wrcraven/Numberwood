@@ -28,6 +28,8 @@ export interface RegulatorFrame {
   readonly periodic: boolean;
   /** when a turn's pulse happened (frame time), so it shows once */
   readonly thumpAt: number | null;
+  /** the little flap on its side is open (the moss carrier is out, D68) */
+  readonly flapOpen?: boolean;
 }
 
 export interface Regulator {
@@ -37,7 +39,7 @@ export interface Regulator {
   /** Draw this frame; returns the seconds since the last thump (Infinity when there has been none, or it is calm). */
   update(f: RegulatorFrame, t: number, dt: number, reducedMotion: boolean): number;
   /** test hook: what is drawn right now */
-  state(): { litMarks: number; pulses: number; calm: boolean; pointer: number };
+  state(): { litMarks: number; pulses: number; calm: boolean; pointer: number; flapOpen: boolean };
 }
 
 /** the dial's marks: one for each unit of the full store, in sections of three */
@@ -120,6 +122,23 @@ export function buildRegulator(): Regulator {
   dial.add(pointer);
   box.add(dial);
 
+  // a little wooden flap low on the east side, near the bank, hinged at its top (the moss carrier naps behind it)
+  const flapFrame = new THREE.Mesh(merged([
+    tint(put(new THREE.BoxGeometry(0.04, 0.36, 0.42), cx + 0.565, BANK + 0.28, cz + 0.2), 0x6b5236),
+  ]), std(0xffffff, { vertexColors: true }));
+  const flapHole = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.26), std(0x1d1710));
+  flapHole.rotation.y = Math.PI / 2;
+  flapHole.position.set(cx + 0.588, BANK + 0.27, cz + 0.2);
+  const flap = new THREE.Group();
+  flap.name = 'regulator-flap';
+  flap.position.set(cx + 0.6, BANK + 0.42, cz + 0.2);
+  const door = new THREE.Mesh(put(new THREE.BoxGeometry(0.035, 0.3, 0.34), 0, -0.15, 0), std(0x9a7448, { roughness: 0.85 }));
+  const latch = new THREE.Mesh(put(new THREE.BoxGeometry(0.03, 0.05, 0.08), 0.03, -0.26, 0), std(0xc0913c, { metalness: 0.55, roughness: 0.4 }));
+  door.castShadow = true;
+  flap.add(door, latch);
+  box.add(flapFrame, flapHole, flap);
+  let flapAngle = 0;
+
   // the ring that spreads across the water with each thump
   const ring = new THREE.Mesh(new THREE.RingGeometry(0.82, 1, 40), new THREE.MeshBasicMaterial({ color: 0xeaf6ff, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide }));
   ring.rotation.x = -Math.PI / 2;
@@ -183,8 +202,13 @@ export function buildRegulator(): Regulator {
       const target = f.calm ? 0 : ((MARKS - lit) * Math.PI * 2) / MARKS;
       pointerAngle = reducedMotion ? target : pointerAngle + (target - pointerAngle) * Math.min(1, dt * 3);
       pointer.rotation.z = -pointerAngle;
+
+      // the flap swings up and out once it has been opened
+      const flapTarget = f.flapOpen ? 1.25 : 0;
+      flapAngle = reducedMotion ? flapTarget : flapAngle + (flapTarget - flapAngle) * Math.min(1, dt * 4);
+      flap.rotation.z = flapAngle;
       return age;
     },
-    state: () => ({ litMarks: lit, pulses, calm: calmShown, pointer: Math.round((pointerAngle * MARKS) / (Math.PI * 2)) }),
+    state: () => ({ litMarks: lit, pulses, calm: calmShown, pointer: Math.round((pointerAngle * MARKS) / (Math.PI * 2)), flapOpen: flapAngle > 0.6 }),
   };
 }

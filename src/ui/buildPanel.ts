@@ -35,6 +35,8 @@ export interface BuildPanelHost {
   redo(): void;
   canUndo(): boolean;
   canRedo(): boolean;
+  /** pieces the story has not unlocked yet (hidden from the kit) */
+  lockedShapes?(): ReadonlySet<string>;
 }
 
 const TOOL_TEXT: Readonly<Record<BuildTool, string>> = { place: 'Place here', paint: 'Paint this', pick: 'Copy this', remove: 'Remove this' };
@@ -186,9 +188,15 @@ export class BuildPanel {
     }
   }
 
+  /** The open shelf's pieces the explorer has (a companion's habitat appears once it joins). */
+  private shelfPieces() {
+    const locked = this.host.lockedShapes?.();
+    return PIECES.filter((x) => x.shelf === this.shelf && !locked?.has(x.id));
+  }
+
   private fillPieces(): void {
     this.piecesGrid.replaceChildren();
-    for (const p of PIECES.filter((x) => x.shelf === this.shelf)) {
+    for (const p of this.shelfPieces()) {
       const b = el('button', 'kit-item piece');
       b.type = 'button';
       b.setAttribute('role', 'radio');
@@ -207,13 +215,13 @@ export class BuildPanel {
       b.addEventListener('click', () => this.choosePiece(p.id));
       this.piecesGrid.append(b);
     }
-    const missing = PIECES.filter((x) => x.shelf === this.shelf && !this.icons.has(x.id)).map((x) => x.id);
+    const missing = this.shelfPieces().filter((x) => !this.icons.has(x.id)).map((x) => x.id);
     if (missing.length && this.ready) this.host.wantIcons?.(missing);
   }
 
   /** Ask for the pictures of the open shelf (when building starts). */
   requestIcons(): void {
-    const missing = PIECES.filter((x) => x.shelf === this.shelf && !this.icons.has(x.id)).map((x) => x.id);
+    const missing = this.shelfPieces().filter((x) => !this.icons.has(x.id)).map((x) => x.id);
     if (missing.length) this.host.wantIcons?.(missing);
   }
 
@@ -301,6 +309,12 @@ export class BuildPanel {
   }
 
   // ------------------------------------------------------------- refresh
+
+  /** Show the pieces again (one may have been unlocked since the kit was last open). */
+  refreshPieces(): void {
+    this.fillPieces();
+    this.refresh();
+  }
 
   /** Open the shelf and material kind of what is chosen now (after copying a piece, which may be on another shelf). */
   showChosen(): void {

@@ -20,3 +20,6 @@ export const WHEEL_TANK = 'poi_tank';
 export const REGULATOR_QUEST = 'q_regulator_01';
 /** the old regulator in the edge of the stream (its encounter is played here) */
 export const REGULATOR_POI = 'poi_regulator';
+export const MOSS_QUEST = 'q_moss_01';
+/** the little flap on the regulator's side, where the moss carrier is stuck */
+export const REGULATOR_FLAP = 'poi_regulator_flap';

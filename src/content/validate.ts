@@ -23,7 +23,8 @@ import { DEVICES, WHEEL_DEVICE } from './devices.ts';
 import { deviceProblems } from '../domain/magic/flow.ts';
 import { validateStory } from '../domain/narrative/story.ts';
 import { inBoundsXZ } from '../domain/world/region.ts';
-import { catalogProblems, PIECES, SHELVES } from './catalog.ts';
+import { catalogProblems, PIECE_BY_ID, PIECES, SHELVES } from './catalog.ts';
+import type { ShapeId } from '../domain/world/shapes.ts';
 import { PALETTE } from './palette.ts';
 
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
@@ -229,8 +230,15 @@ export function validateStoryContent(raw: unknown, region: Region): ContentRepor
   // a quest that finishes a guided project must name the region's real project zone, a real device or a real encounter
   for (const quest of q) {
     const c = quest.completion;
-    const known = region.zones.some((z) => z.id === c?.project && z.kind === 'community_project') || DEVICES.some((d) => d.id === c?.project) || ENCOUNTERS.some((e) => e.id === c?.project);
+    const known = region.zones.some((z) => z.id === c?.project && z.kind === 'community_project') || DEVICES.some((d) => d.id === c?.project) || ENCOUNTERS.some((e) => e.id === c?.project)
+      || r.value.companions.some((m) => m.habitat.id === c?.project);
     if (c && !known) errors.push(`story: ${quest.id} completes unknown project ${c.project}`);
+  }
+  // a companion's habitat is a real piece of the builder's kit, one the explorer can stand by and place on their own land
+  for (const m of r.value.companions) {
+    const piece = PIECE_BY_ID.get(m.habitat.piece as ShapeId);
+    if (!piece) errors.push(`story: ${m.id} lives in ${m.habitat.piece}, which is not in the builder's kit`);
+    else facts.push(`companion ${m.id}: joins with ${m.joinsWithFlag}, lives in a ${piece.label.toLowerCase()} (${piece.shelf} shelf, unlocked when it joins)`);
   }
   // every story encounter is one the game can play
   for (const e of r.value.encounters.values()) if (!ENCOUNTERS.some((d) => d.id === e.id)) errors.push(`story: encounter ${e.id} has no rules`);

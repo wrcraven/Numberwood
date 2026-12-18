@@ -5,6 +5,7 @@
 import { BASIC_MATERIAL_IDS, MATERIAL_BY_ID } from '../content/materials.ts';
 import { paintName, PALETTE_IDS } from '../content/palette.ts';
 import { PIECE_BY_ID } from '../content/catalog.ts';
+import type { CompanionDef } from '../domain/narrative/story.ts';
 import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT } from '../content/woodland.ts';
 import { BRIDGE_QUEST, REGULATOR_QUEST, STORY, WHEEL_QUEST, WHEEL_TANK } from '../content/story.ts';
 import {
@@ -34,7 +35,8 @@ import type { VariantInstance } from '../domain/learning/sliceVariants.ts';
 import { toString as rationalText } from '../domain/math/rational.ts';
 import { DEFAULT_APPEARANCE, type Appearance } from '../domain/avatar/appearance.ts';
 import type { Clock } from '../domain/math/rng.ts';
-import { cellKey, type Rotation, type Vec3i } from '../domain/world/grid.ts';
+import { cellKey, parseCellKey, type Rotation, type Vec3i } from '../domain/world/grid.ts';
+import { startFollow, stepFollow, type FollowState } from '../domain/companions/follow.ts';
 import { DEFAULT_SHAPE, type ShapeId } from '../domain/world/shapes.ts';
 import { avatarBox, initialAvatar, stepAvatar, type AvatarState, type MoveEvent, type MoveInput, type MoveWorld } from '../domain/world/movement.ts';
 import { columnKey, groundHeight, zoneAt, type Region } from '../domain/world/region.ts';
@@ -208,6 +210,8 @@ const UNKNOWN = -32767;
 const BLOCKED = -32768;
 /** the route search gives up after this many columns (the story's places are close together) */
 const GUIDE_SEARCH_LIMIT = 8000;
+/** how close to a companion's habitat its button shows (cells) */
+const HABITAT_REACH = 1.8;
 
 /** Every cell the deck rail could ever occupy (the empty-world rail), for a quick bounds check. */
 const RAIL_BOUNDS = (() => {
@@ -276,6 +280,8 @@ export class Game {
   gates: readonly number[] = WHEEL_DEVICE.shares.map(() => 0);
   /** tries at opening the gates with a share that does not work (after two, the panel offers to deal them out) */
   private gateTries = 0;
+  /** where a companion that follows the explorer is walking (not saved: after a reload it starts right behind them) */
+  private follow: FollowState | null = null;
   /** the encounter under way (saved: a reload or walking away resumes it) */
   encounter: EncounterSession | null;
   saveStatus: SaveStatus = 'saved';
@@ -344,6 +350,7 @@ export class Game {
     this.stepWalkers(dt);
     const r = stepAvatar(this.moveWorld, this.avatar, input, dt);
     this.avatar = r.state;
+    this.stepCompanion(dt);
     this.noteCrossed();
     if (r.events.length) this.events.moveEvents(r.events);
     if (r.events.includes('rescued')) this.events.message('Splash! The water is too deep here. You scramble back to the bank.', 'info');
@@ -577,13 +584,13 @@ export class Game {
   private context() {
     return {
       region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: this.projectActive() ? [BRIDGE_PROJECT] : [],
-      finishedProjects: this.finishedProjects(), palette: PALETTE_IDS,
+      finishedProjects: this.finishedProjects(), palette: PALETTE_IDS, lockedShapes: this.lockedShapes(),
     };
   }
 
   /** Build mode edits only the meadow: the deck is laid by carrying planks, never with the build tools. */
   private buildContext() {
-    return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: [], finishedProjects: this.finishedProjects(), palette: PALETTE_IDS };
+    return { region: this.region, placeableMaterials: BASIC_MATERIAL_IDS, avatarBox: avatarBox(this.avatar.pos), activeProjects: [], finishedProjects: this.finishedProjects(), palette: PALETTE_IDS, lockedShapes: this.lockedShapes() };
   }
 
   /** Finished village repairs are locked for good (their zone refuses every edit). */
@@ -786,6 +793,7 @@ export class Game {
       const label = p.id === WHEEL_TANK && this.waterReady() ? 'Share the water' : playing?.story.target === p.id ? playing.story.actionLabel : p.actionLabel;
       consider(p.id, p.position, p.radius, label);
     }
+    for (const h of this.habitatPlaces()) consider(h.id, [h.x, 0, h.z], HABITAT_REACH, h.label);
     return best;
   }
 
@@ -805,9 +813,11 @@ export class Game {
     const c = storyInteract(STORY, this.story, t.id);
     const trig = c.triggerId ? STORY.triggers.find((x) => x.id === c.triggerId) : undefined;
     if (c.changed) {
+      const joined = STORY.companions.filter((m) => !this.story.flags.includes(m.joinsWithFlag) && c.state.flags.includes(m.joinsWithFlag));
       this.story = c.state;
       this.refreshNpcs();
       this.persist();
+      for (const m of joined) this.events.message(`New in your builder's kit: the ${PIECE_BY_ID.get(m.habitat.piece as ShapeId)?.label ?? m.habitat.piece}, on the Home shelf.`, 'info');
     }
     const challenge = trig?.effects.requestChallenge ?? null;
     const encounter = trig?.effects.startEncounter ?? null;
@@ -860,6 +870,12 @@ export class Game {
 
   /** What the world says right now about a quest's project, worked out from the real state (never a counter). */
   private completionFacts(questId: string): CompletionFacts {
+    const project = STORY.quests.get(questId)?.completion?.project;
+    const home = STORY.companions.find((m) => m.habitat.id === project);
+    if (home) {
+      // a habitat: the piece stands somewhere the explorer built it (looked up in the world, not a counter)
+      return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: false, habitatPlaced: this.habitats(home).length > 0 };
+    }
     const won = [...STORY.encounters.values()].some((e) => e.quest === questId && this.encounter?.id === e.id && this.encounter.state.outcome === 'won');
     if (questId === WHEEL_QUEST) {
       return {
@@ -1048,10 +1064,11 @@ export class Game {
    * encounter is won (then calm for good), or an unfinished encounter's store
    * and thump, just as the explorer left it.
    */
-  regulatorView(): { calm: boolean; store: number; strength: number } {
+  regulatorView(): { calm: boolean; store: number; strength: number; flapOpen: boolean } {
     const calm = questDone(STORY, this, REGULATOR_QUEST);
     const s = this.encounter?.id === REGULATOR.id ? this.encounter.state : REGULATOR.start;
-    return { calm, store: calm ? 0 : s.reservoir, strength: calm ? 0 : s.disturbance / REGULATOR.start.disturbance };
+    const flapOpen = STORY.companions.some((m) => this.story.flags.includes(m.joinsWithFlag));
+    return { calm, store: calm ? 0 : s.reservoir, strength: calm ? 0 : s.disturbance / REGULATOR.start.disturbance, flapOpen };
   }
 
   /** Start the encounter again from its beginning (the checkpoint): the gauges go back, every answer given so far still counts. */
@@ -1119,6 +1136,81 @@ export class Game {
       out.push({ id: w.id, species: w.species, x: pose.x, y, z: pose.z, heading: pose.heading, moving: pose.moving, waiting: this.walkerWaiting.has(w.id) });
     }
     return out;
+  }
+
+  // ---------------------------------------------------------------- companions (D68)
+
+  /** The companion that has joined the explorer (its flag is set), if any. */
+  companion(): CompanionDef | null {
+    return STORY.companions.find((m) => this.story.flags.includes(m.joinsWithFlag)) ?? null;
+  }
+
+  /** Pieces the story has not unlocked yet: a companion's habitat, until it joins. */
+  lockedShapes(): ReadonlySet<string> {
+    return new Set(STORY.companions.filter((m) => !this.story.flags.includes(m.joinsWithFlag)).map((m) => m.habitat.piece));
+  }
+
+  /** Every placed piece of a companion's habitat, in a fixed order (by cell), so its home never jumps about. */
+  habitats(m: CompanionDef): { cell: Vec3i; rotation: number }[] {
+    const out: { cell: Vec3i; rotation: number }[] = [];
+    for (const [k, e] of this.world.edits) if (e.shape === m.habitat.piece) out.push({ cell: parseCellKey(k), rotation: e.rotation });
+    return out.sort((a, b) => a.cell[0] - b.cell[0] || a.cell[2] - b.cell[2] || a.cell[1] - b.cell[1]);
+  }
+
+  /** The quest whose completion is moving into this companion's habitat. */
+  private habitatQuest(m: CompanionDef): string | null {
+    return [...STORY.quests.values()].find((q) => q.completion?.project === m.habitat.id)?.id ?? null;
+  }
+
+  /**
+   * Where the joined companion lives: its first habitat once its quest is
+   * done. Taking that habitat away makes it follow the explorer again, and
+   * it moves into the next one placed.
+   */
+  companionHome(): { cell: Vec3i; rotation: number } | null {
+    const m = this.companion();
+    const q = m && this.habitatQuest(m);
+    if (!m || !q || !this.questFinished(q)) return null;
+    return this.habitats(m)[0] ?? null;
+  }
+
+  /** The places a companion can be shown or visited: any habitat while it is looking for a home, then its home. */
+  private habitatPlaces(): { id: string; x: number; z: number; label: string }[] {
+    const m = this.companion();
+    if (!m) return [];
+    const home = this.companionHome();
+    const at = (h: { cell: Vec3i }) => ({ id: m.habitat.id, x: h.cell[0] + 0.5, z: h.cell[2] + 0.5 });
+    if (home) return [{ ...at(home), label: m.habitat.visitLabel }];
+    const q = this.habitatQuest(m);
+    if (q && this.questFinished(q)) return []; // its home was taken away: it follows again until a new one is placed
+    return this.habitats(m).map((h) => ({ ...at(h), label: m.habitat.showLabel }));
+  }
+
+  private stepCompanion(dt: number): void {
+    if (!this.companion() || this.companionHome()) {
+      this.follow = null;
+      return;
+    }
+    const [x, , z] = this.avatar.pos;
+    this.follow = this.follow ? stepFollow(this.follow, { x, z }, dt) : startFollow(x, z, this.avatar.heading);
+  }
+
+  /** The companion where it is right now: trotting behind the explorer, or sitting at its home's door. */
+  companionViews(): WalkerView[] {
+    const m = this.companion();
+    if (!m) return [];
+    const home = this.companionHome();
+    if (home) {
+      // the nook opens toward its front (+z turned by the piece's rotation): sit just outside, looking out
+      const r = (home.rotation * Math.PI) / 180;
+      const x = home.cell[0] + 0.5 - Math.sin(r) * 0.62, z = home.cell[2] + 0.5 + Math.cos(r) * 0.62;
+      return [{ id: m.id, species: m.species, x, y: home.cell[1], z, heading: -r, moving: false, waiting: false }];
+    }
+    const [ax, ay, az] = this.avatar.pos;
+    const f = this.follow ?? startFollow(ax, az, this.avatar.heading);
+    const g = this.guideGrid();
+    const y = g.standY(Math.floor(f.x), Math.floor(f.z)) ?? ay;
+    return [{ id: m.id, species: m.species, x: f.x, y: Math.abs(y - ay) > 2 ? ay : y, z: f.z, heading: f.heading, moving: f.moving, waiting: false }];
   }
 
   // ---------------------------------------------------------------- challenges
@@ -1267,6 +1359,13 @@ export class Game {
     }
     const poi = STORY.inspectables.find((p) => p.id === id);
     if (poi) return { id, x: poi.position[0], z: poi.position[2], reach: Math.max(1, poi.radius - 0.6) };
+    const home = STORY.companions.find((m) => m.habitat.id === id);
+    if (home) {
+      // the nearest habitat placed so far, else the meadow where one can be built
+      const [ax, , az] = this.avatar.pos;
+      const near = this.habitatPlaces().sort((a, b) => Math.hypot(a.x - ax, a.z - az) - Math.hypot(b.x - ax, b.z - az))[0];
+      return near ? { id, x: near.x, z: near.z, reach: HABITAT_REACH - 0.4 } : this.goalFor(home.habitat.fallbackTarget);
+    }
     return null;
   }
 

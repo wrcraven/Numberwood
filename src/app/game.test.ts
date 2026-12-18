@@ -515,13 +515,13 @@ describe('the old regulator in the game (slice beat 6)', () => {
 
   it('the golden path (calm, draw, calm, calm) wins: the reward is paid once in the same step, the session ends, and a reload keeps it', async () => {
     const { game, backend, rewards } = await atRegulator();
-    expect(game.regulatorView()).toEqual({ calm: false, store: 12, strength: 1 }); // packed full and thumping before it is found
+    expect(game.regulatorView()).toEqual({ calm: false, store: 12, strength: 1, flapOpen: false }); // packed full and thumping before it is found
     game.interact();
     game.openEncounter();
     expect(game.challengeIsDraw('regulator_draw')).toBe(true);
     expect(game.challengeIsDraw('wheel_plan')).toBe(false);
     const first = move(game, 'stabilize');
-    expect(game.regulatorView()).toEqual({ calm: false, store: 12, strength: 4 / 6 }); // the thump the encounter left
+    expect(game.regulatorView()).toEqual({ calm: false, store: 12, strength: 4 / 6, flapOpen: false }); // the thump the encounter left
     expect(first).toMatchObject({ completed: null, report: { action: 'stabilize', pulse: 'hit', after: { vitality: 54, energy: 1, disturbance: 4, turn: 1 } } });
     // a wrong dial answer takes no turn, no energy and no steadiness
     const q = game.openChallenge('regulator_draw')!;
@@ -548,7 +548,7 @@ describe('the old regulator in the game (slice beat 6)', () => {
     expect(game.encounterView()).toBeNull();
     expect(game.openEncounter()).toBeNull();
     expect(game.encounterMove('stabilize')).toBeNull();
-    expect(game.regulatorView()).toEqual({ calm: true, store: 0, strength: 0 }); // calm for good: no more thumps
+    expect(game.regulatorView()).toEqual({ calm: true, store: 0, strength: 0, flapOpen: false }); // calm for good: no more thumps
     expect(game.goal()).toBeNull(); // the story rests
     expect(game.nearbyTarget()?.label).toBe('Look at the old stone box');
     // the panel plays the calm at the regulator itself, even where the field mouse stands nearer
@@ -640,6 +640,170 @@ describe('the old regulator in the game (slice beat 6)', () => {
     expect(game.encounterMove('stabilize')).toEqual({ kind: 'refused', reason: 'not_enough_energy' });
     expect(game.encounter).toBe(before);
     expect(game.retryEncounter()).toMatchObject({ attempt: 2, stuck: false, state: REGULATOR.start });
+  });
+});
+
+/** A save where the regulator has just been calmed and its calm read at the regulator (the moss carrier's quest opens). */
+async function regulatorDoneSave(): Promise<Save> {
+  const { game } = await atRegulator();
+  game.interact();
+  game.openEncounter();
+  move(game, 'stabilize');
+  draw(game);
+  move(game, 'stabilize');
+  if (!move(game, 'stabilize').completed) throw new Error('the regulator was not calmed');
+  game.interact('poi_regulator');
+  await game.flush();
+  return { ...game.snapshot(), schemaVersion: 9, writeCount: 4 };
+}
+
+/** Walk the explorer in a straight line, a frame at a time, as the game would move them. */
+function walkTo(game: Game, x: number, z: number, seconds = 1.5) {
+  const [x0, , z0] = game.avatar.pos;
+  const frames = Math.round(seconds * 30);
+  for (let i = 1; i <= frames; i++) {
+    game.placeAvatarForTest(x0 + ((x - x0) * i) / frames, z0 + ((z - z0) * i) / frames);
+    game.tick(still, 1 / 30);
+  }
+}
+
+const NOOK: Vec3i = [0, 2, 2];
+
+describe('the moss carrier and its nook (slice beat 7, D68)', () => {
+  it('opens once the calm is heard: the flap is the goal, and the moss nook is not in the kit yet', async () => {
+    const { game, messages } = finishingGame(await regulatorDoneSave());
+    expect(game.activeQuestId()).toBe('q_moss_01');
+    expect(game.objective()).toMatch(/scratching inside the old regulator/);
+    expect(game.goal()?.id).toBe('poi_regulator_flap');
+    expect(game.companion()).toBeNull();
+    expect(game.companionViews()).toEqual([]);
+    expect(game.lockedShapes()).toEqual(new Set(['moss_nook']));
+    expect(game.regulatorView().flapOpen).toBe(false);
+    game.placeAvatarForTest(-10.5, -12.5);
+    game.setBuildActive(true);
+    Object.assign(game.build, { shape: 'moss_nook', material: 'timber', color: null, rotation: 0 });
+    expect(at(game, NOOK)).toMatchObject({ kind: 'rejected', reason: 'shape_locked' });
+    expect(messages.at(-1)).toBe('That piece is not in your kit yet.');
+    expect(game.finishQuest('q_moss_01')).toMatchObject({ kind: 'not_ready', missing: ['wrong_stage'] });
+  });
+
+  it('before the regulator is calm the flap stays shut', async () => {
+    const { game } = await atRegulator();
+    game.placeAvatarForTest(43.6, 19.8);
+    expect(game.nearbyTarget()).toEqual({ id: 'poi_regulator_flap', label: 'Look at the little flap' });
+    const c = game.interact()!;
+    expect(c.lines.map((l) => l.text).join(' ')).toMatch(/latched shut/);
+    expect(game.story.flags).not.toContain('moss_freed');
+    expect(game.story.quests['q_moss_01']!.stage).toBe('free');
+  });
+
+  it('opening the flap frees the moss carrier: it joins, follows a gap behind, and the nook is unlocked', async () => {
+    const { game, messages } = finishingGame(await regulatorDoneSave());
+    game.placeAvatarForTest(43.6, 19.8);
+    expect(game.nearbyTarget()?.id).toBe('poi_regulator_flap');
+    const c = game.interact()!;
+    expect(c.lines.map((l) => l.text).join(' ')).toMatch(/A moss carrier!/);
+    expect(c.lines).toHaveLength(4);
+    expect(game.story.flags).toContain('moss_freed');
+    expect(game.story.journal).toEqual(expect.arrayContaining(['j_moss_freed', 'j_moss_theory']));
+    expect(game.story.quests['q_moss_01']!.stage).toBe('home');
+    expect(messages.at(-1)).toBe("New in your builder's kit: the Moss nook, on the Home shelf.");
+    expect(game.companion()?.id).toBe('moss_carrier_01');
+    expect(game.lockedShapes().size).toBe(0);
+    expect(game.regulatorView().flapOpen).toBe(true);
+    // no nook yet: the arrow leads to the meadow, whose sign says what to do
+    expect(game.goal()?.id).toBe('poi_plot');
+    // it trots along behind the explorer, about a step and a bit back, never on top of them
+    walkTo(game, 43.6, 23.8, 2);
+    const m = game.companionViews()[0]!;
+    expect(m).toMatchObject({ id: 'moss_carrier_01', species: 'moss_carrier', waiting: false });
+    const gap = Math.hypot(m.x - 43.6, m.z - 23.8);
+    expect(gap).toBeGreaterThan(1);
+    expect(gap).toBeLessThan(2);
+    expect(m.z).toBeLessThan(23.8);
+    // looking at the flap again: it is empty, nothing changes
+    game.placeAvatarForTest(43.6, 19.8);
+    expect(game.interact()!.lines.map((l) => l.text).join(' ')).toMatch(/empty now/);
+    // far away in one go (a reload or a jump): it is right behind again
+    game.placeAvatarForTest(-5.5, -5.5);
+    game.tick(still, 1 / 30);
+    const after = game.companionViews()[0]!;
+    expect(Math.hypot(after.x + 5.5, after.z + 5.5)).toBeLessThan(2);
+  });
+
+  it('a nook on the meadow becomes its home: 20 XP once (160 in all), it stays there, and a reload keeps it', async () => {
+    const { game, backend, rewards } = finishingGame(await regulatorDoneSave());
+    game.placeAvatarForTest(43.6, 19.8);
+    game.interact();
+    // the sign on the meadow tells how
+    game.placeAvatarForTest(6.9, 5.9);
+    expect(game.interact()!.lines.map((l) => l.text).join(' ')).toMatch(/choose the Moss nook on the Home shelf/);
+    game.placeAvatarForTest(-10.5, -12.5);
+    game.setBuildActive(true);
+    Object.assign(game.build, { tool: 'place', shape: 'moss_nook', material: 'timber', color: null, rotation: 0 });
+    expect(at(game, NOOK)?.kind).toBe('applied');
+    game.setBuildActive(false);
+    expect(game.goal()).toMatchObject({ id: 'moss_habitat_01', x: 0.5, z: 2.5 });
+    game.placeAvatarForTest(0.5, 4.2);
+    expect(game.nearbyTarget()).toEqual({ id: 'moss_habitat_01', label: 'Show the moss carrier its nook' });
+    const done = game.interact()!;
+    expect(done.completed).toMatchObject({ id: 'rcpt_q_moss_01_v1', source: 'q_moss_01', xp: 20 });
+    expect(done.lines.map((l) => l.text).join(' ')).toMatch(/It has a home!/);
+    expect(rewards.map((r) => r.id)).toEqual(['rcpt_q_moss_01_v1']);
+    expect(game.progress.xp).toBe(160);
+    expect(game.story.quests['q_moss_01']!.stage).toBe('done');
+    expect(game.story.journal.at(-1)).toBe('j_moss_home');
+    expect(game.goal()).toBeNull(); // the story rests
+    expect(game.objective()).toMatch(/lives in its nook/);
+    expect(game.companionHome()).toEqual({ cell: NOOK, rotation: 0 });
+    // it sits at the nook's open end, looking out, and stays there while the explorer walks off
+    walkTo(game, 6.5, 6.5, 1);
+    expect(game.companionViews()[0]).toMatchObject({ x: 0.5, z: 2.5 + 0.62, y: 2, moving: false });
+    game.placeAvatarForTest(0.5, 4.2);
+    expect(game.nearbyTarget()).toEqual({ id: 'moss_habitat_01', label: 'Visit the moss carrier' });
+    const visit = game.interact()!;
+    expect(visit.completed).toBeNull();
+    expect(visit.lines.map((l) => l.text).join(' ')).toMatch(/peeks out of its nook/);
+    expect(game.progress.xp).toBe(160);
+    await game.flush();
+    const later = await reloadGame(backend);
+    expect(later.game.companionHome()).toEqual({ cell: NOOK, rotation: 0 });
+    expect(later.game.progress.xp).toBe(160);
+    expect(later.game.finishQuest('q_moss_01').kind).toBe('already_completed');
+    expect(later.rewards).toEqual([]);
+  });
+
+  it('a nook turned another way: it sits at that open end; taking its home away makes it follow again, and a new nook is its next home', async () => {
+    const { game } = finishingGame(await regulatorDoneSave());
+    game.placeAvatarForTest(43.6, 19.8);
+    game.interact();
+    game.placeAvatarForTest(-10.5, -12.5);
+    game.setBuildActive(true);
+    Object.assign(game.build, { tool: 'place', shape: 'moss_nook', material: 'timber', color: null, rotation: 90 });
+    expect(at(game, NOOK)?.kind).toBe('applied');
+    game.setBuildActive(false);
+    game.placeAvatarForTest(-0.8, 2.5);
+    expect(game.interact()?.completed?.xp).toBe(20);
+    expect(game.companionViews()[0]).toMatchObject({ x: 0.5 - 0.62, z: 2.5 });
+    game.setBuildActive(true);
+    Object.assign(game.build, { tool: 'remove' });
+    expect(at(game, NOOK)?.kind).toBe('applied');
+    expect(game.companionHome()).toBeNull();
+    game.tick(still, 1 / 30);
+    expect(game.companionViews()[0]?.moving).toBe(false);
+    expect(game.nearbyTarget()?.id).not.toBe('moss_habitat_01');
+    Object.assign(game.build, { tool: 'place', shape: 'moss_nook', rotation: 0 });
+    expect(at(game, [3, 2, 3])?.kind).toBe('applied');
+    expect(game.companionHome()).toEqual({ cell: [3, 2, 3], rotation: 0 });
+    expect(game.progress.xp).toBe(160); // moving house pays nothing more
+  });
+
+  it('the completion checks the world: no nook placed, no reward', async () => {
+    const { game } = finishingGame(await regulatorDoneSave());
+    game.placeAvatarForTest(43.6, 19.8);
+    game.interact();
+    expect(game.finishQuest('q_moss_01')).toMatchObject({ kind: 'not_ready', missing: ['habitat_placed'] });
+    expect(game.progress.xp).toBe(140);
   });
 });
 
