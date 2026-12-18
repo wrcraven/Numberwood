@@ -1715,7 +1715,7 @@ export function ridgeVariants(p: RidgeParams): VariantInstance[] {
       skillId: 'sequence_pattern', templateId: 'records_disagree', grade: 4, standard: '4.OA.C.5',
       prompt: `The field mouse wrote ${m.map((_, i) => first + 2 * i).join(', ')}. The hedgehog measured ${m.join(', ')}. The rule that fits the hedgehog's numbers is "start at ${first}, add 1". What is the 5th number by that rule?`,
       schema: num, answer: one(next), fieldLabels: ['5th number'],
-      hints: [`Write the rule's numbers: ${first}, ${first + 1}, …`, 'Keep adding 1 until you have 5 numbers.'],
+      hints: [`Write the rule's numbers, starting ${first}, then ${first + 1}, and so on.`, 'Keep adding 1 until you have 5 numbers.'],
       worked: `${m.join(', ')}, ${next}. The 5th number is ${next}. The mouse's record added 2 each time, so it ran ahead.`, representation: line,
       misconceptions: [{ answer: said(first + 2 * 4), tag: 'used_mouse_rule', feedback: 'That follows the mouse\'s record, adding 2. The rule is add 1.' }],
     },
