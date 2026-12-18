@@ -6,9 +6,15 @@
 
 export type JournalKind = 'observation' | 'report' | 'theory';
 
+/** short sound cues a line can start (src/audio/cues.ts) */
+export const LINE_CUES = ['flap', 'squeak', 'chime'] as const;
+export type LineCue = (typeof LINE_CUES)[number];
+
 export interface Line {
   readonly speaker: string | null;
   readonly text: string;
+  /** a sound heard as the line appears (the flap's click, the moss carrier's squeak, the hedgehog's chime) */
+  readonly cue?: LineCue;
 }
 
 /** Where a resident stands once a story flag is set (e.g. the field mouse follows the thrum across the stream). */
@@ -417,7 +423,8 @@ export function validateStory(raw: unknown): Validated<StoryDefs> {
     for (const [j, l] of (Array.isArray(t.lines) ? t.lines : []).entries()) {
       if (!isObj(l)) continue;
       if (l.speaker !== null && (typeof l.speaker !== 'string' || !speakers.has(l.speaker))) errors.push(`${t.id}.lines[${j}]: unknown speaker`);
-      lines.push({ speaker: (l.speaker as string | null) ?? null, text: text(l.text, `${t.id}.lines[${j}]`) });
+      if (l.cue !== undefined && !(LINE_CUES as readonly unknown[]).includes(l.cue)) errors.push(`${t.id}.lines[${j}]: unknown cue ${String(l.cue)}`);
+      lines.push({ speaker: (l.speaker as string | null) ?? null, text: text(l.text, `${t.id}.lines[${j}]`), ...(typeof l.cue === 'string' ? { cue: l.cue as LineCue } : {}) });
     }
     if (lines.length === 0 || lines.length > 4) errors.push(`${t.id}: 1-4 lines per conversation`);
     const effects = parseEffects(t.effects, t.id);

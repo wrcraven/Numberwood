@@ -36,6 +36,8 @@ export interface Settings {
   readonly readAloud: boolean;
   /** background music volume, 0–1 (0 = off) */
   readonly music: number;
+  /** short sound cues (D71); missing = on */
+  readonly sounds?: boolean;
 }
 
 export const DEFAULT_SOUND = { readAloud: true, music: 0.6 } as const;
@@ -184,7 +186,7 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
   if (!Array.isArray(cp) || cp.length !== 3 || !cp.every(finite)) return bad('checkpoint');
   if (!finite(r.heading)) return bad('heading');
   const s = r.settings;
-  if (!isObj(s) || typeof s.reducedMotion !== 'boolean' || typeof s.readAloud !== 'boolean' || !finite(s.music) || s.music < 0 || s.music > 1) return bad('settings');
+  if (!isObj(s) || typeof s.reducedMotion !== 'boolean' || typeof s.readAloud !== 'boolean' || !finite(s.music) || s.music < 0 || s.music > 1 || (s.sounds !== undefined && typeof s.sounds !== 'boolean')) return bad('settings');
   const appearance = validateAppearance(r.appearance);
   if (!appearance) return { ok: false, reason: 'invalid_content', detail: 'appearance' };
   const story = validateStoryState(ctx.story, r.story);
@@ -216,7 +218,7 @@ function validateCurrent(r: Record<string, unknown>, ctx: ValidationContext): Lo
       ...(cleared?.length ? { cleared } : {}),
       checkpoint: [cp[0] as number, cp[1] as number, cp[2] as number],
       heading: r.heading,
-      settings: { reducedMotion: s.reducedMotion, readAloud: s.readAloud, music: s.music },
+      settings: { reducedMotion: s.reducedMotion, readAloud: s.readAloud, music: s.music, ...(typeof s.sounds === 'boolean' ? { sounds: s.sounds } : {}) },
       story,
       learning,
       appearance,

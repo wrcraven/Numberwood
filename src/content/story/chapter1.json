@@ -225,7 +225,7 @@
       "target": "npc_hedgehog",
       "when": { "quest": "q_return_01", "stage_in": ["hedgehog"] },
       "lines": [
-        { "speaker": "npc_hedgehog", "text": "Oh, hello! I hope I am not bothering you. I keep hearing a little chime, always three notes." },
+        { "speaker": "npc_hedgehog", "text": "Oh, hello! I hope I am not bothering you. I keep hearing a little chime, always three notes.", "cue": "chime" },
         { "speaker": "npc_hedgehog", "text": "And I keep finding the same mark. There is one on that flat stone. Will you look?" }
       ],
       "effects": { "add_flags": ["hedgehog_met"], "advance_if": { "quest": "q_return_01", "from": ["hedgehog"], "to": "mark" } }
@@ -253,7 +253,7 @@
       "target": "poi_mark_stone",
       "when": { "quest": "q_return_01", "stage_in": ["mark"] },
       "lines": [
-        { "speaker": null, "text": "A circle is carved into the stone, with three dots inside it, in a triangle." },
+        { "speaker": null, "text": "A circle is carved into the stone, with three dots inside it, in a triangle.", "cue": "chime" },
         { "speaker": "npc_hedgehog", "text": "It is on the regulator's little flap too. I checked. Both places had something go wrong." },
         { "speaker": "npc_hedgehog", "text": "Do you think it could be happening somewhere else, too?" },
         { "speaker": null, "text": "Chapter 1 is complete! Your meadow, your moss carrier and the whole woodland are yours to explore." }
@@ -622,8 +622,8 @@
       "target": "poi_regulator_flap",
       "when": { "quest": "q_moss_01", "stage_in": ["free"], "flags_all": ["regulator_thanked"] },
       "lines": [
-        { "speaker": null, "text": "Scritch, scratch! Something is moving behind the little flap. You give the stuck latch a gentle push, and click!" },
-        { "speaker": null, "text": "Out tumbles a small round creature, about the size of a teacup, with soft green moss and tiny ferns growing on its back." },
+        { "speaker": null, "text": "Scritch, scratch! Something is moving behind the little flap. You give the stuck latch a gentle push, and click!", "cue": "flap" },
+        { "speaker": null, "text": "Out tumbles a small round creature, about the size of a teacup, with soft green moss and tiny ferns growing on its back.", "cue": "squeak" },
         { "speaker": "npc_field_mouse", "text": "A moss carrier! The thumping must have rattled the flap shut while it was napping in there." },
         { "speaker": "npc_field_mouse", "text": "Look, it wants to come with you! Moss carriers love a shady, damp nook. Could you make one on your meadow?" }
       ],
@@ -643,7 +643,7 @@
       "target": "moss_habitat_01",
       "when": { "quest": "q_moss_01", "stage_in": ["home"] },
       "lines": [
-        { "speaker": null, "text": "The moss carrier sniffs the hollow log, pats the moss inside, and curls up in it with a happy little squeak." },
+        { "speaker": null, "text": "The moss carrier sniffs the hollow log, pats the moss inside, and curls up in it with a happy little squeak.", "cue": "squeak" },
         { "speaker": null, "text": "Then it peeks out and wiggles its ferns at you. It has a home!" }
       ],
       "effects": { "complete_quest": "q_moss_01" }

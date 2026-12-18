@@ -55,6 +55,7 @@ test.describe('M2 the moss carrier', () => {
     expect(s.story.flags).toContain('moss_freed');
     expect(s.story.quests[QUEST]!.stage).toBe('home');
     expect(s.regulator.drawn.flapOpen).toBe(true);
+    expect(s.cues).toEqual(expect.arrayContaining(['flap', 'squeak'])); // the flap clicks and the moss carrier squeaks (D71)
     expect(s.companion).toMatchObject({ species: 'moss_carrier' });
     expect(Math.hypot(s.companion!.x - s.avatar[0], s.companion!.z - s.avatar[2])).toBeLessThan(2.5);
     await shot(page, '1-freed', info.project.name);
@@ -87,6 +88,7 @@ test.describe('M2 the moss carrier', () => {
     expect(home.join(' ')).toMatch(/It has a home!/);
     s = await snap(page);
     expect(s.progress.xp).toBe(160);
+    expect(s.cues).toContain('reward');
     expect(s.story.quests[QUEST]!.stage).toBe('done');
     expect(s.companionHome?.cell).toEqual(cell);
     await expect(page.locator('#objective-title')).toHaveText('Back across the stream'); // the chapter's last steps (D69)

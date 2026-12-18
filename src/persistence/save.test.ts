@@ -104,9 +104,17 @@ describe('save validation', () => {
     ['deck plank off the outline', { edits: [{ cell: [17, 2, 15], material: 'timber_deck', rotation: 0 }] }, 'invalid_content'],
     ['unknown hat', { appearance: { ...DEFAULT_APPEARANCE, hat: 'crown_of_power' } }, 'invalid_content'],
     ['music louder than full', { settings: { reducedMotion: false, readAloud: true, music: 3 } }, 'corrupt'],
+    ['sound effects not on or off', { settings: { reducedMotion: false, readAloud: true, music: 0.6, sounds: 'loud' } }, 'corrupt'],
     ['grade label as readiness', { learning: { ...initialLearning(), readiness: 'grade_3' } }, 'invalid_content'],
   ])('rejects %s', (_label, over, reason) => {
     expect(parseSave(text(over), ctx)).toMatchObject({ ok: false, reason });
+  });
+
+  it('sound effects: off is kept, and a save from before them reads as on (D71)', () => {
+    const off = parseSave(text({ settings: { reducedMotion: false, readAloud: true, music: 0.6, sounds: false } }), ctx);
+    expect(off.ok && off.save.settings).toEqual({ reducedMotion: false, readAloud: true, music: 0.6, sounds: false });
+    const before = parseSave(text({}), ctx);
+    expect(before.ok && before.save.settings.sounds).toBeUndefined();
   });
 
   it('a save from the smaller first woodland still loads: the world only grew around it', () => {

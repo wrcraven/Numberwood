@@ -28,6 +28,8 @@ export type Snapshot = {
   /** the camera's short look at something: the otter's first crossing, or the waterworks */
   look: 'walker' | 'wheel' | 'regulator' | null;
   /** the companion that follows the explorer (D68), and the habitat it lives in */
+  /** sound cues asked for, oldest first (D71) */
+  cues: string[];
   companion: { id: string; species: string; x: number; y: number; z: number; heading: number; moving: boolean } | null;
   companionHome: { cell: [number, number, number]; rotation: number } | null;
   reward: string | null;

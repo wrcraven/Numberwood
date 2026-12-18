@@ -1481,7 +1481,7 @@ export class Game {
     this.persist();
   }
 
-  setSound(s: { readAloud?: boolean; music?: number }): void {
+  setSound(s: { readAloud?: boolean; music?: number; sounds?: boolean }): void {
     this.settings = { ...this.settings, ...s };
     this.persist();
   }

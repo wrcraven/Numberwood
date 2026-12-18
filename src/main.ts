@@ -3,6 +3,7 @@
  * input/HUD → fixed-step loop. Exposes a read-only test hook only in test builds.
  */
 import { progressReport } from './domain/learning/report.ts';
+import { Cues } from './audio/cues.ts';
 import { SKILL_LABEL } from './content/skills.ts';
 import { createFixedStep } from './app/loop.ts';
 import { FrameBudget } from './app/quality.ts';
@@ -11,7 +12,7 @@ import { Game, wildName, type BuildTool, type SaveStatus } from './app/game.ts';
 import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
-import { isMeadowColumn, PLOT, WOODLAND } from './content/woodland.ts';
+import { isMeadowColumn, PLOT, REGULATOR_SITE, WOODLAND } from './content/woodland.ts';
 import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, CHAPTER_TITLE, REGULATOR_FLAP, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { ENCOUNTERS, REGULATOR, REGULATOR_TEXT } from './content/encounters.ts';
@@ -124,6 +125,7 @@ async function boot(): Promise<void> {
   /** the chapter's last conversation was had: its banner shows once the lines close */
   let chapterPending = false;
   const showReward = (r: Receipt | null) => {
+    cues.play(r ? 'reward' : 'chapter');
     $('reward-head').textContent = r ? 'Quest complete!' : 'Chapter 1 complete!';
     $('reward-quest').textContent = r ? (STORY.quests.get(r.source)?.title ?? '') : CHAPTER_TITLE;
     $('reward-xp').textContent = r ? `+${r.xp} XP` : `${game.progress.xp} XP`;
@@ -138,6 +140,9 @@ async function boot(): Promise<void> {
   const saveEl = $('save-status');
   let view: WorldView | null = null;
   const voice = new ReadAloud();
+  const cues = new Cues();
+  /** thumps already heard (the view counts them) */
+  let heardPulses = 0;
   const music = new Music();
   voice.onSpeaking = (on) => music.duck(on);
   const game = new Game({
@@ -385,6 +390,7 @@ async function boot(): Promise<void> {
     $('speech-speaker').textContent = speakerName(l.speaker);
     $('speech-text').textContent = l.text;
     voice.say(l.text, l.speaker ?? 'narrator');
+    if (l.cue) cues.play(l.cue);
     $('btn-speech-next').textContent = queue.length ? 'Next' : 'Close';
     $('btn-speech-skip').hidden = queue.length === 0;
     speech.hidden = false;
@@ -652,9 +658,18 @@ async function boot(): Promise<void> {
     if (vol > 0) music.start();
   });
   musicSlider.addEventListener('change', () => game.setSound({ music: Number(musicSlider.value) / 100 }));
+  const soundsBox = $<HTMLInputElement>('opt-sounds');
+  soundsBox.checked = cues.enabled = game.settings.sounds !== false;
+  soundsBox.addEventListener('change', () => {
+    cues.enabled = soundsBox.checked;
+    game.setSound({ sounds: soundsBox.checked });
+    cues.unlock();
+    if (soundsBox.checked) cues.play('reward');
+  });
   // browsers only allow sound after a tap or key press
   const startSound = () => {
     voice.unlock();
+    cues.unlock();
     if (game.settings.music > 0) music.start();
   };
   window.addEventListener('pointerdown', startSound, { once: true });
@@ -813,6 +828,7 @@ async function boot(): Promise<void> {
   document.addEventListener('visibilitychange', () => {
     paused = document.hidden;
     music.suspend(document.hidden);
+    cues.suspend(document.hidden);
     if (document.hidden) voice.stop();
     if (document.hidden) void game.persist();
   });
@@ -937,6 +953,14 @@ async function boot(): Promise<void> {
       // it thumps on its own, except while the explorer is choosing a move or answering (then once per turn)
       regulator: { ...game.regulatorView(), periodic: !encounter.open && !drawing, thumpAt },
     }, sec);
+    // each thump the regulator shows is heard too, softer with distance and as it calms (D71)
+    const pulses = v.regulatorState().pulses;
+    if (pulses > heardPulses) {
+      const reg = game.regulatorView();
+      const near = Math.max(0, 1 - Math.hypot(pos[0] - REGULATOR_SITE.x, pos[2] - REGULATOR_SITE.z) / 30);
+      if (near > 0 && !reg.calm) cues.play('thump', (0.35 + 0.65 * reg.strength) * near);
+    }
+    heardPulses = pulses;
   };
 
   refreshObjective();
@@ -969,6 +993,7 @@ async function boot(): Promise<void> {
         progress: game.progress,
         crossingOpen: game.crossingOpen(),
         walkers: game.walkers(),
+        cues: cues.played.map((c) => c.cue),
         companion: game.companionViews()[0] ?? null,
         companionHome: game.companionHome(),
         look: look?.kind ?? null,

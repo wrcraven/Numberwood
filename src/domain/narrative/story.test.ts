@@ -242,6 +242,7 @@ describe('story validation', () => {
     ['unknown flag', (d) => (d.triggers[0].effects.add_flags = ['flying']), /unknown flag/],
     ['unknown stage', (d) => (d.triggers[0].effects.set_stage.stage = 'sailing'), /no stage sailing/],
     ['unknown speaker', (d) => (d.triggers[0].lines[0].speaker = 'npc_crow'), /unknown speaker/],
+    ['unknown sound cue', (d) => (d.triggers[0].lines[0].cue = 'boom'), /unknown cue boom/],
     ['duplicate id', (d) => (d.triggers[1].id = d.triggers[0].id), /duplicate id/],
     ['unreachable stage', (d) => d.quests[0].stages.push({ id: 'built', objective: 'x' }), /unreachable/],
     ['bad journal kind', (d) => (d.journal_entries[0].kind = 'fact'), /kind must be/],

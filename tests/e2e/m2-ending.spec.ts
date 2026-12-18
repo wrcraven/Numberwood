@@ -46,6 +46,7 @@ test.describe('M2 the chapter ending', () => {
     await page.waitForTimeout(600);
     await page.screenshot({ path: `/home/user/shots/${info.project.name}-g-chapter.png` });
     s = await snap(page);
+    expect(s.cues).toEqual(expect.arrayContaining(['chime', 'chapter'])); // the hedgehog's chime, then the chapter's bells (D71)
     expect(s.story.quests[QUEST]!.stage).toBe('done');
     expect(s.goal).toBeNull();
     expect(s.progress.xp).toBe(160);
