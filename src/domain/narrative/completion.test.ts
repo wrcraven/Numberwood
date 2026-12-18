@@ -138,6 +138,10 @@ describe('stored rewards', () => {
       ['rcpt_q_notes_02_v1', { source: 'q_notes_02', xp: 40 }],
       ['rcpt_q_notes_03_v1', { source: 'q_notes_03', xp: 40 }],
       ['rcpt_q_notes_04_v1', { source: 'q_notes_04', xp: 40 }],
+      ['rcpt_q_orchard_01_v1', { source: 'q_orchard_01', xp: 40 }],
+      ['rcpt_q_orchard_02_v1', { source: 'q_orchard_02', xp: 40 }],
+      ['rcpt_q_orchard_03_v1', { source: 'q_orchard_03', xp: 40 }],
+      ['rcpt_q_orchard_04_v1', { source: 'q_orchard_04', xp: 40 }],
     ]);
   });
   it('accepts exactly what was paid and refuses anything else', () => {

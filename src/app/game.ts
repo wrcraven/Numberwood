@@ -6,7 +6,7 @@ import { BASIC_MATERIAL_IDS, MATERIAL_BY_ID } from '../content/materials.ts';
 import { paintName, PALETTE_IDS } from '../content/palette.ts';
 import { PIECE_BY_ID } from '../content/catalog.ts';
 import type { CompanionDef } from '../domain/narrative/story.ts';
-import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT, secondPostCells } from '../content/woodland.ts';
+import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT, orchardBedCells, secondPostCells } from '../content/woodland.ts';
 import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, LISTENING_STATION, REGULATOR_QUEST, STORY, WHEEL_QUEST } from '../content/story.ts';
 import {
   applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, npcPlace, questOpen,
@@ -15,7 +15,7 @@ import {
 import { activeQuest, completeQuest, encounterAllowed, questDone, type CompletionFacts, type CompletionResult, type Missing } from '../domain/narrative/completion.ts';
 import { initialProgress, type ProgressState, type Receipt } from '../domain/progress/progress.ts';
 import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, CHALLENGE_CONTEXTS, LISTEN_PLAN, WHEEL_PLAN } from '../content/challenges.ts';
-import { BOARDS, BUILD_SITES, GATE_SETS, type GateSetDef, CHIME_RHYTHM, SECOND_POST_PROJECT, SHUTTER_RHYTHM, WHEEL_DEVICE, type BoardDef, type BuildSiteDef } from '../content/devices.ts';
+import { BOARDS, BUILD_SITES, GATE_SETS, type GateSetDef, CHIME_RHYTHM, ORCHARD_BEDS_PROJECT, ORCHARD_FAIR, SLUICE_RHYTHM, SECOND_POST_PROJECT, SHUTTER_RHYTHM, WHEEL_DEVICE, type BoardDef, type BuildSiteDef } from '../content/devices.ts';
 import { boardFeedback, checkBoard, chimeBeats, cupSteps, emptyBoard, toggleBeat, type BoardCheck } from '../domain/magic/rhythm.ts';
 import { ENCOUNTERS, REGULATOR } from '../content/encounters.ts';
 import {
@@ -152,6 +152,24 @@ export interface StationView {
   readonly shutter: 'still' | 'knocking' | 'latched';
   /** the second listening post (chapter 2, quest 3) */
   readonly post: PostView;
+}
+
+/** The old orchard as the view draws it (chapter 3). */
+export interface OrchardView {
+  /** 1 = the apple rows lean right over (before the water is shared), then nearly upright */
+  readonly lean: number;
+  /** water down each row's channel (units) */
+  readonly rows: readonly number[];
+  /** water along each sapling bed (units) */
+  readonly beds: readonly number[];
+  /** the inventor's boards are on the sluice */
+  readonly booster: boolean;
+  readonly saplings: boolean;
+  /** surging every few beats once the pulse has been seen */
+  readonly surgeEvery: number | null;
+  readonly mark: boolean;
+  /** while the beds are being built: for each bed cell, whether it still needs a block */
+  readonly outline: readonly boolean[];
 }
 
 /** The second listening post as the view draws it (chapter 2, quest 3). */
@@ -801,6 +819,62 @@ export class Game {
     return this.story.flags.includes('chapter2_complete');
   }
 
+  /** Test builds only: walk to each spot and talk or look there, in order. */
+  private visitForTest(steps: readonly (readonly [number, number, string])[]): void {
+    for (const [x, z, id] of steps) {
+      this.placeAvatarForTest(x, z);
+      this.interact(id);
+    }
+  }
+
+  /** Test builds only: answer a challenge with its own answer and use it. */
+  private answerForTest(id: string): void {
+    const view = this.openChallenge(id);
+    if (view) this.submitChallenge(id, view.variant.answer.map(rationalText));
+    this.applyChallenge(id);
+  }
+
+  /** Test builds only: chapter 3's first quest played through (after chapter 2): mouse, trees, inventor, sluice, question, the four gates shared. */
+  finishOrchardForTest(): boolean {
+    this.visitForTest([[51.6, 23.4, 'npc_field_mouse'], [54.5, 23.4, 'poi_orchard'], [59.4, 23.4, 'npc_inventor'], [51.9, 23.4, 'poi_sluice'], [51.9, 23.4, 'poi_sluice']]);
+    this.answerForTest('orchard_plan');
+    this.dealGates();
+    return this.openGates()?.kind === 'shared' && this.story.flags.includes('orchard_watered');
+  }
+
+  /** Test builds only: chapter 3's second quest played through (after finishOrchard): mouse, plot, question, the 8 bed blocks, the beds. */
+  finishBedsForTest(): boolean {
+    this.visitForTest([[51.6, 23.4, 'npc_field_mouse'], [53.9, 27.5, 'poi_bed_plot'], [53.9, 27.5, 'poi_bed_plot']]);
+    this.answerForTest(ORCHARD_BEDS_PROJECT.challenge);
+    this.placeAvatarForTest(51.0, 27.0);
+    for (const cell of orchardBedCells()) {
+      const r = applyEdit(this.world, { type: 'place', commandId: `test-bed-${cellKey(cell)}`, expectedRevision: this.world.revision, cell, material: 'timber', rotation: 0 }, this.buildContext());
+      if (r.kind !== 'applied') return false;
+      this.world = r.state;
+    }
+    this.events.worldChanged(this.world);
+    this.placeAvatarForTest(53.9, 27.5);
+    return this.interact('poi_bed_plot')?.completed != null && questDone(STORY, this, ORCHARD_BEDS_PROJECT.quest);
+  }
+
+  /** Test builds only: chapter 3's third quest played through (after finishBeds): hedgehog, sluice, question, the surge row. */
+  finishSurgeForTest(): boolean {
+    this.visitForTest([[51.8, 21.6, 'npc_hedgehog'], [51.9, 23.4, 'poi_sluice'], [51.9, 23.4, 'poi_sluice']]);
+    this.answerForTest('surge_plan');
+    this.helpCups();
+    return this.listen()?.kind === 'listening' && this.story.flags.includes('surges_heard');
+  }
+
+  /** Test builds only: chapter 3's last quest played through (after finishSurge): the neighbours, question, the six gates, the mark. */
+  finishFairForTest(): boolean {
+    this.visitForTest([[51.6, 23.4, 'npc_field_mouse'], [59.4, 23.4, 'npc_inventor'], [51.9, 23.4, 'poi_sluice']]);
+    this.answerForTest('fair_plan');
+    this.dealGates();
+    if (this.openGates()?.kind !== 'shared') return false;
+    this.visitForTest([[51.9, 23.4, 'poi_sluice']]);
+    return this.story.flags.includes('chapter3_complete');
+  }
+
   tryEditForTest(cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }): CommandResult {
     const full: EditCommand = cmd.type === 'remove'
       ? { type: 'remove', cell: cmd.cell, commandId: `test:${++this.commandCounter}`, expectedRevision: this.world.revision }
@@ -1270,6 +1344,24 @@ export class Game {
       stakes: this.story.flags.includes('post_started'),
       outline: this.siteOutline(SECOND_POST_PROJECT),
       bells: paid && this.postBuilt(),
+    };
+  }
+
+  /** The old orchard as the view draws it: everything follows the story's flags and the world's blocks. */
+  orchardView(): OrchardView {
+    const f = this.story.flags;
+    const watered = f.includes('orchard_watered');
+    const fair = f.includes('fair_shared');
+    const fairFlow = sharedFlow(ORCHARD_FAIR).branches;
+    return {
+      lean: watered ? 0.12 : 1,
+      rows: watered ? [3, 3, 3, 3] : [0, 0, 6, 6],
+      beds: fair ? fairFlow.slice(4) : [0, 0],
+      booster: !watered,
+      saplings: f.includes('beds_planted'),
+      surgeEvery: f.includes('surges_seen') ? SLUICE_RHYTHM.every : null,
+      mark: f.includes('mark_on_sluice'),
+      outline: this.siteOutline(ORCHARD_BEDS_PROJECT),
     };
   }
 

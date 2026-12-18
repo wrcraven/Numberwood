@@ -65,6 +65,8 @@ export class WaterPanel {
     const rows = $('water-gates');
     if (rows.dataset.set === g.device.id) return;
     rows.dataset.set = g.device.id;
+    // more than four gates: short landscape phones put the gates in a column of their own (styles.css)
+    $('water').dataset.many = String(g.branches.length > 4);
     rows.setAttribute('aria-label', `One gate for each ${g.branch}`);
     rows.replaceChildren(
       ...g.branches.map((b, i) => {

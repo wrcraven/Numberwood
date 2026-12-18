@@ -523,6 +523,17 @@ body.creating #hud > *:not(.top-right) { visibility: hidden; }
   .water-tank { gap: 4px; }
   .drop { width: 18px; height: 18px; }
 }
+/* six gates (the orchard's fair share): the gates take the whole right side, everything else stacks on the left */
+@media (orientation: landscape) and (max-height: 560px) {
+  #water[data-many='true'] {
+    grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr); align-items: start;
+    grid-template-areas: 'head gates' 'plan gates' 'tank gates' 'fb gates' 'open gates' 'close gates';
+  }
+  #water[data-many='true'] .water-plan { font-size: 0.95rem; }
+  #water[data-many='true'] .water-gates { row-gap: 4px; }
+  #water[data-many='true'] .gate-step { width: 44px; min-height: 44px; }
+  #water[data-many='true'] .water-gates { grid-template-columns: auto 44px minmax(0, 1fr) 2.2ch 44px; }
+}
 
 /* the sharing question's pictures (and its explainer): water containers (jars) and units of water (drops), not deck tiles */
 [data-look='jars'] .tile { aspect-ratio: 3 / 4; border-radius: 6px 6px 10px 10px; background: #9fd3ea; border-color: #2f7ea3; }

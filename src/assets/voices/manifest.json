@@ -8,6 +8,62 @@
   "npc_crow": "designed voice, refs/npc_crow.flac"
  },
  "clips": {
+  "npc_field_mouse|Fair, not equal. I am still getting used to it.": [
+   "7dc612bf2412",
+   3.817
+  ],
+  "npc_hedgehog|Shh. The neighbours are working something out.": [
+   "69a09672fc11",
+   2.936
+  ],
+  "npc_crow|Fair? Equal? I just want a pear.": [
+   "e3e40971aa5f",
+   4.093
+  ],
+  "npc_hedgehog|Listen at the sluice. Surge, wait, wait, surge.": [
+   "e40d3e1e7661",
+   3.509
+  ],
+  "npc_crow|The water is dancing. I taught it, of course.": [
+   "5557e07dd80b",
+   3.59
+  ],
+  "npc_field_mouse|Two beds, four saplings in each.": [
+   "423423a9ca8b",
+   2.269
+  ],
+  "npc_field_mouse|One bed for the apples and one for the pears.": [
+   "78b445765da2",
+   2.875
+  ],
+  "npc_field_mouse|Before we build, let us work out the beds.": [
+   "928656cd9f6f",
+   3.114
+  ],
+  "npc_field_mouse|Two beds, each 4 blocks long and 1 wide.": [
+   "c355b8bf3967",
+   3.709
+  ],
+  "narrator|Eight saplings stand in two neat beds.": [
+   "9b98d8c42e3c",
+   3.553
+  ],
+  "npc_field_mouse|It is simply unfair!": [
+   "d850ac6424b1",
+   1.5
+  ],
+  "npc_inventor|Efficient is not the same as unfair. Is it?": [
+   "3d2e3ffa26ba",
+   2.779
+  ],
+  "npc_field_mouse|Can we share it out? Every row has 3 trees.": [
+   "7aa5d83cb411",
+   3.364
+  ],
+  "narrator|12 units of water, 4 rows of trees.": [
+   "7f946a8e6d86",
+   3.555
+  ],
   "npc_hedgehog|Both posts listened all night, and each one kept a record: a tally mark for every chime.": [
    "2e9e161a6cde",
    6.204
@@ -716,6 +772,10 @@
    "b51f87f503aa",
    4.436
   ],
+  "narrator|Watch: one unit to each row, round and round.": [
+   "b1ba9d50f7b5",
+   4.532
+  ],
   "narrator|Tap a bell to hang a catch-cup on it. Tap it again to take the cup off. Then press Listen.": [
    "94f6f0b6f740",
    7.72
@@ -911,6 +971,10 @@
   "narrator|The second post rang on beat 12, but there was no cup there to catch it.": [
    "85187fbb7d21",
    6.058
+  ],
+  "narrator|Every cup rang with the sluice!": [
+   "c07cff696862",
+   2.479
   ],
   "narrator|Bring the thump down to zero, and the regulator will be calm again.": [
    "ac0a23dee085",
@@ -2991,6 +3055,262 @@
   "narrator|How many marks does each turn get? That is her mean.": [
    "4a3b47ec8ecd",
    4.338
+  ],
+  "narrator|The first row has 3. Keep going: 4, 5, ...": [
+   "c74c3091c685",
+   4.993
+  ],
+  "narrator|4 rows of 3 buckets make 12 buckets.": [
+   "f2752543ead9",
+   3.744
+  ],
+  "narrator|Yes! 4 rows of 3 buckets make 12 buckets.": [
+   "3baa73e22d3f",
+   4.346
+  ],
+  "narrator|Add two of them first: 3 plus 3 equals 6.": [
+   "f46735d11742",
+   4.788
+  ],
+  "narrator|Then add the next 3, and the last 3.": [
+   "b0f139b1edca",
+   4.163
+  ],
+  "narrator|This row has 3 buckets.": [
+   "4bca48eea603",
+   2.396
+  ],
+  "narrator|The other rows have 3 buckets too.": [
+   "713ccbbb0ba1",
+   2.752
+  ],
+  "narrator|3... then 4, 5, 6, 7, 8, 9, 10, 11...": [
+   "09d286254137",
+   8.066
+  ],
+  "narrator|Step 2: take that away from the 12 units.": [
+   "f5032d12b50d",
+   4.146
+  ],
+  "narrator|How many units does one row get?": [
+   "678016b1c447",
+   3.14
+  ],
+  "narrator|Start at the first bed: 1, 2, 3, 4.": [
+   "ba7997494f12",
+   4.491
+  ],
+  "narrator|4 plus 4 is a double. Do you know it?": [
+   "94f0d5509a94",
+   3.576
+  ],
+  "narrator|Start at 4 and count on 4 more.": [
+   "9581a45332f1",
+   3.524
+  ],
+  "narrator|This bed has 4 spots.": [
+   "7160fb51060c",
+   2.415
+  ],
+  "narrator|The next bed has 4 spots too.": [
+   "2b3e7268fbed",
+   3.036
+  ],
+  "narrator|4... then 5, 6, 7...": [
+   "86ea7361e471",
+   3.108
+  ],
+  "narrator|A pair is two saplings.": [
+   "ea80903f4cf7",
+   2.307
+  ],
+  "narrator|A pair is two saplings side by side.": [
+   "9f657ecc0ba8",
+   3.55
+  ],
+  "narrator|Every time you make a pair, put up one finger.": [
+   "3db9117d9aa6",
+   3.621
+  ],
+  "narrator|The bed is cut into 4 equal parts.": [
+   "b4fb831bb4b0",
+   3.454
+  ],
+  "narrator|One block is one of those equal parts.": [
+   "7d05376a241c",
+   3.509
+  ],
+  "narrator|4 plus 1 is half-way round. Double it.": [
+   "f27e53239d71",
+   3.533
+  ],
+  "narrator|Walk along one long side: 4 blocks.": [
+   "3694c2f0c25e",
+   3.892
+  ],
+  "narrator|4 times 1 half means 4 halves.": [
+   "cb2683fb8bdd",
+   2.945
+  ],
+  "narrator|Two halves make one whole unit.": [
+   "be6758556356",
+   2.73
+  ],
+  "narrator|That is one sapling. The bed has 4 of them.": [
+   "829cda329072",
+   4.051
+  ],
+  "narrator|Each sapling gets one half of a unit.": [
+   "758be7366bc8",
+   3.38
+  ],
+  "narrator|How many whole units do all the halves make?": [
+   "1c456bdc1b52",
+   3.497
+  ],
+  "narrator|Put the numbers in: 2 times (4 plus 1).": [
+   "40fbc4186ebc",
+   4.246
+  ],
+  "narrator|Brackets first, then multiply.": [
+   "f354ae407576",
+   2.759
+  ],
+  "narrator|P = 2 times (4 plus 1) = 2 times 5 equals 10.": [
+   "1ee3d8c7d98d",
+   5.618
+  ],
+  "narrator|That is the brackets. Now multiply by 2.": [
+   "a25c23aafb88",
+   3.89
+  ],
+  "narrator|Brackets first: add l and w.": [
+   "d5b0d9dbc211",
+   3.514
+  ],
+  "narrator|Then multiply by 2. What is P?": [
+   "c932e0873308",
+   3.355
+  ],
+  "narrator|Count the arches, not the numbers under them.": [
+   "ea01ead50ad4",
+   3.143
+  ],
+  "narrator|Every jump of 3 beats ends in one surge.": [
+   "5c7d8a4bd9af",
+   4.22
+  ],
+  "narrator|Start at 6. Count on 3 more.": [
+   "fb83b40dc8d8",
+   3.382
+  ],
+  "narrator|7, 8, ...": [
+   "f4477904b8f9",
+   1.69
+  ],
+  "narrator|Count on 3 beats, one number for each beat.": [
+   "e31f86e6d268",
+   3.875
+  ],
+  "narrator|Each jump is 3 beats. From 9, jump 3 more.": [
+   "41ac0d45d99a",
+   5.382
+  ],
+  "narrator|9 plus 3 equals what?": [
+   "46f83d6bbca9",
+   2.301
+  ],
+  "narrator|Each jump is 3 beats, not 1.": [
+   "b0ec5ed82edf",
+   3.223
+  ],
+  "narrator|Make one more jump of 3. Where do you land?": [
+   "1604bbf0def9",
+   4.586
+  ],
+  "narrator|The board is cut into 4 equal waits.": [
+   "0e087ed72138",
+   3.526
+  ],
+  "narrator|Count the equal waits.": [
+   "7268b6adaac1",
+   2.048
+  ],
+  "narrator|Divide 12 by that number too.": [
+   "da5dd0d6c759",
+   2.839
+  ],
+  "narrator|4 divided by 4 makes the top 1.": [
+   "936d18bb7d78",
+   3.376
+  ],
+  "narrator|Divide each thump beat by its surge beat.": [
+   "3b22903a594e",
+   3.241
+  ],
+  "narrator|What do you get each time? That is the rule.": [
+   "2a8f2d4225ef",
+   3.954
+  ],
+  "narrator|Then find how many of those fit in 30 beats.": [
+   "710bd8c412da",
+   3.843
+  ],
+  "narrator|Do not start again at 1.": [
+   "5e0d8d82ca21",
+   1.983
+  ],
+  "narrator|4 rows of 4 units make 16 units.": [
+   "a79937e9c646",
+   3.84
+  ],
+  "narrator|Yes! 4 rows of 4 units make 16 units.": [
+   "0ce17abf4ffc",
+   4.171
+  ],
+  "narrator|Start at the first row: 1, 2, 3, 4.": [
+   "92c255ef8797",
+   4.481
+  ],
+  "narrator|Start at 12.": [
+   "bbb56468a236",
+   1.45
+  ],
+  "narrator|Count on 4 more: 13, 14, ...": [
+   "62214c6bf9fe",
+   3.627
+  ],
+  "narrator|Step 2: take away the apple bed's 2.": [
+   "ffe59380e58c",
+   3.681
+  ],
+  "narrator|First, take away what the rows of trees take.": [
+   "e0932202c1b4",
+   3.918
+  ],
+  "narrator|How many units are left for the pear bed?": [
+   "d5f8d049c976",
+   3.148
+  ],
+  "narrator|Think: 4 times what equals 12.": [
+   "97af21e9b8cb",
+   2.872
+  ],
+  "narrator|How many units did each row get?": [
+   "4dc0e1fefd05",
+   2.99
+  ],
+  "narrator|8 times 1 half means 8 halves.": [
+   "c56d3d2d6557",
+   3.191
+  ],
+  "narrator|Every two halves make one whole unit.": [
+   "31d13195b155",
+   2.958
+  ],
+  "narrator|What fraction of a unit does each sapling get?": [
+   "d22f6d11c963",
+   3.639
   ]
  }
 }

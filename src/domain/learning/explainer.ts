@@ -32,6 +32,8 @@ const range = (from: number, to: number) => Array.from({ length: Math.max(0, to 
 
 /** Returns null when this kind of question has no explainer yet (the hints still apply). */
 export function explainerFor(v: VariantInstance): Explainer | null {
+  const orchard = orchardExplainer(v);
+  if (orchard) return orchard;
   const rep = v.representation;
   if (rep.kind === 'line') {
     const t = rep.things;
@@ -337,6 +339,60 @@ function recordExplainer(v: VariantInstance, rows: number, cols: number): Explai
           { kind: 'ask', text: 'How many marks does each turn get? That is her mean.' },
         ],
       };
+    default:
+      return null;
+  }
+}
+
+/**
+ * Chapter 3's questions (the orchard, the sapling beds, the sluice's surges,
+ * the fair share) that the general explainers do not cover, by template.
+ * Null for any other question.
+ */
+function orchardExplainer(v: VariantInstance): Explainer | null {
+  const rep = v.representation;
+  const say = (text: string): ExplainStep => ({ kind: 'say', text });
+  const ask = (text: string): ExplainStep => ({ kind: 'ask', text });
+  const line = rep.kind === 'line' ? rep : null;
+  const ends = line ? range(1, line.jumps + 1).map((k) => k * line.step) : [];
+  switch (v.templateId) {
+    case 'pairs_of_saplings':
+      return { title: 'Making pairs', steps: [say('A pair is two saplings side by side.'), say('Put the saplings into pairs, two at a time, until none are left.'), say('Every time you make a pair, put up one finger.'), ask('How many fingers are up? That is how many pairs.')] };
+    case 'block_of_bed':
+      return { title: 'One equal part', steps: [say('The bed is cut into equal blocks, all the same size.'), say('One block is one of those equal parts.'), ask('One part out of how many equal parts? Write it as a fraction.')] };
+    case 'rope_round_bed':
+      return rep.kind === 'array'
+        ? { title: 'All the way round', steps: [say('The perimeter is the distance all the way around the edge of the bed.'), { kind: 'rows', text: `Walk along one long side: ${rep.cols} blocks.`, rows: [0], label: String(rep.cols) }, say(`Then across the end, back along the other long side, and across the last end.`), ask(`What is ${rep.cols} + 1 + ${rep.cols} + 1? That is how long the fence is.`)] }
+        : null;
+    case 'water_for_bed':
+    case 'bed_halves':
+      return { title: 'Adding halves', steps: [say('Each sapling gets one half of a unit.'), say('Put the halves together in twos: two halves make one whole unit.'), ask('How many whole units do all the halves make?')] };
+    case 'perimeter_formula':
+      return { title: 'Using a formula', steps: [say('Put the numbers into the formula in place of l and w.'), say('Brackets first: add l and w.'), ask('Then multiply by 2. What is P?')] };
+    case 'count_surges':
+      return line ? { title: 'Counting the surges', steps: [say(`Every jump of ${line.step} beats ends in one surge.`), { kind: 'hops', text: `Jump, and touch each jump as you go: ${ends.join(', then ')}.`, hops: range(0, line.jumps), labels: ends.map(String) }, ask('How many jumps did you make? Each jump is one surge.')] } : null;
+    case 'next_surge':
+      return line ? { title: 'Counting on', steps: [say(`The surge we know is on beat ${2 * line.step}. Put your finger there.`), say(`Count on ${line.step} beats, one number for each beat.`), ask('Which number do you stop on? That is the next surge.')] } : null;
+    case 'surges_skip_count':
+      return line ? { title: `Jumping by ${line.step}s`, steps: [{ kind: 'hops', text: `Jump, and say where you land: ${ends.slice(0, -1).join(', then ')}.`, hops: range(0, line.jumps - 1), labels: ends.slice(0, -1).map(String) }, ask(`Make one more jump of ${line.step}. Where do you land?`)] } : null;
+    case 'board_quarters':
+      return { title: 'Equal parts of the board', steps: [say('The board is cut into equal waits, each ending in a surge.'), say('Count the equal waits.'), ask('One wait out of how many equal waits? Write it as a fraction.')] };
+    case 'surge_fraction':
+      return line ? { title: 'Simpler fractions', steps: [say('Divide the top and the bottom by the same number. The fraction stays the same size.'), say(`${line.jumps} ÷ ${line.jumps} makes the top 1.`), ask(`Now divide the bottom, ${line.jumps * line.step}, by ${line.jumps}. What do you get?`)] } : null;
+    case 'pump_and_surge':
+      return { title: 'Two patterns side by side', steps: [say('Line them up: the first surge with the first thump, the second surge with the second thump.'), say('Divide each thump beat by its surge beat.'), ask('What do you get each time? That is the rule.')] };
+    case 'surges_in_longer':
+      return line ? { title: 'Keeping the rate', steps: [say(`Find the beats for one surge: ${line.jumps * line.step} beats ÷ ${line.jumps} surges.`), say('Every surge comes after that many beats, however long you listen.'), ask('How many of those waits fit in the longer time? That is how many surges.')] } : null;
+    case 'rows_and_beds':
+      return { title: 'Counting on', steps: [say('Start with the bigger number, the water for the rows.'), say('Count on the water for the beds, one number at a time.'), ask('What number do you say last? That is all the water.')] };
+    case 'left_for_pear_bed':
+      return { title: 'Two steps', steps: [say('First, take away what the rows of trees take.'), say("Then, from what is left, take away the apple bed's share."), ask('How many units are left for the pear bed?')] };
+    case 'rows_share_fair':
+      return { title: 'Sharing equally', steps: [say('Give each row one unit at a time, round and round.'), say('Stop when the water for the rows is all given out.'), ask('How many units did each row get?')] };
+    case 'share_as_fraction':
+      return { title: 'Division as a fraction', steps: [say('A division can be written as a fraction: the number shared goes on top, the number of sharers underneath.'), say('Then divide the top and the bottom by the same number to simplify.'), ask('What fraction of a unit does each sapling get?')] };
+    case 'rows_to_beds_ratio':
+      return { title: 'Simplest form', steps: [say('A ratio keeps its order: the rows first, then the beds.'), say('Divide both numbers by the same number. The ratio stays the same.'), ask('What is the biggest number that goes into both? Divide by it, and write the ratio.')] };
     default:
       return null;
   }

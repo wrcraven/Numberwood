@@ -5,7 +5,7 @@ import { STORY } from '../content/story.ts';
 import { CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { ENCOUNTERS } from '../content/encounters.ts';
 import { PROJECTS } from '../content/projects.ts';
-import { secondPostCells, WOODLAND } from '../content/woodland.ts';
+import { orchardBedCells, secondPostCells, WOODLAND } from '../content/woodland.ts';
 import type { Vec3i } from '../domain/world/grid.ts';
 import { MemoryBackend, SaveStore, worldFromSave, type Save, type Settings } from '../persistence/save.ts';
 import { isSolid } from '../domain/world/state.ts';
@@ -1133,8 +1133,9 @@ describe('chapter 2, quest 4: the midnight record', () => {
     expect(said(game.interact())).toMatch(/ring with three dots/);
     expect(game.story.flags).toContain('chapter2_complete');
     expect(game.story.quests['q_notes_04']!.stage).toBe('done');
-    expect(game.activeQuestId()).toBe('q_notes_04');
-    expect(game.goal()).toBeNull();
+    // chapter 3 opens: the field mouse is waiting at the old orchard
+    expect(game.activeQuestId()).toBe('q_orchard_01');
+    expect(game.goal()?.id).toBe('npc_field_mouse');
     expect(said(game.interact())).toMatch(/stays quiet/);
     expect(game.progress.xp).toBe(320);
     await game.flush();
@@ -1221,5 +1222,164 @@ describe('the open land (D65): build anywhere past the village, clear wild thing
     game.buildForward = [0, 1];
     at(game, [5, 4, 5]);
     expect(game.build.cursor).toEqual([5, 4, 6]);
+  });
+});
+
+describe('chapter 3: the orchard that grew sideways', () => {
+  async function chapterTwoDone() {
+    const first = finishingGame(await chapterOneDoneSave());
+    expect(first.game.finishNotesForTest()).toBe(true);
+    expect(first.game.finishOrchestraForTest()).toBe(true);
+    expect(first.game.finishPostForTest()).toBe(true);
+    expect(first.game.finishRecordForTest()).toBe(true);
+    await first.game.flush();
+    return finishingGame({ ...first.game.snapshot(), schemaVersion: 9, writeCount: 11 });
+  }
+  const answer = (game: Game, id: string) => {
+    const view = game.openChallenge(id)!;
+    expect(game.submitChallenge(id, view.variant.answer.map(toString))?.tone).toBe('correct');
+    game.applyChallenge(id);
+    return view;
+  };
+
+  it('quest 1: the leaning trees, the booster, the four gates shared 3 + 3 + 3 + 3; paid once', async () => {
+    const { game, backend, rewards } = await chapterTwoDone();
+    expect(game.activeQuestId()).toBe('q_orchard_01');
+    expect(mouseAt(game)).toEqual([51.6, 3, 24.2]);
+    expect(game.orchardView()).toMatchObject({ lean: 1, rows: [0, 0, 6, 6], booster: true, saplings: false, mark: false, outline: [] });
+    game.placeAvatarForTest(51.6, 23.4);
+    expect(said(game.interact('npc_field_mouse'))).toMatch(/leaning sideways/);
+    expect(game.goal()?.id).toBe('poi_orchard');
+    game.placeAvatarForTest(54.5, 23.4);
+    expect(said(game.interact('poi_orchard'))).toMatch(/Twelve fruit trees/);
+    game.placeAvatarForTest(59.4, 23.4);
+    expect(said(game.interact('npc_inventor'))).toMatch(/Growth Booster/);
+    game.placeAvatarForTest(51.9, 23.4);
+    expect(said(game.interact('poi_sluice'))).toMatch(/two apple channels/);
+    expect(game.interact('poi_sluice')).toMatchObject({ challenge: 'orchard_plan' });
+    expect(game.turnGate(0, 1)).toBeNull();
+    const view = answer(game, 'orchard_plan');
+    expect(view.title).toBe("The orchard's water");
+    expect(game.waterReady()).toBe(true);
+    expect(game.gates).toEqual([0, 0, 0, 0]);
+    // the old way: all to the pears
+    for (let i = 0; i < 6; i++) { game.turnGate(2, 1); game.turnGate(3, 1); }
+    expect(game.openGates()).toMatchObject({ kind: 'refused' });
+    expect(rewards).toEqual([]);
+    for (let i = 0; i < 3; i++) { game.turnGate(2, -1); game.turnGate(3, -1); game.turnGate(0, 1); game.turnGate(1, 1); }
+    expect(game.gates).toEqual([3, 3, 3, 3]);
+    const r = game.openGates()!;
+    expect(r.kind).toBe('shared');
+    if (r.kind !== 'shared') return;
+    expect(said(r)).toMatch(/3 units to each row/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_orchard_01_v1']);
+    expect(game.progress.xp).toBe(360);
+    expect(game.orchardView()).toMatchObject({ lean: 0.12, rows: [3, 3, 3, 3], booster: false });
+    expect(game.openGates()).toBeNull();
+    expect(said(game.interact('poi_sluice'))).toMatch(/all four channels/);
+    expect(game.activeQuestId()).toBe('q_orchard_02');
+    await game.flush();
+    const later = await reloadGame(backend);
+    expect(later.game.orchardView().lean).toBe(0.12);
+    expect(later.game.progress.xp).toBe(360);
+  });
+
+  it('quest 2: the beds must really be built; the saplings go in; paid once', async () => {
+    const { game, rewards } = await chapterTwoDone();
+    expect(game.finishOrchardForTest()).toBe(true);
+    rewards.length = 0;
+    game.placeAvatarForTest(51.6, 23.4);
+    expect(said(game.interact('npc_field_mouse'))).toMatch(/Eight little saplings/);
+    expect(game.goal()?.id).toBe('poi_bed_plot');
+    game.placeAvatarForTest(53.9, 27.5);
+    expect(said(game.interact('poi_bed_plot'))).toMatch(/4 blocks long and 1 block wide/);
+    expect(game.interact('poi_bed_plot')).toMatchObject({ challenge: 'beds_plan' });
+    expect(game.orchardView().outline).toEqual(Array(8).fill(true));
+    answer(game, 'beds_plan');
+    game.placeAvatarForTest(51.0, 27.0);
+    const cells = orchardBedCells();
+    for (const c of cells.slice(0, 7)) expect(game.tryEditForTest({ type: 'place', cell: c, material: 'timber' }).kind).toBe('applied');
+    expect(game.orchardView().outline.filter(Boolean)).toHaveLength(1);
+    game.interact('poi_bed_plot');
+    expect(rewards).toEqual([]);
+    expect(game.tryEditForTest({ type: 'place', cell: cells[7]!, material: 'timber' }).kind).toBe('applied');
+    expect(said(game.interact('poi_bed_plot'))).toMatch(/plant the saplings/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_orchard_02_v1']);
+    expect(game.progress.xp).toBe(400);
+    expect(game.orchardView()).toMatchObject({ saplings: true, outline: [] });
+    expect(game.activeQuestId()).toBe('q_orchard_03');
+  });
+
+  it('quest 3: the sluice surges every 3 beats, like the chime-wings; paid once', async () => {
+    const { game, rewards } = await chapterTwoDone();
+    expect(game.finishOrchardForTest()).toBe(true);
+    expect(game.finishBedsForTest()).toBe(true);
+    rewards.length = 0;
+    expect(game.npcPlaces().find((n) => n.id === 'npc_hedgehog')!.position).toEqual([51.8, 3, 21.0]);
+    game.placeAvatarForTest(51.8, 21.6);
+    expect(said(game.interact('npc_hedgehog'))).toMatch(/It surges/);
+    game.placeAvatarForTest(51.9, 23.4);
+    expect(said(game.interact('poi_sluice'))).toMatch(/gushes, stops/);
+    expect(game.orchardView().surgeEvery).toBe(3);
+    expect(game.interact('poi_sluice')).toMatchObject({ challenge: 'surge_plan' });
+    answer(game, 'surge_plan');
+    expect(game.boardRhythm()?.id).toBe('sluice_board_01');
+    for (const b of [2, 4, 6, 8, 10, 12]) game.toggleCup(b);
+    expect(game.listen()).toMatchObject({ kind: 'refused' });
+    for (const b of [2, 4, 6, 8, 10, 12, 3, 6, 9, 12]) game.toggleCup(b);
+    const r = game.listen()!;
+    expect(r.kind).toBe('listening');
+    if (r.kind !== 'listening') return;
+    expect(said(r)).toMatch(/Three places, one rhythm/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_orchard_03_v1']);
+    expect(game.progress.xp).toBe(440);
+    expect(game.activeQuestId()).toBe('q_orchard_04');
+  });
+
+  it('quest 4: fair, not equal (3 to each row, 2 to each bed), the fourth mark; chapter 3 complete; paid once', async () => {
+    const { game, backend, rewards } = await chapterTwoDone();
+    expect(game.finishOrchardForTest()).toBe(true);
+    expect(game.finishBedsForTest()).toBe(true);
+    expect(game.finishSurgeForTest()).toBe(true);
+    rewards.length = 0;
+    game.placeAvatarForTest(51.6, 23.4);
+    expect(said(game.interact('npc_field_mouse'))).toMatch(/share it equally/);
+    game.placeAvatarForTest(59.4, 23.4);
+    expect(said(game.interact('npc_inventor'))).toMatch(/not equal, but it is fair/);
+    game.placeAvatarForTest(51.9, 23.4);
+    expect(game.interact('poi_sluice')).toMatchObject({ challenge: 'fair_plan' });
+    answer(game, 'fair_plan');
+    expect(game.gates).toEqual([0, 0, 0, 0, 0, 0]);
+    // equal shares are not fair: 16 does not go equally into 6, and the saplings would be flooded
+    for (let g = 0; g < 6; g++) for (let i = 0; i < 2; i++) game.turnGate(g, 1);
+    expect(game.openGates()).toMatchObject({ kind: 'refused' });
+    for (let g = 0; g < 4; g++) game.turnGate(g, 1);
+    expect(game.gates).toEqual([3, 3, 3, 3, 2, 2]);
+    const r = game.openGates()!;
+    expect(r.kind).toBe('shared');
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_orchard_04_v1']);
+    expect(game.progress.xp).toBe(480);
+    expect(game.orchardView()).toMatchObject({ rows: [3, 3, 3, 3], beds: [2, 2], mark: false });
+    expect(game.story.quests['q_orchard_04']!.stage).toBe('mark');
+    expect(said(game.interact('poi_sluice'))).toMatch(/ring with three dots/);
+    expect(game.story.flags).toContain('chapter3_complete');
+    expect(game.orchardView().mark).toBe(true);
+    expect(game.story.quests['q_orchard_04']!.stage).toBe('done');
+    expect(game.progress.xp).toBe(480);
+    await game.flush();
+    const later = await reloadGame(backend);
+    expect(later.game.story.flags).toContain('chapter3_complete');
+    expect(later.game.orchardView()).toMatchObject({ mark: true, saplings: true, beds: [2, 2] });
+  });
+
+  it('every grade asks about the same orchard', () => {
+    const tiers = (id: string) => CHALLENGE_CONTEXTS.find((c) => c.id === id)!.tiers.map((v) => v.answer.map(toString).join(', '));
+    expect(tiers('orchard_plan')).toEqual(['12', '12', '3', '3', '3', '1/4, 3', '3']);
+    expect(tiers('beds_plan')).toEqual(['8', '8', '4', '1/4', '10', '2', '10']);
+    expect(tiers('surge_plan')).toEqual(['4', '9', '12', '1/4', '3', '2', '10']);
+    expect(tiers('fair_plan')).toEqual(['16', '16', '2', '3', '4', '1/2', '3, 1']);
+    for (const id of ['orchard_plan', 'beds_plan', 'surge_plan', 'fair_plan']) {
+      expect(CHALLENGE_CONTEXTS.find((c) => c.id === id)!.tiers.map((v) => v.grade)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    }
   });
 });

@@ -971,6 +971,7 @@ async function boot(): Promise<void> {
       npcs: game.npcPlaces(),
       wheel: game.wheelView(),
       station: game.stationView(),
+      orchard: game.orchardView(),
       // it thumps on its own, except while the explorer is choosing a move or answering (then once per turn)
       regulator: { ...game.regulatorView(), periodic: !encounter.open && !drawing, thumpAt },
     }, sec);
@@ -1024,6 +1025,7 @@ async function boot(): Promise<void> {
         gates: [...game.gates],
         regulator: { ...game.regulatorView(), drawn: v.regulatorState() },
         station: { ...game.stationView(), drawn: v.stationState() },
+        orchard: { ...game.orchardView(), drawn: v.orchardState() },
         encounter: game.encounterView(),
         encounterPanel: encounter.open ? {
           say: $('encounter-say').textContent,
@@ -1077,6 +1079,10 @@ async function boot(): Promise<void> {
       finishOrchestra: () => game.finishOrchestraForTest(),
       finishPost: () => game.finishPostForTest(),
       finishRecord: () => game.finishRecordForTest(),
+      finishOrchard: () => game.finishOrchardForTest(),
+      finishBeds: () => game.finishBedsForTest(),
+      finishSurge: () => game.finishSurgeForTest(),
+      finishFair: () => game.finishFairForTest(),
       /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
       placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),
       /** test setup only: turn the camera so "forward" is a known compass direction (and optionally tilt and pull back) */

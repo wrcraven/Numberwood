@@ -114,6 +114,12 @@ export interface BuildSiteDef {
   readonly cells: () => readonly (readonly [number, number, number])[];
 }
 
+/** The orchard's old sluice (chapter 3, quest 3): its water arrives in surges, every 3 beats, the same rhythm as the chime-wings. */
+export const SLUICE_RHYTHM: RhythmDef = {
+  id: 'sluice_board_01', beats: 12, every: 3,
+  voice: { who: 'sluice', plural: false, does: 'surges', did: 'surged', noun: 'surge' },
+};
+
 /** The second listening post (chapter 2, quest 3): built by the explorer on the staked plot, finished once every cell holds a block. */
 export const SECOND_POST_PROJECT: BuildSiteDef = { id: 'second_post_01', quest: 'q_notes_03', challenge: 'post_plan', target: 'poi_post_plot', cells: secondPostCells };
 /** The two sapling beds by the orchard (chapter 3, quest 2). */
@@ -134,4 +140,5 @@ export const BOARDS: readonly BoardDef[] = [
   { quest: 'q_notes_01', target: 'poi_listening_station', challenge: 'listen_plan', rhythm: CHIME_RHYTHM },
   { quest: 'q_notes_02', target: 'poi_listening_station', challenge: 'knock_plan', rhythm: SHUTTER_RHYTHM },
   { quest: 'q_notes_04', target: 'poi_listening_station', challenge: 'record_plan', rhythm: RECORD_RHYTHM },
+  { quest: 'q_orchard_03', target: 'poi_sluice', challenge: 'surge_plan', rhythm: SLUICE_RHYTHM },
 ];
