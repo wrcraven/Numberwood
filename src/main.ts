@@ -13,7 +13,7 @@ import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
 import { isMeadowColumn, PLOT, REGULATOR_SITE, WOODLAND } from './content/woodland.ts';
-import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, CHAPTER_TITLE, LISTENING_STATION, REGULATOR_FLAP, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
+import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, CHAPTER_TITLE, REGULATOR_FLAP, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { ENCOUNTERS, REGULATOR, REGULATOR_TEXT } from './content/encounters.ts';
 import { PROJECTS } from './content/projects.ts';
@@ -544,8 +544,9 @@ async function boot(): Promise<void> {
     onApplied: () => {
       refreshObjective();
       // the sharing plan is ready and the explorer is by the tank: set the gates straight away
-      if (game.waterReady() && game.nearbyTarget()?.id === WHEEL_TANK && water.show()) return;
-      if (game.boardReady() && game.nearbyTarget()?.id === LISTENING_STATION && board.show()) return;
+      const near = game.nearbyTarget()?.id;
+      if (near && game.activeGates()?.target === near && water.show()) return;
+      if (near && game.activeBoard()?.target === near && board.show()) return;
       canvas.focus({ preventScroll: true });
     },
   });

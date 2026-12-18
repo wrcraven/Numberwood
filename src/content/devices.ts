@@ -2,13 +2,88 @@
  * Devices that share out a stored source (src/domain/magic/flow.ts), with the
  * numbers from content/SLICE_CONTRACT.json (checked by content validation).
  */
-import type { FlowDeviceDef } from '../domain/magic/flow.ts';
+import { WATER_TEXT, type FlowDeviceDef, type GateText } from '../domain/magic/flow.ts';
 import type { RhythmDef } from '../domain/magic/rhythm.ts';
+import { orchardBedCells, secondPostCells } from './woodland.ts';
 
 /** The water wheel's tank: 12 stored units, shared between three equal garden troughs. */
 export const WHEEL_DEVICE: FlowDeviceDef = { id: 'wheel_01', source: 12, shares: [4, 4, 4] };
 
-export const DEVICES: readonly FlowDeviceDef[] = [WHEEL_DEVICE];
+/** The orchard's sluice (chapter 3, quest 1): 12 units of spring water a morning, shared equally between the 4 rows of trees. */
+export const ORCHARD_ROWS: FlowDeviceDef = { id: 'orchard_rows_01', source: 12, shares: [3, 3, 3, 3] };
+/**
+ * The orchard's sluice with the sapling beds (chapter 3, quest 4): 16 units,
+ * 1 for each tree (3 to a row) and half a unit for each sapling (4 to a bed,
+ * so 2 to a bed). Fair, not equal.
+ */
+export const ORCHARD_FAIR: FlowDeviceDef = { id: 'orchard_fair_01', source: 16, shares: [3, 3, 3, 3, 2, 2] };
+
+export const DEVICES: readonly FlowDeviceDef[] = [WHEEL_DEVICE, ORCHARD_ROWS, ORCHARD_FAIR];
+
+/** A set of gates that shares a source out (opening them with the right share finishes its quest). */
+export interface GateSetDef {
+  readonly quest: string;
+  /** the quest stage the gates are set in */
+  readonly stage: string;
+  /** where the gates panel opens */
+  readonly target: string;
+  readonly challenge: string;
+  readonly device: FlowDeviceDef;
+  readonly title: string;
+  /** what holds the water ('tank', 'sluice') and what each gate fills ('trough', 'row') */
+  readonly source: string;
+  readonly branch: string;
+  readonly branches: readonly { readonly name: string; readonly icon: string }[];
+  /** the plan line at the top of the panel */
+  readonly plan: string;
+  readonly text: GateText;
+}
+
+const ORCHARD_ROW_NAMES = [
+  { name: 'apple row 1', icon: '🍎' },
+  { name: 'apple row 2', icon: '🍎' },
+  { name: 'pear row 1', icon: '🍐' },
+  { name: 'pear row 2', icon: '🍐' },
+];
+
+export const GATE_SETS: readonly GateSetDef[] = [
+  {
+    quest: 'q_wheel_01', stage: 'share', target: 'poi_tank', challenge: 'wheel_plan', device: WHEEL_DEVICE, title: "The tank's gates",
+    source: 'tank', branch: 'trough',
+    branches: [{ name: 'carrots', icon: '🥕' }, { name: 'cabbages', icon: '🥬' }, { name: 'sunflowers', icon: '🌻' }],
+    plan: 'Plan: share the 12 units equally, 4 into each trough.', text: WATER_TEXT,
+  },
+  {
+    quest: 'q_orchard_01', stage: 'share', target: 'poi_sluice', challenge: 'orchard_plan', device: ORCHARD_ROWS, title: "The sluice's gates",
+    source: 'sluice', branch: 'row', branches: ORCHARD_ROW_NAMES,
+    plan: 'Plan: share the 12 units equally, 3 into each row of trees.',
+    text: {
+      intro: 'Choose how much water each gate lets through to its row of trees. Then open the gates.',
+      all_shut: 'All four gates are still shut. Give each row of trees some water first.',
+      left_in_source: 'Some water would stay in the sluice and run off to the pears again. Send every unit to a row.',
+      overflow: 'One row would get too much, and its trees would lean towards it. Every row has 3 trees, so give each the same.',
+      source_empty: 'Every unit already has a row. Take one back with minus if you want to move it.',
+      deal_hint: 'Try sharing them out like cards: one to each row, round and round, until the sluice is empty.',
+      dealing: 'Watch: one unit to each row, round and round.',
+      not_yet: 'That does not share the water out yet. Try again.',
+    },
+  },
+  {
+    quest: 'q_orchard_04', stage: 'share', target: 'poi_sluice', challenge: 'fair_plan', device: ORCHARD_FAIR, title: "The sluice's gates",
+    source: 'sluice', branch: 'row or bed', branches: [...ORCHARD_ROW_NAMES, { name: 'apple bed', icon: '🌱' }, { name: 'pear bed', icon: '🌱' }],
+    plan: 'Plan: 1 unit for each tree, half a unit for each sapling. 3 for each row, 2 for each bed.',
+    text: {
+      intro: 'Every row has 3 trees and every bed has 4 saplings. Set each gate, then open them.',
+      all_shut: 'All six gates are still shut. Give every row and every bed some water first.',
+      left_in_source: 'Some water would stay in the sluice and run off. Send every unit to a row or a bed.',
+      overflow: 'One gate would let through more than its plants need. A tree needs 1 unit, a sapling half a unit.',
+      source_empty: 'Every unit already has a place. Take one back with minus if you want to move it.',
+      deal_hint: 'Try sharing them out like cards, round and round, and skip a gate once it has all it needs.',
+      dealing: 'Watch: one unit to each gate, round and round, skipping any that has enough.',
+      not_yet: 'That is not quite fair yet. Count the plants behind each gate and try again.',
+    },
+  },
+];
 
 /**
  * The listening station's beat board (chapter 2, quest 1): 12 bells, one per
@@ -30,8 +105,20 @@ export const RECORD_RHYTHM: RhythmDef = {
   voice: { who: 'second post', plural: false, does: 'rings', did: 'rang', noun: 'ring' },
 };
 
+/** Something the explorer builds with the build tools inside an outline (every cell must hold a block): its quest, question, where it is looked at, and its cells. */
+export interface BuildSiteDef {
+  readonly id: string;
+  readonly quest: string;
+  readonly challenge: string;
+  readonly target: string;
+  readonly cells: () => readonly (readonly [number, number, number])[];
+}
+
 /** The second listening post (chapter 2, quest 3): built by the explorer on the staked plot, finished once every cell holds a block. */
-export const SECOND_POST_PROJECT = { id: 'second_post_01', quest: 'q_notes_03', challenge: 'post_plan' } as const;
+export const SECOND_POST_PROJECT: BuildSiteDef = { id: 'second_post_01', quest: 'q_notes_03', challenge: 'post_plan', target: 'poi_post_plot', cells: secondPostCells };
+/** The two sapling beds by the orchard (chapter 3, quest 2). */
+export const ORCHARD_BEDS_PROJECT: BuildSiteDef = { id: 'orchard_beds_01', quest: 'q_orchard_02', challenge: 'beds_plan', target: 'poi_bed_plot', cells: orchardBedCells };
+export const BUILD_SITES: readonly BuildSiteDef[] = [SECOND_POST_PROJECT, ORCHARD_BEDS_PROJECT];
 
 /** A beat board set at a station: its quest (finished by listening with it), its question and its rhythm. */
 export interface BoardDef {

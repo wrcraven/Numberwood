@@ -93,6 +93,37 @@ export const REGULATOR_SITE = { x: 42, z: 18, top: 3.1 } as const;
  */
 export const SECOND_POST = { x: 47, z: 21, length: 3, width: 2, layers: 2 } as const;
 
+/**
+ * The old orchard (chapter 3): four rows of three fruit trees running east
+ * from an old stone sluice, on the flat open land east of the second post
+ * (ground y 3). Rows 1 and 2 are the field mouse's apples, rows 3 and 4 the
+ * inventor's pears. Nothing wild grows inside `clear`.
+ */
+export const ORCHARD = {
+  sluice: { x: 50.5, z: 22.75 },
+  rowsZ: [20.5, 22.0, 23.5, 25.0] as const,
+  treesX: [53.5, 55.5, 57.5] as const,
+  y: 3,
+  clear: { min: [50, 20] as const, max: [58, 25] as const },
+} as const;
+
+/** The two raised beds for the saplings (chapter 3, quest 2): 4 blocks long, 1 wide, 1 high, on the terrace north of the orchard (ground y 4). */
+export const ORCHARD_BEDS = [
+  { x: 52, z: 26, length: 4, width: 1, layers: 1 },
+  { x: 52, z: 28, length: 4, width: 1, layers: 1 },
+] as const;
+const BEDS_Y = 4;
+
+/** Every cell of the two sapling beds, the first bed first (along x). */
+export function orchardBedCells(): [number, number, number][] {
+  const out: [number, number, number][] = [];
+  for (const b of ORCHARD_BEDS)
+    for (let y = 0; y < b.layers; y++)
+      for (let dz = 0; dz < b.width; dz++)
+        for (let dx = 0; dx < b.length; dx++) out.push([b.x + dx, BEDS_Y + y, b.z + dz]);
+  return out;
+}
+
 /** Every cell of the second post, bottom layer first (row by row along x). */
 export function secondPostCells(): [number, number, number][] {
   const out: [number, number, number][] = [];
@@ -113,6 +144,9 @@ export const PULSE = { x: REGULATOR_SITE.x + 0.5, z: REGULATOR_SITE.z + 0.4, per
 /** Is this column one of the garden beds behind the troughs? */
 export const isBedColumn = (x: number, z: number): boolean =>
   z >= WATERWORKS.bedZ[0] && z <= WATERWORKS.bedZ[1] && WATERWORKS.troughs.some((t) => x === t.x || x === t.x + 1);
+/** the orchard, its sluice and the sapling terrace stay clear of wild things (one column of margin) */
+const inOrchardClearing = (x: number, z: number): boolean =>
+  x >= ORCHARD.clear.min[0] - 1 && x <= ORCHARD.clear.max[0] + 1 && z >= ORCHARD.clear.min[1] - 1 && z <= ORCHARD_BEDS[1].z + 1;
 const inWaterworksClearing = (x: number, z: number): boolean =>
   x >= WATERWORKS.clear.min[0] && x <= WATERWORKS.clear.max[0] && z >= WATERWORKS.clear.min[1] && z <= WATERWORKS.clear.max[1];
 /** where the inventor stacks the 12 deck planks once the plan is done (one column on the south bank, beside the crossing) */
@@ -362,7 +396,7 @@ function wildTrees(): [number, number][] {
       const x = bx * B + Math.floor(cellNoise(bx, 1, bz, 41) * B);
       const z = bz * B + Math.floor(cellNoise(bx, 2, bz, 42) * B);
       if (x < ORIGIN_X || x > MAX_X || z < ORIGIN_Z || z > MAX_Z) continue;
-      if (inCore(x, z) || isStream(z) || inPond(x, z) || PATH_COLUMNS.has(columnKey(x, z)) || inWaterworksClearing(x, z)) continue;
+      if (inCore(x, z) || isStream(z) || inPond(x, z) || PATH_COLUMNS.has(columnKey(x, z)) || inWaterworksClearing(x, z) || inOrchardClearing(x, z)) continue;
       // the meadow stays open, with a little margin so nothing hangs over it
       if (x >= PLOT.min[0] - 1 && x <= PLOT.max[0] + 1 && z >= PLOT.min[2] - 1 && z <= PLOT.max[2] + 1) continue;
       // keep the near banks of the stream clear, so the view across stays open
@@ -420,7 +454,7 @@ function wildThings(): { rocks: [number, number][]; bushes: [number, number][] }
     for (let bx = Math.floor(ORIGIN_X / B); bx * B <= MAX_X; bx++) {
       const x = bx * B + Math.floor(cellNoise(bx, 4, bz, 51) * B);
       const z = bz * B + Math.floor(cellNoise(bx, 5, bz, 52) * B);
-      if (!isOpenLandColumn(x, z) || inPond(x, z) || pondDistance(x, z) < 1.5 || PATH_COLUMNS.has(columnKey(x, z)) || TREE_COLUMNS.has(columnKey(x, z))) continue;
+      if (!isOpenLandColumn(x, z) || inOrchardClearing(x, z) || inPond(x, z) || pondDistance(x, z) < 1.5 || PATH_COLUMNS.has(columnKey(x, z)) || TREE_COLUMNS.has(columnKey(x, z))) continue;
       if (x >= PLOT.min[0] - 1 && x <= PLOT.max[0] + 1 && z >= PLOT.min[2] - 1 && z <= PLOT.max[2] + 1) continue;
       const n = cellNoise(bx, 6, bz, 53);
       const woods = forestDensity(x, z);

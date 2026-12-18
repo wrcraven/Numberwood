@@ -10,7 +10,7 @@ import { correctText, FORMAT_TEXT, TRY_AGAIN_TEXT } from '../domain/learning/cha
 import { explainerFor } from '../domain/learning/explainer.ts';
 import { WATER_TEXT } from '../domain/magic/flow.ts';
 import { allBoardFeedback, BOARD_TEXT } from '../domain/magic/rhythm.ts';
-import { BOARDS } from '../content/devices.ts';
+import { BOARDS, GATE_SETS } from '../content/devices.ts';
 import { encounterLines, REGULATOR_TEXT } from '../content/encounters.ts';
 
 export interface SpokenLine {
@@ -76,7 +76,7 @@ export function writtenLines(): SpokenLine[] {
   for (const text of Object.values(UI_LINES)) add('narrator', text);
   for (const text of Object.values(FORMAT_TEXT)) add('narrator', text);
   for (const text of Object.values(TRY_AGAIN_TEXT)) add('narrator', text);
-  for (const text of Object.values(WATER_TEXT)) add('narrator', text);
+  for (const text of [...Object.values(WATER_TEXT), ...GATE_SETS.flatMap((g) => Object.values(g.text))]) add('narrator', text);
   for (const text of [...Object.values(BOARD_TEXT), ...BOARDS.flatMap((b) => allBoardFeedback(b.rhythm))]) add('narrator', text);
   for (const text of encounterLines(REGULATOR_TEXT)) add('narrator', text);
   for (const ctx of CHALLENGE_CONTEXTS) {

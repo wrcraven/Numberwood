@@ -147,8 +147,11 @@ export const WATER_TEXT = {
   not_yet: 'That does not share the water out yet. Try again.',
 } as const;
 
+/** What a set of gates says (the tank's, the orchard sluice's): the same sentences, in its own words. */
+export type GateText = Readonly<Record<keyof typeof WATER_TEXT, string>>;
+
 /** The sentence for the most helpful problem in a check. */
-export function waterFeedback(check: AllocationCheck): string {
+export function waterFeedback(check: AllocationCheck, text: GateText = WATER_TEXT): string {
   const first = check.problems[0];
-  return first === 'all_shut' || first === 'left_in_source' || first === 'overflow' ? WATER_TEXT[first] : WATER_TEXT.not_yet;
+  return first === 'all_shut' || first === 'left_in_source' || first === 'overflow' ? text[first] : text.not_yet;
 }

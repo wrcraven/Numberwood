@@ -19,8 +19,7 @@ import { columnKey, groundHeight, isAuthoredSolid, zoneAt, type Region } from '.
 import { emptyWorld, isMixedColor, isSolid } from '../domain/world/state.ts';
 import { MATERIAL_IDS, MATERIALS } from './materials.ts';
 import { BRIDGE_ENERGY_CONFIGURATION, BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, REGULATOR_DRAW, WHEEL_PLAN } from './challenges.ts';
-import { BOARDS, DEVICES, SECOND_POST_PROJECT, WHEEL_DEVICE } from './devices.ts';
-import { BANK, SECOND_POST, secondPostCells } from './woodland.ts';
+import { BOARDS, BUILD_SITES, DEVICES, WHEEL_DEVICE } from './devices.ts';
 import { deviceProblems } from '../domain/magic/flow.ts';
 import { validateStory } from '../domain/narrative/story.ts';
 import { inBoundsXZ } from '../domain/world/region.ts';
@@ -232,19 +231,22 @@ export function validateStoryContent(raw: unknown, region: Region): ContentRepor
   for (const quest of q) {
     const c = quest.completion;
     const known = region.zones.some((z) => z.id === c?.project && z.kind === 'community_project') || DEVICES.some((d) => d.id === c?.project) || ENCOUNTERS.some((e) => e.id === c?.project)
-      || r.value.companions.some((m) => m.habitat.id === c?.project) || BOARDS.some((b) => b.rhythm.id === c?.project) || SECOND_POST_PROJECT.id === c?.project;
+      || r.value.companions.some((m) => m.habitat.id === c?.project) || BOARDS.some((b) => b.rhythm.id === c?.project) || BUILD_SITES.some((b) => b.id === c?.project);
     if (c && !known) errors.push(`story: ${quest.id} completes unknown project ${c.project}`);
-    // the second post is finished only by building it on its plot, after the plan
-    if (c && c.project === SECOND_POST_PROJECT.id) {
-      if (quest.id !== SECOND_POST_PROJECT.quest || c.challenge !== SECOND_POST_PROJECT.challenge) errors.push(`completion: ${quest.id} finishes ${c.project}, which belongs to ${SECOND_POST_PROJECT.quest}`);
-      if (!c.requires.includes('post_built') || !c.requires.includes('learning_resolution')) errors.push(`completion: ${quest.id} must check post_built and learning_resolution`);
-      for (const cell of secondPostCells()) {
+    // a build site is finished only by building it inside its outline, after the plan
+    const site = BUILD_SITES.find((b) => b.id === c?.project);
+    if (c && site) {
+      if (quest.id !== site.quest || c.challenge !== site.challenge) errors.push(`completion: ${quest.id} finishes ${c.project}, which belongs to ${site.quest}`);
+      if (!c.requires.includes('site_built') || !c.requires.includes('learning_resolution')) errors.push(`completion: ${quest.id} must check site_built and learning_resolution`);
+      const before = errors.length;
+      for (const cell of site.cells()) {
         const [x, y, z] = cell;
-        if (zoneAt(region, cell).permission !== 'open_land') errors.push(`second post: ${cellKey(cell)} is not open land the explorer can build on`);
-        if (isAuthoredSolid(region, cell)) errors.push(`second post: ${cellKey(cell)} is inside scenery`);
-        if (y === BANK && groundHeight(region, x, z) !== BANK) errors.push(`second post: the plot is not flat at ${x},${z}`);
+        if (zoneAt(region, [x, y, z]).permission !== 'open_land') errors.push(`${site.id}: ${cellKey([x, y, z])} is not open land the explorer can build on`);
+        if (isAuthoredSolid(region, [x, y, z])) errors.push(`${site.id}: ${cellKey([x, y, z])} is inside scenery`);
+        if (y > groundHeight(region, x, z) && !site.cells().some(([a, b, d]) => a === x && d === z && b === y - 1)) errors.push(`${site.id}: ${cellKey([x, y, z])} floats above the ground`);
+        if (y < groundHeight(region, x, z)) errors.push(`${site.id}: ${cellKey([x, y, z])} is underground`);
       }
-      if (!errors.length) facts.push(`completion: ${quest.id} pays ${c.rewardXp} XP once, only when all ${secondPostCells().length} cells of the ${SECOND_POST.length} × ${SECOND_POST.width} × ${SECOND_POST.layers} post hold a block`);
+      if (errors.length === before) facts.push(`completion: ${quest.id} pays ${c.rewardXp} XP once, only when all ${site.cells().length} outlined cells of ${site.id} hold a block`);
     }
     // the listening station is finished only by its board: cups on exactly the chiming beats, after the plan
     const board = BOARDS.find((b) => b.rhythm.id === c?.project);
