@@ -42,6 +42,14 @@ function setup() {
 const at = (g: Game, c: Vec3i) => { g.setCursor(c); return g.confirmBuild(); };
 
 describe('build tools: pieces, paint, copy, undo and redo', () => {
+  it('on the meadow the first spot is two steps ahead, never under the explorer (it would be refused)', () => {
+    const { game } = setup();
+    game.buildForward = [0, 1];
+    expect(game.defaultCursor()).toEqual([-11, 2, -11]);
+    game.buildForward = [-1, 0];
+    expect(game.defaultCursor()).toEqual([-13, 2, -13]);
+  });
+
   it('places the chosen piece, material, colour and turn; paints it; copies it; takes it away', () => {
     const { game, messages } = setup();
     Object.assign(game.build, { shape: 'stairs', material: 'brick', color: 'sky', rotation: 90 });

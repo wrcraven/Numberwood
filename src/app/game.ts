@@ -525,7 +525,9 @@ export class Game {
     const [ax, ay, az] = this.avatar.pos;
     const [fx, fz] = this.buildForward;
     const ahead: Vec3i = [Math.floor(ax) + fx * 2, Math.floor(ay), Math.floor(az) + fz * 2];
-    if (zoneAt(this.region, ahead).permission === 'open_land') return [ahead[0], this.surfaceY(ahead[0], ahead[2]), ahead[2]];
+    // two steps ahead, wherever the explorer may build (not under their own feet, which would be refused)
+    const p = zoneAt(this.region, ahead).permission;
+    if (p === 'open_land' || p === 'personal_plot') return [ahead[0], this.surfaceY(ahead[0], ahead[2]), ahead[2]];
     const x = Math.min(PLOT.max[0], Math.max(PLOT.min[0], Math.floor(ax)));
     const z = Math.min(PLOT.max[2], Math.max(PLOT.min[2], Math.floor(az)));
     return [x, this.surfaceY(x, z), z];
