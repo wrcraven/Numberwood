@@ -1,8 +1,11 @@
-/** Validated chapter 1 story data. Invalid content fails loudly at boot and in npm run validate:content. */
-import raw from './story/chapter1.json' with { type: 'json' };
-import { validateStory, type StoryDefs } from '../domain/narrative/story.ts';
+/** Validated story data, chapters 1 and 2. Invalid content fails loudly at boot and in npm run validate:content. */
+import chapter1 from './story/chapter1.json' with { type: 'json' };
+import chapter2 from './story/chapter2.json' with { type: 'json' };
+import { mergeChapters, validateStory, type StoryDefs } from '../domain/narrative/story.ts';
 
-export const STORY_RAW: unknown = raw;
+/** Both chapters as one story (a later chapter's triggers are checked first, so its lines win where both match). */
+export const STORY_RAW: unknown = mergeChapters([chapter1, chapter2]);
+const raw = STORY_RAW;
 
 function load(): StoryDefs {
   const r = validateStory(raw);
@@ -27,3 +30,8 @@ export const CHAPTER_COMPLETE_FLAG = 'chapter1_complete';
 export const CHAPTER_TITLE = 'A Crossing in the Wrong Direction';
 /** the little flap on the regulator's side, where the moss carrier is stuck */
 export const REGULATOR_FLAP = 'poi_regulator_flap';
+export const NOTES_QUEST = 'q_notes_01';
+/** the little hollow on the north meadow where the chime-wings chime */
+export const CHIME_HOLLOW = 'poi_chime_hollow';
+/** the hedgehog's listening station beside it: its beat board is set in its own panel */
+export const LISTENING_STATION = 'poi_listening_station';

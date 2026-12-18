@@ -236,18 +236,21 @@ describe('chapter 1 regulator quest (the thump by the stream)', () => {
 
 describe('story validation', () => {
   const clone = () => JSON.parse(JSON.stringify(STORY_RAW));
+  // the bridge's first trigger: it has lines, flags, journal entries and a stage change to break
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any -- a raw JSON clone, broken on purpose
+  const first = (d: { triggers: { id: string }[] }): any => d.triggers.find((t) => t.id === 't_inventor_meet_after_inspect');
   it.each<[string, (d: any) => void, RegExp]>([ // eslint-disable-line @typescript-eslint/no-explicit-any
-    ['unknown target', (d) => (d.triggers[0].target = 'npc_ghost'), /unknown target/],
-    ['unknown journal entry', (d) => (d.triggers[0].effects.add_journal = ['j_nope']), /unknown journal entry/],
-    ['unknown flag', (d) => (d.triggers[0].effects.add_flags = ['flying']), /unknown flag/],
-    ['unknown stage', (d) => (d.triggers[0].effects.set_stage.stage = 'sailing'), /no stage sailing/],
-    ['unknown speaker', (d) => (d.triggers[0].lines[0].speaker = 'npc_crow'), /unknown speaker/],
-    ['unknown sound cue', (d) => (d.triggers[0].lines[0].cue = 'boom'), /unknown cue boom/],
-    ['duplicate id', (d) => (d.triggers[1].id = d.triggers[0].id), /duplicate id/],
+    ['unknown target', (d) => (first(d).target = 'npc_ghost'), /unknown target/],
+    ['unknown journal entry', (d) => (first(d).effects.add_journal = ['j_nope']), /unknown journal entry/],
+    ['unknown flag', (d) => (first(d).effects.add_flags = ['flying']), /unknown flag/],
+    ['unknown stage', (d) => (first(d).effects.set_stage.stage = 'sailing'), /no stage sailing/],
+    ['unknown speaker', (d) => (first(d).lines[0].speaker = 'npc_ghost'), /unknown speaker/],
+    ['unknown sound cue', (d) => (first(d).lines[0].cue = 'boom'), /unknown cue boom/],
+    ['duplicate id', (d) => (d.triggers[1].id = first(d).id), /duplicate id/],
     ['unreachable stage', (d) => d.quests[0].stages.push({ id: 'built', objective: 'x' }), /unreachable/],
     ['bad journal kind', (d) => (d.journal_entries[0].kind = 'fact'), /kind must be/],
     ['missing why', (d) => delete d.quests[0].why_the_child_cares, /why_the_child_cares/],
-    ['too long line', (d) => (d.triggers[0].lines[0].text = 'a'.repeat(300)), /longer than/],
+    ['too long line', (d) => (first(d).lines[0].text = 'a'.repeat(300)), /longer than/],
     ['completion with an unknown event', (d) => (d.quests[0].completion.event = 'ev_nope'), /unknown event ev_nope/],
     ['completion that pays nothing', (d) => (d.quests[0].completion.reward_xp = 0), /reward_xp/],
     ['completion check that does not exist', (d) => d.quests[0].completion.requires.push('vibes'), /unknown requirement vibes/],

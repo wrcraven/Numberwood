@@ -1,0 +1,116 @@
+{
+  "schema_version": 1,
+  "chapter": "ch2_midnight_notes",
+  "status": "proposed story data (role labels only, not approved canon)",
+  "npcs": [
+    {"id": "npc_crow", "role_label": "Crow", "species": "crow", "position": [17.6, 4, 30.2], "facing": 1.2, "talk_radius": 2.0, "fallback_lines": ["Shh! The orchestra could start at any moment."], "stations": []}
+  ],
+  "inspectables": [
+    {"id": "poi_chime_hollow", "position": [19.6, 4, 29.8], "radius": 2.2, "action_label": "Listen in the hollow"},
+    {"id": "poi_listening_station", "position": [22.6, 4, 29.6], "radius": 1.8, "action_label": "Look at the listening station"}
+  ],
+  "journal_entries": [
+    {"id": "j_chimewings_seen", "kind": "observation", "text": "In the hollow on the north meadow, tiny insects with glowing, bell-shaped wings chime all together, then wait, then chime again."},
+    {"id": "j_orchestra_rumor", "kind": "report", "text": "The crow says a secret orchestra plays in the hollow every night, with a conductor nobody has seen."},
+    {"id": "j_station_plan", "kind": "observation", "text": "The hedgehog's listening station has 12 bells in two rows, one for every beat."},
+    {"id": "j_chime_rhythm", "kind": "observation", "text": "The listening station caught the chime-wings' rhythm: a chime on beats 3, 6, 9 and 12. Always a wait of 3 beats."},
+    {"id": "j_rhythm_theory", "kind": "theory", "text": "The hedgehog wonders if the chime-wings are keeping time with something. Chime-wings are said to chime when something is out of balance."}
+  ],
+  "flags": ["notes_started", "chimewings_seen", "crow_met", "listen_plan_requested", "listen_plan_resolved", "station_listening"],
+  "quests": [
+    {
+      "id": "q_notes_01",
+      "title": "Chimes after dark",
+      "done_title": "The station is listening",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "chapter1_complete",
+      "why_the_child_cares": "The shy hedgehog finally has someone to listen with, and the chimes might explain the strange mark.",
+      "stages": [
+        {"id": "hedgehog", "objective": "The hedgehog by the picnic meadow has been listening for the chimes. Go and say hello.", "target": "npc_hedgehog"},
+        {"id": "hollow", "objective": "Listen in the little hollow up on the north meadow.", "target": "poi_chime_hollow"},
+        {"id": "crow", "objective": "A crow is watching the hollow. Ask what it thinks.", "target": "npc_crow"},
+        {"id": "plan", "objective": "Look at the hedgehog's listening station beside the hollow.", "target": "poi_listening_station"},
+        {"id": "cups", "objective": "Hang the catch-cups on the bells where the chime-wings chime, then listen.", "target": "poi_listening_station"},
+        {"id": "done", "objective": "The station caught the chime-wings' rhythm! Build, explore, and visit your friends. More of chapter 2 is on the way.", "target": null}
+      ],
+      "initial_stage": "hedgehog",
+      "reward_receipt_id": "rcpt_q_notes_01_v1",
+      "completion": {
+        "stage": "cups",
+        "project": "listening_station_01",
+        "challenge": "listen_plan",
+        "event": "ev_station_listening",
+        "reward_xp": 40,
+        "requires": ["learning_resolution", "pattern_matched"]
+      }
+    }
+  ],
+  "triggers": [
+    {"id": "t_notes_hedgehog", "target": "npc_hedgehog", "when": {"quest": "q_notes_01", "stage_in": ["hedgehog"], "flags_all": ["chapter1_complete"]},
+      "lines": [
+        {"speaker": "npc_hedgehog", "text": "Since we found that mark, I have been out listening every evening."},
+        {"speaker": "npc_hedgehog", "text": "The chimes come from the little hollow up on the north meadow. Will you come and hear them?"}
+      ],
+      "effects": {"add_flags": ["notes_started"], "advance_if": {"quest": "q_notes_01", "from": ["hedgehog"], "to": "hollow"}}},
+    {"id": "t_notes_hedgehog_wait", "target": "npc_hedgehog", "when": {"quest": "q_notes_01", "stage_in": ["hollow", "crow", "plan", "cups"]},
+      "lines": [{"speaker": "npc_hedgehog", "text": "I left my listening station by the hollow. It is not finished yet."}],
+      "effects": {}},
+    {"id": "t_notes_hedgehog_done", "target": "npc_hedgehog", "when": {"quest": "q_notes_01", "stage_in": ["done"]},
+      "lines": [{"speaker": "npc_hedgehog", "text": "Every 3 beats, all night long. I wonder what they are keeping time with."}],
+      "effects": {}},
+    {"id": "t_hollow_first", "target": "poi_chime_hollow", "when": {"quest": "q_notes_01", "stage_in": ["hollow"]},
+      "lines": [
+        {"speaker": null, "text": "Tiny insects with glowing, bell-shaped wings rise out of the grass.", "cue": "chime"},
+        {"speaker": null, "text": "They flash and chime all together, then wait, then chime again."},
+        {"speaker": "npc_hedgehog", "text": "Chime-wings! Old stories say they chime when something is out of balance."}
+      ],
+      "effects": {"add_flags": ["chimewings_seen"], "add_journal": ["j_chimewings_seen"], "advance_if": {"quest": "q_notes_01", "from": ["hollow"], "to": "crow"}}},
+    {"id": "t_hollow_again", "target": "poi_chime_hollow", "when": {"flags_all": ["chimewings_seen"]},
+      "lines": [{"speaker": null, "text": "The chime-wings flash and chime, wait, and chime again.", "cue": "chime"}],
+      "effects": {}},
+    {"id": "t_crow_first", "target": "npc_crow", "when": {"quest": "q_notes_01", "stage_in": ["crow"]},
+      "lines": [
+        {"speaker": "npc_crow", "text": "Ah, you hear it too! A secret orchestra plays here every night."},
+        {"speaker": "npc_crow", "text": "I have not seen the conductor yet. But an orchestra always has a conductor. Always!"},
+        {"speaker": "npc_hedgehog", "text": "Maybe. My listening station could tell us more, if we finish it."}
+      ],
+      "effects": {"add_flags": ["crow_met"], "add_journal": ["j_orchestra_rumor"], "advance_if": {"quest": "q_notes_01", "from": ["crow"], "to": "plan"}}},
+    {"id": "t_crow_wait", "target": "npc_crow", "when": {"quest": "q_notes_01", "stage_in": ["plan", "cups"]},
+      "lines": [{"speaker": "npc_crow", "text": "A listening station? Splendid. It will hear the conductor, mark my words."}],
+      "effects": {}},
+    {"id": "t_crow_done", "target": "npc_crow", "when": {"quest": "q_notes_01", "stage_in": ["done"]},
+      "lines": [{"speaker": "npc_crow", "text": "Every 3 beats. Hmm. A very patient conductor, then."}],
+      "effects": {}},
+    {"id": "t_station_plan", "target": "poi_listening_station", "when": {"quest": "q_notes_01", "stage_in": ["plan"], "flags_none": ["listen_plan_requested"]},
+      "lines": [
+        {"speaker": null, "text": "A wooden frame holds 12 little bells in two rows, one bell for every beat."},
+        {"speaker": "npc_hedgehog", "text": "A catch-cup on a bell makes it ring along when the chime-wings chime. But which bells?"},
+        {"speaker": "npc_hedgehog", "text": "They chime, wait 3 beats, and chime again. Let us work it out."}
+      ],
+      "effects": {"add_flags": ["listen_plan_requested"], "add_journal": ["j_station_plan"], "request_challenge": "listen_plan"}},
+    {"id": "t_station_plan_again", "target": "poi_listening_station", "when": {"quest": "q_notes_01", "stage_in": ["plan"]},
+      "lines": [{"speaker": null, "text": "12 bells, and the chime-wings chime every 3 beats."}],
+      "effects": {"request_challenge": "listen_plan"}},
+    {"id": "t_station_listen", "target": "poi_listening_station", "when": {"quest": "q_notes_01", "stage_in": ["cups"]},
+      "lines": [
+        {"speaker": null, "text": "The chime-wings chime, and the bells with cups ring along: beat 3, beat 6, beat 9, beat 12.", "cue": "chime"},
+        {"speaker": "npc_hedgehog", "text": "It caught them! The station is listening."},
+        {"speaker": "npc_hedgehog", "text": "Always a wait of 3 beats. I wonder if this rhythm turns up anywhere else."}
+      ],
+      "effects": {"complete_quest": "q_notes_01"}},
+    {"id": "t_station_done", "target": "poi_listening_station", "when": {"quest": "q_notes_01", "stage_in": ["done"]},
+      "lines": [{"speaker": null, "text": "The bells with cups ring along with the chime-wings: wait 3 beats, ring, wait 3 beats, ring.", "cue": "chime"}],
+      "effects": {}}
+  ],
+  "challenges": [
+    {"id": "listen_plan", "quest": "q_notes_01", "stage": "plan", "resolved_event": "ev_listen_plan_resolved"}
+  ],
+  "encounters": [],
+  "events": [
+    {"id": "ev_listen_plan_resolved", "effects": {"set_stage": {"quest": "q_notes_01", "stage": "cups"}, "add_flags": ["listen_plan_resolved"]}},
+    {"id": "ev_station_listening", "effects": {"set_stage": {"quest": "q_notes_01", "stage": "done"}, "add_flags": ["station_listening"], "add_journal": ["j_chime_rhythm", "j_rhythm_theory"]}}
+  ],
+  "walkers": [],
+  "companions": []
+}

@@ -28,7 +28,9 @@ export type SliceSkillId =
   | 'ratio_share'
   | 'unit_rate'
   | 'percent_of_quantity'
-  | 'one_step_equation';
+  | 'one_step_equation'
+  | 'factors_multiples'
+  | 'numerical_patterns';
 
 /** What the pictured things are called, so captions and explainers talk about the real thing (deck tiles, water containers). */
 export interface Things {
@@ -43,7 +45,7 @@ export interface Things {
   /** what is being worked on, for an explainer's title: 'the deck' */
   readonly topic: string;
   /** the picture's style: deck tiles, water jars, energy or water dots, the marks round a dial */
-  readonly look: 'tiles' | 'jars' | 'energy' | 'water' | 'dial';
+  readonly look: 'tiles' | 'jars' | 'energy' | 'water' | 'dial' | 'bells' | 'beats';
 }
 
 export const DECK_TILES: Things = { one: 'tile', many: 'tiles', all: 'deck tiles', group: 'row', groups: 'rows', topic: 'the deck', look: 'tiles' };
@@ -54,6 +56,13 @@ export const WATER_CONTAINERS: Things = { one: 'container', many: 'containers', 
 export const WATER_UNITS: Things = { one: 'unit', many: 'units', all: 'units of water', group: 'garden', groups: 'gardens', topic: 'the water', look: 'water' };
 /** The regulator's dial: one mark for each unit of energy its store holds when full, in equal sections. */
 export const DIAL_MARKS: Things = { one: 'mark', many: 'marks', all: 'marks on the dial', group: 'section', groups: 'sections', topic: 'the dial', look: 'dial' };
+
+/** The listening station's beat board: one bell for each beat, in two rows. */
+export const BOARD_BELLS: Things = { one: 'bell', many: 'bells', all: 'bells on the board', group: 'row', groups: 'rows', topic: 'the beat board', look: 'bells' };
+/** The beats on a number line: each jump is the wait between two chimes. */
+export const BEATS: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'wait', groups: 'waits', topic: 'the chimes', look: 'beats' };
+/** The beats shared out to the chimes (for a rate: beats for each chime). */
+export const BEATS_PER_CHIME: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'chime', groups: 'chimes', topic: 'the chimes', look: 'beats' };
 
 /** What the question panel draws. Counts come from the same parameters as the answer. */
 export type Representation =
@@ -508,4 +517,128 @@ export function byGrade(all: readonly VariantInstance[]): { tiers: VariantInstan
   }
   for (let g = 0; g < GRADE_COUNT; g++) if (!tiers[g]) throw new Error(`no question for grade ${g}`);
   return { tiers, alternates };
+}
+
+export interface BeatPlanParams {
+  /** bells on the board (one per beat) */
+  readonly beats: number;
+  /** the chime-wings chime every this many beats */
+  readonly every: number;
+  /** the crow taps every this many beats (the second pattern, grade 4) */
+  readonly other: number;
+  /** the board's bells are hung in this many rows (the counting picture) */
+  readonly rows: number;
+}
+
+function lcm(a: number, b: number): number {
+  const g = (x: number, y: number): number => (y === 0 ? x : g(y, x % y));
+  return (a * b) / g(a, b);
+}
+
+/**
+ * The listening station's beat board (chapter 2, quest 1): 12 bells, one for
+ * each beat; the chime-wings chime every 3 beats, so the catch-cups belong
+ * on beats 3, 6, 9 and 12. Every grade's question is about that same board
+ * and rhythm; whatever the question, the cups must still be hung on the
+ * chiming beats before the station can listen (rhythm.ts).
+ * K counts the bells; grade 1 adds on to the next chime; grade 2 adds equal
+ * jumps to find the last chime; grade 3 divides the board by the wait;
+ * grade 4 finds the first common multiple with the crow's taps; grade 5
+ * relates two patterns; grade 6 finds the unit rate.
+ */
+export function beatVariants(p: BeatPlanParams): VariantInstance[] {
+  const chimes = exactDiv(p.beats, p.every, 'chimes on the board');
+  const perRow = exactDiv(p.beats, p.rows, 'bells per row');
+  const together = lcm(p.every, p.other);
+  if (together > p.beats) throw new RangeError('the two patterns must meet on the board');
+  if (chimes < 3) throw new RangeError('need at least 3 chimes');
+  const second = 2 * p.every;
+  const chimeList = (n: number) => Array.from({ length: n }, (_, i) => (i + 1) * p.every);
+  const sum = repeat(chimes, p.every).join(' + ');
+  const bells: Representation = { kind: 'array', rows: p.rows, cols: perRow, things: BOARD_BELLS };
+  const line: Representation = { kind: 'line', step: p.every, jumps: chimes, things: BEATS };
+  const ordinal = (n: number) => (n === 1 ? '1st' : n === 2 ? '2nd' : n === 3 ? '3rd' : `${n}th`);
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_array', grade: 0, standard: 'K.CC.B.5',
+      prompt: 'The listening station has a bell for every beat. Count the bells. How many bells are on the board?',
+      schema: num, answer: one(p.beats), fieldLabels: ['Bells'],
+      hints: ['Touch each bell once and say one number for it. Start with the top row.', `The top row has ${perRow} bells. Keep counting on the next row: ${perRow + 1}, ${perRow + 2}, …`],
+      worked: `Each row has ${perRow} bells. Counting every row gives ${p.beats} bells. The last number we say tells how many.`,
+      representation: bells,
+      misconceptions: [{ answer: said(perRow), tag: 'counted_one_row', feedback: 'That is one row. Keep counting the bells on the next row too.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'add_on_next_chime', grade: 1, standard: '1.OA.C.6',
+      prompt: `The first chime comes on beat ${p.every}. The next chime comes ${p.every} beats later. ${p.every} + ${p.every} = ? On which beat is the next chime?`,
+      schema: num, answer: one(second), fieldLabels: ['Beat'],
+      hints: [`${p.every} + ${p.every} is a double. Do you know it?`, `Start at ${p.every} and count on ${p.every} more: ${p.every + 1}, ${p.every + 2}, …`],
+      worked: `${p.every} + ${p.every} = ${second}. The next chime comes on beat ${second}.`,
+      representation: { kind: 'line', step: p.every, jumps: 2, things: BEATS },
+      misconceptions: [
+        { answer: said(p.every + 1), tag: 'next_beat', feedback: `That is the very next beat. The chime-wings wait ${p.every} beats, so count on ${p.every}.` },
+        { answer: said(second - 1), tag: 'counted_on_from_start', feedback: `So close! When we count on from ${p.every}, the first number we say is ${p.every + 1}.` },
+      ],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'repeated_addition_line', grade: 2, standard: '2.OA.C.4',
+      prompt: `The chime-wings chime every ${p.every} beats. ${sum} = ? Jump by ${p.every}s on the number line. On which beat is the ${ordinal(chimes)} chime?`,
+      schema: num, answer: one(p.beats), fieldLabels: ['Beat'],
+      hints: [`Skip-count by ${p.every}s: ${chimeList(2).join(', ')}, …`, `Make ${chimes} jumps of ${p.every}. Say where each one lands.`],
+      worked: `${sum} = ${p.beats}. ${chimes} jumps of ${p.every} land on ${p.beats}, so the ${ordinal(chimes)} chime is on beat ${p.beats}: the last bell.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(p.every * (chimes - 1)), tag: 'missed_a_jump', feedback: `That is the ${ordinal(chimes - 1)} chime. Make one more jump.` },
+        { answer: said(p.every + chimes), tag: 'added_factors', feedback: `That adds ${p.every} and ${chimes}. Add ${p.every} again for every chime.` },
+      ],
+    },
+    {
+      skillId: 'divide_equal', templateId: 'measure_divide_line', grade: 3, standard: '3.OA.A.2',
+      prompt: `The board has ${p.beats} beats. The chime-wings chime every ${p.every} beats. How many chimes is that? ${p.beats} ÷ ${p.every} = ?`,
+      schema: num, answer: one(chimes), fieldLabels: ['Chimes'],
+      hints: [`${p.beats} ÷ ${p.every} asks: how many jumps of ${p.every} make ${p.beats}?`, `Think multiplication: ? × ${p.every} = ${p.beats}.`],
+      worked: `${chimes} × ${p.every} = ${p.beats}, so ${p.beats} ÷ ${p.every} = ${chimes}. The chime-wings chime ${chimes} times on the board.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(p.beats - p.every), tag: 'subtracted', feedback: `Dividing asks how many ${p.every}s fit in ${p.beats}, not what is left after one.` },
+        { answer: said(p.beats * p.every), tag: 'multiplied_not_divided', feedback: `There are fewer chimes than beats, so the answer is less than ${p.beats}.` },
+      ],
+    },
+    {
+      skillId: 'factors_multiples', templateId: 'first_common_multiple', grade: 4, standard: '4.OA.B.4',
+      prompt: `The chime-wings chime every ${p.every} beats. The crow taps every ${p.other} beats. Both start counting at 0. On which beat do they first sound together?`,
+      schema: num, answer: one(together), fieldLabels: ['Beat'],
+      hints: [`List the multiples of ${p.every}: ${chimeList(3).join(', ')}, … Then the multiples of ${p.other}: ${p.other}, ${2 * p.other}, …`, 'Look for the first number that is on both lists.'],
+      worked: `Multiples of ${p.every}: ${chimeList(together / p.every).join(', ')}. Multiples of ${p.other}: ${Array.from({ length: together / p.other }, (_, i) => (i + 1) * p.other).join(', ')}. The first number on both lists is ${together}, so they first sound together on beat ${together}.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(p.every + p.other), tag: 'added', feedback: `Is ${p.every + p.other} a multiple of ${p.every}? Find a number that is on both lists.` },
+        ...(p.every * p.other !== together ? [{ answer: said(p.every * p.other), tag: 'product_not_least', feedback: `They do sound together then, but they meet earlier. Find the first number on both lists.` }] : []),
+      ],
+    },
+    {
+      skillId: 'numerical_patterns', templateId: 'corresponding_terms', grade: 5, standard: '5.OA.B.3',
+      prompt: `Chime number: 1, 2, 3, ${chimes}. Beat: ${chimeList(chimes - 1).join(', ')}, ?. Each beat is how many times its chime number? On which beat is chime ${chimes}?`,
+      schema: { kind: 'number_tuple', length: 2 }, answer: [rational(p.every), rational(p.beats)], fieldLabels: ['Times as much', `Beat of chime ${chimes}`],
+      hints: ['Line the two patterns up: chime 1 goes with the first beat, chime 2 with the second.', `Divide each beat by its chime number. Then use that rule for chime ${chimes}.`],
+      worked: `${p.every} ÷ 1 = ${p.every}, ${second} ÷ 2 = ${p.every}, ${3 * p.every} ÷ 3 = ${p.every}: every beat is ${p.every} times its chime number. So chime ${chimes} is on beat ${chimes} × ${p.every} = ${p.beats}.`,
+      representation: line,
+      misconceptions: [
+        { answer: said(p.every, p.every * (chimes - 1) + 1), tag: 'added_one', feedback: `The rule is right! The beats grow by ${p.every} each time, not by 1.` },
+        { answer: said(p.every - 1, p.beats), tag: 'difference_not_ratio', feedback: `Beat ${p.beats} is right! Check the first part: how many times chime number 1 is beat ${p.every}?` },
+      ],
+    },
+    {
+      skillId: 'unit_rate', templateId: 'unit_rate_per_one', grade: 6, standard: '6.RP.A.2',
+      prompt: `The chime-wings chimed ${chimes} times in ${p.beats} beats, always the same wait. What is the unit rate, in beats per chime?`,
+      schema: num, answer: one(p.every), fieldLabels: ['Beats per chime'],
+      hints: ['A unit rate tells how much for 1. Here: how many beats for 1 chime?', `${p.beats} beats for ${chimes} chimes is the same rate as ? beats for 1 chime. Divide both numbers by ${chimes}.`],
+      worked: `${p.beats} beats for ${chimes} chimes: ${p.beats} ÷ ${chimes} = ${p.every}, so the unit rate is ${p.every} beats per chime.`,
+      representation: { kind: 'shares', total: p.beats, parts: repeat(chimes, p.every), labels: Array.from({ length: chimes }, (_, i) => String(i + 1)), things: BEATS_PER_CHIME },
+      misconceptions: [
+        { answer: said(rational(chimes, p.beats)), tag: 'rate_inverted', feedback: 'That is chimes per beat. The question asks for beats per chime.' },
+        { answer: said(p.beats * chimes), tag: 'multiplied_not_divided', feedback: `One chime takes only part of the ${p.beats} beats, so the rate is less than ${p.beats}.` },
+      ],
+    },
+  ]);
 }

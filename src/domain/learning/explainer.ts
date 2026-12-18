@@ -36,6 +36,7 @@ export function explainerFor(v: VariantInstance): Explainer | null {
   if (rep.kind === 'line') {
     const t = rep.things;
     const ends = range(1, rep.jumps).map((k) => k * rep.step);
+    if (t.look === 'beats') return beatsExplainer(v, rep.step, rep.jumps, ends);
     return {
       title: `Jumping by ${rep.step}s`,
       steps: [
@@ -196,6 +197,48 @@ export function explainerFor(v: VariantInstance): Explainer | null {
           { kind: 'deal', text: 'Deal them out like cards: one to each part, again and again, until none are left.', items: rep.total, groups: n },
           { kind: 'say', text: `Every part got the same number of ${t.many}. Count the ${t.many} in one part.` },
           { kind: 'ask', text: `How many ${t.many} are in one part? That is ${third} of ${rep.total}.` },
+        ],
+      };
+    default:
+      return null;
+  }
+}
+
+/** The beat board's rhythm on a number line: each jump is the wait between two chimes. */
+function beatsExplainer(v: VariantInstance, step: number, jumps: number, ends: readonly number[]): Explainer | null {
+  const intro: ExplainStep = { kind: 'say', text: `Each jump on the number line is one wait of ${step} beats, from one chime to the next. We start at 0.` };
+  const hop: ExplainStep = { kind: 'hops', text: `Jump, and say the beat where each chime lands: ${ends.join(', then ')}.`, hops: range(0, jumps - 1), labels: ends.map(String) };
+  switch (v.skillId) {
+    case 'add_within_20':
+    case 'equal_groups':
+      return { title: `Jumping by ${step}s`, steps: [intro, hop, { kind: 'ask', text: `Make the last jump of ${step}. On which beat do you land? That is the beat of the last chime.` }] };
+    case 'divide_equal':
+      return {
+        title: `How many jumps of ${step}?`,
+        steps: [
+          intro,
+          { kind: 'hops', text: `Count the jumps as you go: jump 1, jump 2, and on.`, hops: range(0, jumps - 1), labels: range(1, jumps).map((k) => `jump ${k}`) },
+          { kind: 'ask', text: 'Make the last jump to the end of the board. How many jumps did you make? Each jump ends in one chime.' },
+        ],
+      };
+    case 'factors_multiples':
+      return {
+        title: 'Two patterns',
+        steps: [
+          intro,
+          { ...hop, text: `The chime-wings land on multiples of ${step}: ${ends.join(', ')}, and on.` },
+          { kind: 'say', text: 'Now write the crow’s taps the same way: count by its number, and make a list.' },
+          { kind: 'ask', text: 'Which number is on both lists first? That is when they sound together.' },
+        ],
+      };
+    case 'numerical_patterns':
+      return {
+        title: 'Two patterns side by side',
+        steps: [
+          { kind: 'say', text: 'One pattern counts the chimes: 1, 2, 3, and on. The other gives each chime’s beat.' },
+          { ...hop, text: 'Jump, and say the beat of each chime: chime 1, chime 2, chime 3.' },
+          { kind: 'say', text: 'Put each beat beside its chime number. Divide the beat by the chime number. Is it the same every time?' },
+          { kind: 'ask', text: 'What is that number? Use it to find the beat of the last chime.' },
         ],
       };
     default:

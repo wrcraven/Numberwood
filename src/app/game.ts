@@ -7,15 +7,16 @@ import { paintName, PALETTE_IDS } from '../content/palette.ts';
 import { PIECE_BY_ID } from '../content/catalog.ts';
 import type { CompanionDef } from '../domain/narrative/story.ts';
 import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT } from '../content/woodland.ts';
-import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, REGULATOR_QUEST, STORY, WHEEL_QUEST, WHEEL_TANK } from '../content/story.ts';
+import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, LISTENING_STATION, NOTES_QUEST, REGULATOR_QUEST, STORY, WHEEL_QUEST, WHEEL_TANK } from '../content/story.ts';
 import {
   applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, npcPlace, questOpen,
   type EncounterStoryDef, type Line, type StoryState, type WalkerDef,
 } from '../domain/narrative/story.ts';
 import { activeQuest, completeQuest, encounterAllowed, questDone, type CompletionFacts, type CompletionResult, type Missing } from '../domain/narrative/completion.ts';
 import { initialProgress, type ProgressState, type Receipt } from '../domain/progress/progress.ts';
-import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, CHALLENGE_CONTEXTS, WHEEL_PLAN } from '../content/challenges.ts';
-import { WHEEL_DEVICE } from '../content/devices.ts';
+import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, CHALLENGE_CONTEXTS, LISTEN_PLAN, WHEEL_PLAN } from '../content/challenges.ts';
+import { CHIME_RHYTHM, WHEEL_DEVICE } from '../content/devices.ts';
+import { boardFeedback, checkBoard, chimeBeats, cupSteps, emptyBoard, toggleBeat, type BoardCheck } from '../domain/magic/rhythm.ts';
 import { ENCOUNTERS, REGULATOR } from '../content/encounters.ts';
 import {
   actionOptions, canStillWin, retrySession, startSession, takeTurn, transferNow,
@@ -126,6 +127,23 @@ export type OpenGatesResult =
   /** shared: the tank's lines, and the reward (null if it had been paid already) */
   | { readonly kind: 'shared'; readonly lines: readonly Line[]; readonly receipt: Receipt | null };
 
+/** What listening with the station's beat board did. */
+export type ListenResult =
+  /** not right yet: nothing is paid; the station plays the board back and says what happened at one beat */
+  | { readonly kind: 'refused'; readonly check: BoardCheck; readonly text: string; readonly offerHelp: boolean }
+  /** the cups ring with the chime-wings: the station's lines, and the reward (null if it had been paid already) */
+  | { readonly kind: 'listening'; readonly lines: readonly Line[]; readonly receipt: Receipt | null };
+
+/** The listening station, as the view draws it (derived from the story and the board being set: nothing extra is saved). */
+export interface StationView {
+  /** the hedgehog has shown it (the frame stands from the start; this only changes what it says) */
+  readonly listening: boolean;
+  /** the cups on the board, one per beat (all the chiming beats once it is listening) */
+  readonly cups: readonly boolean[];
+  /** beats (1-based) that chime with the chime-wings */
+  readonly chimes: readonly number[];
+}
+
 /** What talking to or looking at something did. */
 export interface InteractResult {
   readonly target: string;
@@ -135,6 +153,8 @@ export interface InteractResult {
   readonly completed: Receipt | null;
   /** open the tank's gates panel instead of talking */
   readonly water: boolean;
+  /** open the listening station's beat board instead of talking */
+  readonly board?: boolean;
   /** an encounter to open (or resume) once the lines are read */
   readonly encounter: string | null;
 }
@@ -172,6 +192,7 @@ const NOT_READY_TEXT: Readonly<Record<Missing, string>> = {
   allocation_matched: 'Set the three gates first, so every unit goes to a trough.',
   encounter_won: 'The regulator is still thumping.',
   habitat_placed: 'Make a moss nook on your meadow first.',
+  pattern_matched: 'Hang the cups on the beats where the chime-wings chime first.',
   wrong_stage: 'That is not ready yet.',
 };
 
@@ -284,6 +305,10 @@ export class Game {
   gates: readonly number[] = WHEEL_DEVICE.shares.map(() => 0);
   /** tries at opening the gates with a share that does not work (after two, the panel offers to deal them out) */
   private gateTries = 0;
+  /** the listening station's cups while the child hangs them (not saved: after a reload the board starts empty) */
+  cups: readonly boolean[] = emptyBoard(CHIME_RHYTHM);
+  /** tries at listening with a board that is not right (after two, the panel offers to listen along slowly) */
+  private listenTries = 0;
   /** where a companion that follows the explorer is walking (not saved: after a reload it starts right behind them) */
   private follow: FollowState | null = null;
   /** the encounter under way (saved: a reload or walking away resumes it) */
@@ -679,6 +704,32 @@ export class Game {
     return this.interact()?.completed !== null && this.questFinished('q_moss_01');
   }
 
+  /** Test builds only: the chapter 1 ending played through (after finishMoss): the inventor, the hedgehog, the marked stone. */
+  finishChapterOneForTest(): boolean {
+    for (const [x, z, id] of [[18.6, 7.4, 'npc_inventor'], [23.9, 24.0, 'npc_hedgehog'], [25.4, 22.6, 'poi_mark_stone']] as const) {
+      this.placeAvatarForTest(x, z);
+      this.interact(id);
+    }
+    return this.story.flags.includes(CHAPTER_COMPLETE_FLAG);
+  }
+
+  /**
+   * Test builds only: chapter 2's first quest played through with the game's
+   * own rules (after finishChapterOne): the hedgehog, the hollow, the crow,
+   * the station's question, the cups and listening. True when it is listening.
+   */
+  finishNotesForTest(): boolean {
+    for (const [x, z, id] of [[23.9, 24.0, 'npc_hedgehog'], [19.6, 28.4, 'poi_chime_hollow'], [17.6, 28.8, 'npc_crow'], [22.6, 28.4, LISTENING_STATION]] as const) {
+      this.placeAvatarForTest(x, z);
+      this.interact(id);
+    }
+    const view = this.openChallenge(LISTEN_PLAN.id);
+    if (view) this.submitChallenge(LISTEN_PLAN.id, view.variant.answer.map(rationalText));
+    this.applyChallenge(LISTEN_PLAN.id);
+    this.helpCups();
+    return this.listen()?.kind === 'listening';
+  }
+
   tryEditForTest(cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }): CommandResult {
     const full: EditCommand = cmd.type === 'remove'
       ? { type: 'remove', cell: cmd.cell, commandId: `test:${++this.commandCounter}`, expectedRevision: this.world.revision }
@@ -825,7 +876,7 @@ export class Game {
     for (const n of STORY.npcs) consider(n.id, npcPlace(n, this.story).position, n.talkRadius, `Talk to the ${n.roleLabel.toLowerCase()}`);
     const playing = this.playableEncounter();
     for (const p of STORY.inspectables) {
-      const label = p.id === WHEEL_TANK && this.waterReady() ? 'Share the water' : playing?.story.target === p.id ? playing.story.actionLabel : p.actionLabel;
+      const label = p.id === WHEEL_TANK && this.waterReady() ? 'Share the water' : p.id === LISTENING_STATION && this.boardReady() ? 'Hang the cups' : playing?.story.target === p.id ? playing.story.actionLabel : p.actionLabel;
       consider(p.id, p.position, p.radius, label);
     }
     for (const h of this.habitatPlaces()) consider(h.id, [h.x, 0, h.z], HABITAT_REACH, h.label);
@@ -843,6 +894,8 @@ export class Game {
     if (!t) return null;
     // the plan for the water is ready: the tank's gates are set in their own panel (opening them finishes the quest)
     if (t.id === WHEEL_TANK && this.waterReady()) return { target: t.id, lines: [], challenge: null, completed: null, water: true, encounter: null };
+    // the beat plan is done: the cups are hung in the station's own panel (listening with them finishes the quest)
+    if (t.id === LISTENING_STATION && this.boardReady()) return { target: t.id, lines: [], challenge: null, completed: null, water: false, board: true, encounter: null };
     const finished = this.finishAt(t.id);
     if (finished) return { target: t.id, ...finished, challenge: null, water: false, encounter: null };
     const c = storyInteract(STORY, this.story, t.id);
@@ -914,6 +967,9 @@ export class Game {
       return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: false, habitatPlaced: this.habitats(home).length > 0 };
     }
     const won = [...STORY.encounters.values()].some((e) => e.quest === questId && this.encounter?.id === e.id && this.encounter.state.outcome === 'won');
+    if (questId === NOTES_QUEST) {
+      return { matched: false, walkable: false, energy: { expected: [], source: 0 }, allocation: false, encounterWon: false, patternMatched: checkBoard(CHIME_RHYTHM, this.cups).ok };
+    }
     if (questId === WHEEL_QUEST) {
       return {
         matched: false, walkable: false, // the wheel builds nothing (not among its checks)
@@ -1003,6 +1059,56 @@ export class Game {
     if (!r || r.lines.length === 0) return null;
     this.gateTries = 0;
     return { kind: 'shared', lines: r.lines, receipt: r.completed };
+  }
+
+  // ------------------------------------------------------ listening station
+
+  /** The board can be set: the beat plan is done (its token is held, not yet used) and the station is not listening yet. */
+  boardReady(): boolean {
+    const t = this.tokenFor(LISTEN_PLAN.id);
+    return this.story.quests[NOTES_QUEST]?.stage === 'cups' && !!t && !t.consumed && !questDone(STORY, this, NOTES_QUEST);
+  }
+
+  /** Hang or take down the cup on one beat (1-based). Null when the board cannot be set right now. */
+  toggleCup(beat: number): readonly boolean[] | null {
+    if (!this.boardReady()) return null;
+    this.cups = toggleBeat(CHIME_RHYTHM, this.cups, beat);
+    return this.cups;
+  }
+
+  /** Listen along slowly: the cups go on one at a time where the chime-wings chime (every step, for the panel to show). */
+  helpCups(): (readonly boolean[])[] {
+    if (!this.boardReady()) return [];
+    const steps = cupSteps(CHIME_RHYTHM);
+    this.cups = steps.at(-1) ?? this.cups;
+    return steps;
+  }
+
+  /**
+   * Listen with the board as it is. A board that is not right is played back
+   * with what happened at one beat, and nothing is paid. The right one runs
+   * the station's finishing conversation through the completion transaction
+   * (the board and the plan are checked, the plan's token used once, the
+   * reward paid once).
+   */
+  listen(): ListenResult | null {
+    if (!this.boardReady()) return null;
+    const check = checkBoard(CHIME_RHYTHM, this.cups);
+    if (!check.ok) {
+      this.listenTries += 1;
+      return { kind: 'refused', check, text: boardFeedback(CHIME_RHYTHM, check), offerHelp: this.listenTries >= 2 };
+    }
+    const r = this.finishAt(LISTENING_STATION);
+    if (!r || r.lines.length === 0) return null;
+    this.listenTries = 0;
+    return { kind: 'listening', lines: r.lines, receipt: r.completed };
+  }
+
+  /** The station as the view draws it: the board being set, or every chiming beat cupped once it listens. */
+  stationView(): StationView {
+    const listening = questDone(STORY, this, NOTES_QUEST);
+    const chimes = chimeBeats(CHIME_RHYTHM);
+    return { listening, cups: listening ? cupSteps(CHIME_RHYTHM).at(-1)! : this.cups, chimes };
   }
 
   /** The wheel, the tank and the troughs as the view draws them: all the water in the tank until the gates are opened. */

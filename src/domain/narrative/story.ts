@@ -55,8 +55,8 @@ export interface JournalDef {
  * bridge.completion_requires, plus the wheel's "commit only actual correct
  * allocation": every stored unit reaches a branch, each branch gets its share).
  */
-export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection' | 'allocation_matched' | 'encounter_won' | 'habitat_placed';
-export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection', 'allocation_matched', 'encounter_won', 'habitat_placed'];
+export type CompletionRequirement = 'matched_components' | 'learning_resolution' | 'energy_configuration' | 'walkable_connection' | 'allocation_matched' | 'encounter_won' | 'habitat_placed' | 'pattern_matched';
+export const COMPLETION_REQUIREMENTS: readonly CompletionRequirement[] = ['matched_components', 'learning_resolution', 'energy_configuration', 'walkable_connection', 'allocation_matched', 'encounter_won', 'habitat_placed', 'pattern_matched'];
 
 /**
  * How a quest is finished: one atomic transaction, run when the player talks
@@ -219,6 +219,27 @@ const ID = /^[a-z][a-z0-9_]*$/;
 const MAX_LINE = 220;
 
 export type Validated<T> = { ok: true; value: T } | { ok: false; errors: string[] };
+
+const CHAPTER_LISTS = ['npcs', 'inspectables', 'journal_entries', 'flags', 'quests', 'triggers', 'challenges', 'encounters', 'events', 'walkers', 'companions'] as const;
+
+/**
+ * One story from several chapter files (each with the same schema). Lists are
+ * joined in chapter order, except triggers: a later chapter's come first, so
+ * that where an old "after the quest" line and a new quest both match (the
+ * hedgehog after chapter 1), the newer story speaks. Ids must still be unique
+ * across chapters (validateStory checks).
+ */
+export function mergeChapters(chapters: readonly unknown[]): unknown {
+  const objs = chapters.filter(isObj);
+  if (objs.length !== chapters.length || objs.length === 0) return chapters[0];
+  const out: Record<string, unknown> = { schema_version: objs[0]!.schema_version, chapter: objs.map((c) => c.chapter).join('+'), status: objs[0]!.status };
+  for (const key of CHAPTER_LISTS) {
+    const lists = objs.map((c) => (Array.isArray(c[key]) ? (c[key] as unknown[]) : []));
+    out[key] = (key === 'triggers' ? [...lists].reverse() : lists).flat();
+  }
+  if (objs.some((c) => c.schema_version !== out.schema_version)) out.schema_version = -1;
+  return out;
+}
 
 export function validateStory(raw: unknown): Validated<StoryDefs> {
   const errors: string[] = [];
