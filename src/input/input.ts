@@ -3,7 +3,7 @@
  * intents; never touches game state directly. Clears everything on blur.
  */
 export type Action =
-  | 'forward' | 'back' | 'left' | 'right' | 'jump' | 'interact' | 'toggleBuild'
+  | 'forward' | 'back' | 'left' | 'right' | 'interact' | 'toggleBuild'
   | 'camLeft' | 'camRight' | 'zoomIn' | 'zoomOut'
   | 'cursorForward' | 'cursorBack' | 'cursorLeft' | 'cursorRight' | 'cursorUp' | 'cursorDown'
   | 'confirm' | 'toggleTool' | 'escape' | 'turn' | 'undo' | 'redo'
@@ -12,7 +12,7 @@ export type Action =
 export const KEY_MAP: Readonly<Record<string, Action>> = {
   KeyW: 'forward', ArrowUp: 'forward', KeyS: 'back', ArrowDown: 'back',
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',
-  Space: 'jump', KeyE: 'interact', KeyB: 'toggleBuild',
+  KeyE: 'interact', KeyB: 'toggleBuild',
   KeyZ: 'camLeft', KeyC: 'camRight', Minus: 'zoomOut', Equal: 'zoomIn',
   KeyI: 'cursorForward', KeyK: 'cursorBack', KeyJ: 'cursorLeft', KeyL: 'cursorRight', KeyO: 'cursorUp', KeyU: 'cursorDown',
   Enter: 'confirm', KeyT: 'toggleTool', Escape: 'escape', KeyR: 'turn',
@@ -33,7 +33,6 @@ export interface InputCallbacks {
 
 export class InputController {
   private readonly held = new Set<Action>();
-  private jumpQueued = false;
   private joy = { x: 0, y: 0, pointer: -1 };
   private drag = { pointer: -1, startX: 0, startY: 0, lastX: 0, lastY: 0, moved: false };
   private readonly cleanup: (() => void)[] = [];
@@ -69,14 +68,13 @@ export class InputController {
       if (!action) return;
       // a focused button handles its own Enter/Space activation, except the builder's kit:
       // there Space chooses the focused piece, material or colour and Enter builds (like submitting a form)
-      if (t && t.tagName === 'BUTTON' && (action === 'confirm' || action === 'jump')) {
+      if (t && t.tagName === 'BUTTON' && action === 'confirm') {
         const kitChoice = action === 'confirm' && t.getAttribute('role') === 'radio' && !!t.closest('[data-enter-confirms]');
         if (!kitChoice) return;
       }
       e.preventDefault();
       if (HELD.has(action)) this.held.add(action);
       if (e.repeat && !HELD.has(action) && !action.startsWith('cursor')) return;
-      if (action === 'jump') this.jumpQueued = true;
       this.cb.onAction(action);
     });
     on(window, 'keyup', (e) => {
@@ -197,19 +195,8 @@ export class InputController {
     return (this.held.has('camRight') ? 1 : 0) - (this.held.has('camLeft') ? 1 : 0);
   }
 
-  queueJump(): void {
-    this.jumpQueued = true;
-  }
-
-  consumeJump(): boolean {
-    const j = this.jumpQueued;
-    this.jumpQueued = false;
-    return j;
-  }
-
   clear(): void {
     this.held.clear();
-    this.jumpQueued = false;
     this.resetJoy();
     this.drag.pointer = -1;
   }

@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import { BASIC_MATERIAL_IDS } from '../content/materials.ts';
 import { PALETTE_IDS } from '../content/palette.ts';
 import { STORY } from '../content/story.ts';
@@ -41,6 +41,37 @@ function setup() {
 }
 const at = (g: Game, c: Vec3i) => { g.setCursor(c); return g.confirmBuild(); };
 
+describe('saving when the browser refuses a write', () => {
+  it('says nothing on a single failed write, retries by itself, and shows one gentle note only if saving keeps failing', async () => {
+    vi.useFakeTimers();
+    try {
+      const backend = new MemoryBackend();
+      const store = new SaveStore(backend, ctx);
+      await store.open();
+      const statuses: [string, string | undefined][] = [];
+      const game = new Game({
+        region: WOODLAND, store, clock: { now: () => 1000 }, save: null, profileId: 'local-1a2b3c4d', settings,
+        events: { worldChanged: () => {}, saveStatus: (st, d) => statuses.push([st, d]), message: () => {}, moveEvents: () => {} },
+      });
+      backend.failNextWrite = 'UnknownError';
+      await game.persist();
+      expect(statuses.at(-1)).toEqual(['error', undefined]);
+      await vi.advanceTimersByTimeAsync(2100); // the quiet retry
+      await game.flush();
+      expect(statuses.at(-1)![0]).toBe('saved');
+      expect(backend.slot.current).not.toBeNull();
+      // a browser that never saves: one note, once
+      const fail = backend.update.bind(backend);
+      backend.update = () => Promise.reject(Object.assign(new Error('x'), { name: 'UnknownError' }));
+      for (let i = 0; i < 6; i++) { await game.persist(); await vi.advanceTimersByTimeAsync(31000); }
+      expect(statuses.filter(([, d]) => d).length).toBe(1);
+      backend.update = fail;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 describe('build tools: pieces, paint, copy, undo and redo', () => {
   it('on the meadow the first spot is two steps ahead, never under the explorer (it would be refused)', () => {
     const { game } = setup();
@@ -48,6 +79,19 @@ describe('build tools: pieces, paint, copy, undo and redo', () => {
     expect(game.defaultCursor()).toEqual([-11, 2, -11]);
     game.buildForward = [-1, 0];
     expect(game.defaultCursor()).toEqual([-13, 2, -13]);
+  });
+
+  it('the Build button shows only near land the explorer may build on; the first spot is close by, never back on the meadow', () => {
+    const { game } = setup();
+    expect(game.canBuildHere()).toBe(true); // the meadow
+    game.placeAvatarForTest(25.5, 2.5); // the middle of the village
+    expect(game.canBuildHere()).toBe(false);
+    game.placeAvatarForTest(45.5, 24.5); // just inside the village's east edge, facing back into it
+    expect(game.canBuildHere()).toBe(true);
+    game.buildForward = [-1, 0];
+    const c = game.defaultCursor();
+    expect(c[0]).toBeGreaterThanOrEqual(47);
+    expect(Math.hypot(c[0] + 0.5 - 45.5, c[2] + 0.5 - 24.5)).toBeLessThan(3);
   });
 
   it('places the chosen piece, material, colour and turn; paints it; copies it; takes it away', () => {
@@ -1075,6 +1119,16 @@ describe('chapter 2, quest 3: a second listening post', () => {
     expect(game.submitChallenge('post_plan', view.variant.answer.map(toString))?.tone).toBe('correct');
     game.applyChallenge('post_plan');
     const cells = secondPostCells();
+    // Build here starts at the post's outline, even after building on the meadow and facing back towards the village
+    game.placeAvatarForTest(-10.5, -12.5);
+    game.setBuildActive(true);
+    game.setBuildActive(false);
+    game.placeAvatarForTest(48.5, 24.4);
+    game.buildForward = [-1, 0];
+    expect(game.canBuildHere()).toBe(true);
+    game.setBuildActive(true);
+    expect(cells.slice(0, 6).map((c) => c.join(','))).toContain(game.build.cursor!.join(','));
+    game.setBuildActive(false);
     for (const c of cells.slice(0, 11)) expect(game.tryEditForTest({ type: 'place', cell: c, material: 'timber' }).kind).toBe('applied');
     expect(game.stationView().post.outline.filter(Boolean)).toHaveLength(1);
     // one spot still empty: nothing is paid

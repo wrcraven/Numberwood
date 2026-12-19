@@ -39,6 +39,7 @@ test.describe('M2 the moss carrier', () => {
     await expect(page.locator('#objective-title')).toHaveText('A small friend in the moss');
     expect(s.companion).toBeNull();
     expect(s.regulator.drawn.flapOpen).toBe(false);
+    await place(page, 2.5, -2.5); // Build shows where the explorer may build: the meadow
     await press('#btn-build');
     await press('[data-shelf="home"]');
     await expect(page.locator('[data-shape="lantern"]')).toBeVisible();

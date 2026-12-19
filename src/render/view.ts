@@ -74,6 +74,8 @@ export interface FrameInput {
   /** residents out on their routes */
   readonly walkers?: readonly WalkerFrame[];
   /** a short look at something happening (the first crossing): the camera turns to it, then back */
+  /** a conversation card is up along the bottom: frame the explorer higher, above it */
+  readonly talking?: boolean;
   readonly focus?: readonly [number, number, number] | null;
   /** where the camera looks from during that look (default: east of the crossing, a little above) */
   readonly focusRig?: { readonly yaw: number; readonly pitch: number; readonly distance: number } | null;
@@ -122,7 +124,15 @@ export interface Pick {
   readonly planCell?: Vec3i;
 }
 
-export const CAMERA_LIMITS = { minPitch: 0.15, maxPitch: 1.25, minDistance: 4, maxDistance: 26 } as const;
+export const CAMERA_LIMITS = { minPitch: 0.02, maxPitch: 1.25, minDistance: 2.6, maxDistance: 18 } as const;
+/**
+ * The exploring camera: a full-body follow from just behind and a little above
+ * the explorer (an over-the-shoulder action view, not a high overhead one),
+ * looking a little over their head so the way ahead fills the picture.
+ */
+export const FOLLOW = { pitch: 0.26, distance: 4.6, portraitDistance: 5.4, lookHeight: 1.05, talkLookHeight: 0.35, talkPitch: 0.62 } as const;
+/** The building camera: higher and further back, so a whole build site shows. */
+export const BUILD_RIG = { pitch: 0.6, distance: 8.5, portraitDistance: 11 } as const;
 
 interface Slot {
   readonly mesh: THREE.InstancedMesh;
@@ -295,7 +305,13 @@ export class WorldView {
   readonly renderer: THREE.WebGLRenderer;
   readonly scene = new THREE.Scene();
   readonly camera: THREE.PerspectiveCamera;
-  readonly rig: CameraRig = { yaw: Math.PI + 0.35, pitch: 0.55, distance: 8.5 };
+  readonly rig: CameraRig = { yaw: Math.PI + 0.35, pitch: FOLLOW.pitch, distance: FOLLOW.distance };
+  /** solid cells the camera must not pass through (ground, banks, built pieces); set by the game */
+  collider: ((x: number, y: number, z: number) => boolean) | null = null;
+  /** how far the camera is pulled in right now, so a wall behind the explorer never hides them */
+  private camReach = Infinity;
+  private talkBlend = 0;
+  private camLift = 0;
   private readonly terrain: Terrain;
   private readonly water: Water;
   private readonly scenery: Scenery;
@@ -506,6 +522,25 @@ export class WorldView {
     for (const o of this.plan.children) o.visible = !world.edits.has(String(o.userData.cell));
   }
 
+  /** How far the camera can sit from `from` along `dir` before a solid cell (less a little room), at most `max`. */
+  private clearReach(from: THREE.Vector3, dir: THREE.Vector3, max: number): number {
+    const solid = this.collider;
+    if (!solid) return max;
+    const STEP = 0.2, ROOM = 0.35;
+    for (let d = 0.6; d <= max + ROOM; d += STEP) {
+      const px = from.x + dir.x * d, py = from.y + dir.y * d, pz = from.z + dir.z * d;
+      if (solid(Math.floor(px), Math.floor(py), Math.floor(pz))) return Math.max(1.2, Math.min(max, d - ROOM));
+    }
+    return max;
+  }
+
+  /** The exploring camera back behind the explorer, at its usual height and distance. */
+  resetFollow(heading: number): void {
+    this.rig.yaw = heading + Math.PI;
+    this.rig.pitch = FOLLOW.pitch;
+    this.rig.distance = this.size.w < this.size.h ? FOLLOW.portraitDistance : FOLLOW.distance;
+  }
+
   /** Camera-relative basis for movement input. */
   cameraBasis(): { forward: [number, number]; right: [number, number] } {
     const s = Math.sin(this.rig.yaw), c = Math.cos(this.rig.yaw);
@@ -543,7 +578,7 @@ export class WorldView {
     // camera follows smoothly; clamps above terrain at its position
     // build camera orbits the target cell; exploration camera follows the avatar
     const cur = f.build.active ? f.build.cursor : null;
-    const target = cur ? new THREE.Vector3(cur[0] + 0.5, cur[1] + 0.5, cur[2] + 0.5) : f.portrait ? new THREE.Vector3(x, y + (this.size.w < this.size.h ? -0.15 : 0.6), z) : new THREE.Vector3(x, y + 0.8, z);
+    const target = cur ? new THREE.Vector3(cur[0] + 0.5, cur[1] + 0.5, cur[2] + 0.5) : f.portrait ? new THREE.Vector3(x, y + (this.size.w < this.size.h ? -0.15 : 0.6), z) : new THREE.Vector3(x, y + (f.talking ? FOLLOW.talkLookHeight : FOLLOW.lookHeight), z);
     if (f.portrait) {
       // close-up from the usual (clear) camera side; the explorer turns to face the camera below.
       // Tall screens: the card covers the lower half, so aim below the explorer to frame it high.
@@ -564,12 +599,25 @@ export class WorldView {
     const r = k > 0
       ? { yaw: lerpAngle(this.rig.yaw, fr.yaw, k), pitch: this.rig.pitch + (fr.pitch - this.rig.pitch) * k, distance: this.rig.distance + (fr.distance - this.rig.distance) * k }
       : this.rig;
-    const cp = Math.cos(r.pitch);
-    const camPos = new THREE.Vector3(
-      this.camTarget.x + Math.sin(r.yaw) * cp * r.distance,
-      this.camTarget.y + Math.sin(r.pitch) * r.distance,
-      this.camTarget.z + Math.cos(r.yaw) * cp * r.distance,
-    );
+    // in a conversation the camera rises and looks down a little, so the explorer shows above the card along the bottom
+    this.talkBlend += ((f.talking && !cur && !f.portrait ? 1 : 0) - this.talkBlend) * (f.reducedMotion ? 1 : Math.min(1, dt * 3));
+    const pitch = r.pitch + (Math.max(r.pitch, FOLLOW.talkPitch) - r.pitch) * this.talkBlend;
+    const along = (p: number) => { const c = Math.cos(p); return new THREE.Vector3(Math.sin(r.yaw) * c, Math.sin(p), Math.cos(r.yaw) * c); };
+    // the follow camera never goes through the ground or a wall. A bank or a step behind the explorer lifts it
+    // (it looks from a little higher up, rising quickly and settling slowly); only if that does not clear does it
+    // come in closer, at once, easing back out
+    const following = !cur && !f.portrait;
+    let lift = 0;
+    if (following && this.clearReach(this.camTarget, along(pitch), r.distance) < r.distance - 0.01) {
+      lift = 0.9;
+      for (let l = 0.15; l < 0.9; l += 0.15) if (this.clearReach(this.camTarget, along(Math.min(1.35, pitch + l)), r.distance) >= r.distance - 0.01) { lift = l; break; }
+    }
+    this.camLift += (lift - this.camLift) * (f.reducedMotion ? 1 : Math.min(1, dt * (lift > this.camLift ? 6 : 1.5)));
+    const dir = along(Math.min(1.35, pitch + this.camLift));
+    const reach = following ? this.clearReach(this.camTarget, dir, r.distance) : r.distance;
+    this.camReach = reach < this.camReach || f.reducedMotion ? reach : Math.min(reach, this.camReach + dt * 4);
+    const dist = Math.min(r.distance, this.camReach);
+    const camPos = this.camTarget.clone().addScaledVector(dir, dist);
     this.camera.position.copy(camPos);
     this.camera.lookAt(this.camTarget);
     this.dome.position.set(camPos.x, 0, camPos.z); // the sky is always all round, however far the explorer goes
