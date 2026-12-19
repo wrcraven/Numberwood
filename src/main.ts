@@ -13,7 +13,7 @@ import { BASIC_MATERIAL_IDS } from './content/materials.ts';
 import { PIECE_BY_ID } from './content/catalog.ts';
 import { PALETTE_IDS } from './content/palette.ts';
 import { isMeadowColumn, PLOT, REGULATOR_SITE, WOODLAND } from './content/woodland.ts';
-import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, CHAPTER_TITLE, REGULATOR_FLAP, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
+import { ARC_COMPLETE_FLAG, ARC_TITLE, BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, CHAPTER_TITLE, REGULATOR_FLAP, REGULATOR_POI, STORY, WHEEL_POI, WHEEL_QUEST, WHEEL_TANK } from './content/story.ts';
 import { CHALLENGE_CONTEXTS } from './content/challenges.ts';
 import { ENCOUNTERS, REGULATOR, REGULATOR_TEXT } from './content/encounters.ts';
 import { PROJECTS } from './content/projects.ts';
@@ -124,11 +124,12 @@ async function boot(): Promise<void> {
   let wheelLookPending = false;
   let regulatorLookPending = false;
   /** the chapter's last conversation was had: its banner shows once the lines close */
-  let chapterPending = false;
-  const showReward = (r: Receipt | null) => {
+  let chapterPending: string | null = null;
+  const showReward = (r: Receipt | null, chapter: string = CHAPTER_COMPLETE_FLAG) => {
     cues.play(r ? 'reward' : 'chapter');
-    $('reward-head').textContent = r ? 'Quest complete!' : 'Chapter 1 complete!';
-    $('reward-quest').textContent = r ? (STORY.quests.get(r.source)?.title ?? '') : CHAPTER_TITLE;
+    const arc = chapter === ARC_COMPLETE_FLAG;
+    $('reward-head').textContent = r ? 'Quest complete!' : arc ? 'Chapter 5 complete!' : 'Chapter 1 complete!';
+    $('reward-quest').textContent = r ? (STORY.quests.get(r.source)?.title ?? '') : arc ? `${ARC_TITLE}. The first story is complete!` : CHAPTER_TITLE;
     $('reward-xp').textContent = r ? `+${r.xp} XP` : `${game.progress.xp} XP`;
     rewardEl.hidden = false;
     rewardEl.classList.remove('pop');
@@ -168,7 +169,7 @@ async function boot(): Promise<void> {
         if (r.source === BRIDGE_QUEST) firstCrossingPending = true; // when the inventor's lines close, the otter sets off and the camera looks
         if (r.source === WHEEL_QUEST) wheelLookPending = true; // the camera looks at the wheel while the lines are read
       },
-      chapterComplete: () => { chapterPending = true; },
+      chapterComplete: (flag) => { chapterPending = flag; },
     },
   });
   if (savingOff) window.setTimeout(() => say('Saving is not available on this page, so progress lasts until you close it.', 'warn'), 1500);
@@ -379,8 +380,9 @@ async function boot(): Promise<void> {
       encounterAfterSpeech = false;
       if (firstCrossingPending) startFirstCrossing();
       if (chapterPending) {
-        chapterPending = false;
-        showReward(null);
+        const flag = chapterPending;
+        chapterPending = null;
+        showReward(null, flag);
       }
       if (fight && encounter.show()) return; // the camera keeps looking at the regulator
       if (look?.kind === 'wheel' || look?.kind === 'regulator') look.until = Math.min(look.until, time + 1.2); // a moment more, then back to the explorer
@@ -450,11 +452,13 @@ async function boot(): Promise<void> {
     $('journal-xp').textContent = String(game.progress.xp);
     const chapterLine = document.createElement('li');
     chapterLine.textContent = `★ Chapter 1 complete: ${CHAPTER_TITLE}`;
+    const arcLine = document.createElement('li');
+    arcLine.textContent = `★ The first story is complete: ${ARC_TITLE}`;
     $('journal-quests').replaceChildren(...game.progress.receipts.map((r) => {
       const li = document.createElement('li');
       li.textContent = `✔ ${STORY.quests.get(r.source)?.doneTitle ?? r.source}: +${r.xp} XP`;
       return li;
-    }), ...(game.story.flags.includes(CHAPTER_COMPLETE_FLAG) ? [chapterLine] : []));
+    }), ...(game.story.flags.includes(CHAPTER_COMPLETE_FLAG) ? [chapterLine] : []), ...(game.story.flags.includes(ARC_COMPLETE_FLAG) ? [arcLine] : []));
     journal.hidden = false;
     $('btn-journal-close').focus();
   };
@@ -973,6 +977,7 @@ async function boot(): Promise<void> {
       station: game.stationView(),
       orchard: game.orchardView(),
       grass: game.grassView(),
+      fields: game.fieldsView(),
       // it thumps on its own, except while the explorer is choosing a move or answering (then once per turn)
       regulator: { ...game.regulatorView(), periodic: !encounter.open && !drawing, thumpAt },
     }, sec);
@@ -1028,6 +1033,7 @@ async function boot(): Promise<void> {
         station: { ...game.stationView(), drawn: v.stationState() },
         orchard: { ...game.orchardView(), drawn: v.orchardState() },
         grass: { ...game.grassView(), drawn: v.grassState() },
+        fields: { ...game.fieldsView(), drawn: v.fieldsState() },
         encounter: game.encounterView(),
         encounterPanel: encounter.open ? {
           say: $('encounter-say').textContent,
@@ -1089,6 +1095,10 @@ async function boot(): Promise<void> {
       finishRoots: () => game.finishRootsForTest(),
       finishMarkers: () => game.finishMarkersForTest(),
       finishRidge: () => game.finishRidgeForTest(),
+      finishBarn: () => game.finishBarnForTest(),
+      finishFlumes: () => game.finishFlumesForTest(),
+      finishHum: () => game.finishHumForTest(),
+      finishStone: () => game.finishStoneForTest(),
       /** test setup only: stand the avatar at a spot (walking itself is covered by its own test) */
       placeAvatar: (x: number, z: number) => game.placeAvatarForTest(x, z),
       /** test setup only: turn the camera so "forward" is a known compass direction (and optionally tilt and pull back) */

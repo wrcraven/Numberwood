@@ -57,6 +57,8 @@ export type Snapshot = {
   /** the old orchard: what the game says and what is drawn (chapter 3) */
   orchard: { lean: number; rows: number[]; beds: number[]; booster: boolean; saplings: boolean; surgeEvery: number | null; mark: boolean; outline: boolean[]; drawn: { lean: number; wetRows: number; wetBeds: number; booster: boolean; saplings: number; surging: boolean; mark: boolean; outline: number } };
   /** the grassland edge (chapter 4) */
+  /** the old fields (chapter 5) */
+  fields: { hatch: string; outline: boolean[]; flumes: number[]; green: boolean; humEvery: number | null; stone: string; drawn: { hatch: string; beamSag: number; outline: number; water: number; green: boolean; humming: boolean; stone: string; ringsLit: number } };
   grass: { ridgeStep: number; creakEvery: number | null; outline: boolean[]; pennant: boolean; boundary: boolean; drawn: { ridgeX: number; creaking: boolean; outline: number; pennant: boolean; boundary: boolean } };
   boardPanel: { feedback: string; helpOffered: boolean; cups: boolean[] } | null;
   interactLabel: string | null;

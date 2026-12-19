@@ -3,10 +3,11 @@ import chapter1 from './story/chapter1.json' with { type: 'json' };
 import chapter2 from './story/chapter2.json' with { type: 'json' };
 import chapter3 from './story/chapter3.json' with { type: 'json' };
 import chapter4 from './story/chapter4.json' with { type: 'json' };
+import chapter5 from './story/chapter5.json' with { type: 'json' };
 import { mergeChapters, validateStory, type StoryDefs } from '../domain/narrative/story.ts';
 
 /** Both chapters as one story (a later chapter's triggers are checked first, so its lines win where both match). */
-export const STORY_RAW: unknown = mergeChapters([chapter1, chapter2, chapter3, chapter4]);
+export const STORY_RAW: unknown = mergeChapters([chapter1, chapter2, chapter3, chapter4, chapter5]);
 const raw = STORY_RAW;
 
 function load(): StoryDefs {
@@ -30,6 +31,12 @@ export const MOSS_QUEST = 'q_moss_01';
 export const CHAPTER_COMPLETE_FLAG = 'chapter1_complete';
 /** the chapter's working title (VERTICAL_SLICE.md), shown when it is complete */
 export const CHAPTER_TITLE = 'A Crossing in the Wrong Direction';
+/** set by the last conversation of chapter 5 (the old turtle at the counting stone): the first story (arc 1) is complete */
+export const ARC_COMPLETE_FLAG = 'chapter5_complete';
+/** chapter 5's working title (design/NARRATIVE.md) */
+export const ARC_TITLE = 'Under the Old Fields';
+/** the chapter endings that show a banner once, in story order */
+export const BANNER_FLAGS = [CHAPTER_COMPLETE_FLAG, ARC_COMPLETE_FLAG] as const;
 /** the little flap on the regulator's side, where the moss carrier is stuck */
 export const REGULATOR_FLAP = 'poi_regulator_flap';
 export const NOTES_QUEST = 'q_notes_01';

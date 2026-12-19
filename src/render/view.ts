@@ -25,6 +25,7 @@ import type { RegulatorFrame } from './regulator.ts';
 import type { StationFrame } from './station.ts';
 import { ORCHARD_AT_START, type OrchardFrame } from './orchard.ts';
 import { GRASS_AT_START, type GrassFrame } from './grassland.ts';
+import { FIELDS_AT_START, type FieldsFrame } from './oldFields.ts';
 
 export interface CameraRig {
   yaw: number;
@@ -88,6 +89,8 @@ export interface FrameInput {
   readonly orchard?: OrchardFrame;
   /** the grassland edge: the ridge, its creaks, outlines, the flag and the boundary stone */
   readonly grass?: GrassFrame;
+  /** the old fields: the hatch, the props' outline, the flumes, the hum and the counting stone */
+  readonly fields?: FieldsFrame;
 }
 
 /** before the game says otherwise: all the water in the tank, the wheel turning backward */
@@ -614,6 +617,7 @@ export class WorldView {
     this.scenery.station.update(f.station ?? STATION_AT_START, t, f.reducedMotion);
     this.scenery.orchard.update(f.orchard ?? ORCHARD_AT_START, t, f.reducedMotion);
     this.scenery.grassland.update(f.grass ?? GRASS_AT_START, t, f.reducedMotion);
+    this.scenery.oldFields.update(f.fields ?? FIELDS_AT_START, t, f.reducedMotion);
     if (this.scenery.gear && !f.reducedMotion) this.scenery.gear.rotation.z = t * 0.8;
     // residents stand where the story has them now (their news marker goes with them)
     for (const n of this.npcs) {
@@ -851,6 +855,11 @@ export class WorldView {
   /** Test hook: what the grassland edge shows right now. */
   grassState(): ReturnType<Scenery['grassland']['state']> {
     return this.scenery.grassland.state();
+  }
+
+  /** Test hook: what the old fields show right now. */
+  fieldsState(): ReturnType<Scenery['oldFields']['state']> {
+    return this.scenery.oldFields.state();
   }
 
   /** The regulator's dial, for the camera's look during its conversations and the encounter. */

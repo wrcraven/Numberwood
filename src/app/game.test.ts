@@ -5,7 +5,7 @@ import { STORY } from '../content/story.ts';
 import { CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { ENCOUNTERS } from '../content/encounters.ts';
 import { PROJECTS } from '../content/projects.ts';
-import { endMarkerCells, orchardBedCells, pathMarkerCells, ridgeFlagCells, secondPostCells, WOODLAND } from '../content/woodland.ts';
+import { barnPropCells, endMarkerCells, orchardBedCells, pathMarkerCells, ridgeFlagCells, secondPostCells, WOODLAND } from '../content/woodland.ts';
 import type { Vec3i } from '../domain/world/grid.ts';
 import { MemoryBackend, SaveStore, worldFromSave, type Save, type Settings } from '../persistence/save.ts';
 import { isSolid } from '../domain/world/state.ts';
@@ -1515,6 +1515,173 @@ describe('chapter 4: a map that won\'t stay still', () => {
     expect(tiers('markers_plan')).toEqual(['4', '3', '12', '4', '6', '8', '4']);
     expect(tiers('ridge_plan')).toEqual(['7', '7', '3', '7', '7', '7', '7']);
     for (const id of ['path_plan', 'roots_plan', 'markers_plan', 'ridge_plan']) {
+      expect(CHALLENGE_CONTEXTS.find((c) => c.id === id)!.tiers.map((v) => v.grade)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    }
+  });
+});
+
+describe('chapter 5: under the old fields', () => {
+  async function chapterFourDone() {
+    const first = finishingGame(await chapterOneDoneSave());
+    for (const f of ['finishNotesForTest', 'finishOrchestraForTest', 'finishPostForTest', 'finishRecordForTest', 'finishOrchardForTest', 'finishBedsForTest', 'finishSurgeForTest', 'finishFairForTest', 'finishPathForTest', 'finishRootsForTest', 'finishMarkersForTest', 'finishRidgeForTest'] as const) expect(first.game[f]()).toBe(true);
+    await first.game.flush();
+    return finishingGame({ ...first.game.snapshot(), schemaVersion: 9, writeCount: 13 });
+  }
+  const answer = (game: Game, id: string) => {
+    const view = game.openChallenge(id)!;
+    expect(game.submitChallenge(id, view.variant.answer.map(toString))?.tone).toBe('correct');
+    game.applyChallenge(id);
+    return view;
+  };
+  const place = (game: Game, cells: readonly (readonly [number, number, number])[]) => {
+    for (const c of cells) expect(game.tryEditForTest({ type: 'place', cell: c as Vec3i, material: 'timber' }).kind).toBe('applied');
+  };
+  const at = (game: Game, id: string) => game.npcPlaces().find((n) => n.id === id)!.position;
+
+  it('all four quests play through with the hooks; paid once each; chapter 5 and the first story complete', async () => {
+    const { game, rewards, chapters } = await chapterFourDone();
+    expect(game.progress.xp).toBe(640);
+    expect(game.activeQuestId()).toBe('q_fields_01');
+    for (const f of ['finishBarnForTest', 'finishFlumesForTest', 'finishHumForTest', 'finishStoneForTest'] as const) expect(game[f]()).toBe(true);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_fields_01_v1', 'rcpt_q_fields_02_v1', 'rcpt_q_fields_03_v1', 'rcpt_q_fields_04_v1']);
+    expect(game.progress.xp).toBe(800);
+    expect(chapters.length).toBe(1);
+    expect(game.fieldsView()).toMatchObject({ hatch: 'drained', green: true, stone: 'running', flumes: [2, 4, 6] });
+  });
+
+  it('quest 1: the map of marks, the turtle, the sagging beam; both props must really be built; paid once', async () => {
+    const { game, backend, rewards } = await chapterFourDone();
+    expect(at(game, 'npc_turtle')).toEqual([77.4, 3, 22.2]);
+    expect(game.fieldsView()).toMatchObject({ hatch: 'shut', humEvery: null, stone: 'cellar', green: false });
+    game.placeAvatarForTest(66.5, 23.2);
+    expect(said(game.interact('npc_hedgehog'))).toMatch(/further east/);
+    expect(at(game, 'npc_hedgehog')).toEqual([76.3, 3, 19.6]);
+    expect(game.goal()?.id).toBe('npc_turtle');
+    game.placeAvatarForTest(77.4, 23.0);
+    expect(said(game.interact('npc_turtle'))).toMatch(/barn hums/);
+    game.placeAvatarForTest(81.5, 21.8);
+    expect(said(game.interact('poi_cellar_hatch'))).toMatch(/sags/);
+    expect(game.interact('poi_cellar_hatch')).toMatchObject({ challenge: 'props_plan' });
+    const view = answer(game, 'props_plan');
+    expect(view.title).toBe('The barn that hums');
+    expect(game.fieldsView().outline).toEqual(Array(6).fill(true));
+    game.placeAvatarForTest(81.5, 22.4);
+    place(game, barnPropCells().slice(0, 5));
+    game.placeAvatarForTest(81.5, 21.8);
+    game.interact('poi_cellar_hatch');
+    expect(rewards).toEqual([]);
+    game.placeAvatarForTest(81.5, 22.4);
+    place(game, barnPropCells().slice(5));
+    game.placeAvatarForTest(81.5, 21.8);
+    expect(said(game.interact('poi_cellar_hatch'))).toMatch(/dark water/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_fields_01_v1']);
+    expect(game.progress.xp).toBe(680);
+    expect(game.fieldsView()).toMatchObject({ hatch: 'flooded' });
+    expect(game.fieldsView().outline.every((o) => !o)).toBe(true);
+    expect(game.activeQuestId()).toBe('q_fields_02');
+    await game.flush();
+    const later = await reloadGame(backend);
+    expect(later.game.progress.xp).toBe(680);
+    expect(later.game.fieldsView().hatch).toBe('flooded');
+  });
+
+  it('quest 2: 12 units into flumes 2, 4 and 6; equal shares refused; paid once', async () => {
+    const { game, rewards } = await chapterFourDone();
+    expect(game.finishBarnForTest()).toBe(true);
+    rewards.length = 0;
+    expect(at(game, 'npc_inventor')).toEqual([86.2, 3, 23.4]);
+    game.placeAvatarForTest(86.2, 24.2);
+    expect(said(game.interact('npc_inventor'))).toMatch(/inefficient/);
+    game.placeAvatarForTest(84.5, 24.6);
+    expect(said(game.interact('poi_old_fields'))).toMatch(/2 steps long/);
+    game.placeAvatarForTest(81.5, 21.8);
+    expect(game.interact('poi_cellar_hatch')).toMatchObject({ challenge: 'flume_plan' });
+    answer(game, 'flume_plan');
+    expect(game.interact('poi_cellar_hatch')).toMatchObject({ water: true });
+    for (let i = 0; i < 4; i++) for (const b of [0, 1, 2]) game.turnGate(b, 1);
+    const refused = game.openGates()!;
+    expect(refused).toMatchObject({ kind: 'refused' });
+    if (refused.kind === 'refused') expect(refused.text).toMatch(/spill/);
+    expect(rewards).toEqual([]);
+    for (let i = 0; i < 2; i++) { game.turnGate(0, -1); game.turnGate(2, 1); }
+    expect(game.gates).toEqual([2, 4, 6]);
+    const r = game.openGates()!;
+    expect(r.kind).toBe('shared');
+    expect(said(r.kind === 'shared' ? r : null)).toMatch(/green shoots/i);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_fields_02_v1']);
+    expect(game.progress.xp).toBe(720);
+    expect(game.fieldsView()).toMatchObject({ hatch: 'drained', green: true, flumes: [2, 4, 6] });
+  });
+
+  it('quest 3: the hum comes every 6 beats, every second chime; paid once', async () => {
+    const { game, rewards } = await chapterFourDone();
+    expect(game.finishBarnForTest()).toBe(true);
+    expect(game.finishFlumesForTest()).toBe(true);
+    rewards.length = 0;
+    game.placeAvatarForTest(76.3, 20.4);
+    expect(said(game.interact('npc_hedgehog'))).toMatch(/louder/);
+    game.placeAvatarForTest(81.5, 21.8);
+    expect(said(game.interact('poi_cellar_hatch'))).toMatch(/stone/);
+    expect(game.fieldsView().humEvery).toBe(6);
+    expect(game.interact('poi_cellar_hatch')).toMatchObject({ challenge: 'hum_plan' });
+    answer(game, 'hum_plan');
+    expect(game.boardRhythm()?.id).toBe('hum_board_01');
+    for (const b of [3, 6, 9, 12]) game.toggleCup(b);
+    expect(game.listen()).toMatchObject({ kind: 'refused' });
+    for (const b of [3, 9]) game.toggleCup(b);
+    const r = game.listen()!;
+    expect(r.kind).toBe('listening');
+    if (r.kind !== 'listening') return;
+    expect(said(r)).toMatch(/all three meet on beat 12/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_fields_03_v1']);
+    expect(game.progress.xp).toBe(760);
+  });
+
+  it('quest 4: the stone is lifted, its rings take 4, 3 and 2; the turtle does not know why; chapter 5 complete once', async () => {
+    const { game, backend, rewards, chapters } = await chapterFourDone();
+    for (const f of ['finishBarnForTest', 'finishFlumesForTest', 'finishHumForTest'] as const) expect(game[f]()).toBe(true);
+    rewards.length = 0;
+    game.placeAvatarForTest(86.2, 24.2);
+    expect(said(game.interact('npc_inventor'))).toMatch(/measured the steps/);
+    expect(game.fieldsView().stone).toBe('plinth');
+    game.placeAvatarForTest(84.5, 21.6);
+    expect(said(game.interact('poi_counting_stone'))).toMatch(/ring with three dots/);
+    game.placeAvatarForTest(77.4, 23.0);
+    expect(said(game.interact('npc_turtle'))).toMatch(/counting stone/);
+    game.placeAvatarForTest(84.5, 21.6);
+    expect(game.interact('poi_counting_stone')).toMatchObject({ challenge: 'stone_plan' });
+    answer(game, 'stone_plan');
+    for (let i = 0; i < 3; i++) for (const b of [0, 1, 2]) game.turnGate(b, 1);
+    expect(game.openGates()).toMatchObject({ kind: 'refused' });
+    game.turnGate(2, -1);
+    game.turnGate(0, 1);
+    expect(game.gates).toEqual([4, 3, 2]);
+    expect(game.openGates()?.kind).toBe('shared');
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_fields_04_v1']);
+    expect(game.progress.xp).toBe(800);
+    expect(game.fieldsView().stone).toBe('running');
+    expect(game.story.flags).not.toContain('chapter5_complete');
+    expect(game.goal()?.id).toBe('npc_turtle');
+    game.placeAvatarForTest(77.4, 23.0);
+    expect(said(game.interact('npc_turtle'))).toMatch(/I do not know/);
+    expect(game.story.flags).toContain('chapter5_complete');
+    expect(chapters.length).toBe(1);
+    expect(said(game.interact('npc_turtle'))).toMatch(/sit with me/);
+    expect(chapters.length).toBe(1);
+    expect(game.progress.xp).toBe(800);
+    await game.flush();
+    const later = await reloadGame(backend);
+    expect(later.game.story.flags).toContain('chapter5_complete');
+    expect(later.game.fieldsView()).toMatchObject({ stone: 'running', green: true });
+  });
+
+  it('every grade asks about the same props, flumes, hum and counting stone', () => {
+    const tiers = (id: string) => CHALLENGE_CONTEXTS.find((c) => c.id === id)!.tiers.map((v) => v.answer.map(toString).join(', '));
+    expect(tiers('props_plan')).toEqual(['6', '6', '4', '6', '6', '6', '3']);
+    expect(tiers('flume_plan')).toEqual(['6', '6', '6', '6', '4', '1/3', '2, 4, 6']);
+    expect(tiers('hum_plan')).toEqual(['2', '12', '12', '2', '12', '2', '6']);
+    expect(tiers('stone_plan')).toEqual(['4', '9', '3', '2', '9', '4, 3, 2', '2, 1']);
+    for (const id of ['props_plan', 'flume_plan', 'hum_plan', 'stone_plan']) {
       expect(CHALLENGE_CONTEXTS.find((c) => c.id === id)!.tiers.map((v) => v.grade)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     }
   });

@@ -32,7 +32,7 @@ const range = (from: number, to: number) => Array.from({ length: Math.max(0, to 
 
 /** Returns null when this kind of question has no explainer yet (the hints still apply). */
 export function explainerFor(v: VariantInstance): Explainer | null {
-  const orchard = orchardExplainer(v) ?? mapExplainer(v);
+  const orchard = orchardExplainer(v) ?? mapExplainer(v) ?? fieldsExplainer(v);
   if (orchard) return orchard;
   const rep = v.representation;
   if (rep.kind === 'line') {
@@ -576,6 +576,72 @@ function mapExplainer(v: VariantInstance): Explainer | null {
       return { title: 'Points in a line', steps: [say('From one point to the next, the morning goes up by one.'), say('Look how much the step goes up each time.'), ask('Go one more across and the same up. What is the step?')] };
     case 'ridge_rule':
       return { title: 'Using the rule', steps: [say('Check the rule with one morning from the record: it works.'), say('Now put the new morning in place of m.'), ask('Add. What is s?')] };
+    default:
+      return null;
+  }
+}
+
+/** Chapter 5's questions: the props, the flumes, the hum and the counting stone (no step says the answer). */
+function fieldsExplainer(v: VariantInstance): Explainer | null {
+  const say = (text: string): ExplainStep => ({ kind: 'say', text });
+  const ask = (text: string): ExplainStep => ({ kind: 'ask', text });
+  switch (v.templateId) {
+    case 'count_prop_blocks':
+      return { title: 'Counting blocks', steps: [say('Each row of the picture is one prop.'), say('Touch each block once and say one number. Keep counting into the next row.'), ask('What number did you say last? That is how many blocks.')] };
+    case 'prop_doubles':
+      return { title: 'Doubles', steps: [say('Both props are the same height, so this is a doubles fact.'), say('Hold the first prop\'s blocks in your head, then count on the second prop\'s.'), ask('What number do you stop on?')] };
+    case 'blocks_left_after_props':
+      return { title: 'Two steps', steps: [say('First, take away the blocks for the first prop.'), say('Then, from what is left, take away the blocks for the second prop.'), ask('How many blocks are still in your arms?')] };
+    case 'props_equal_groups':
+      return { title: 'Equal groups', steps: [say('Each prop is one group of blocks, and the groups are all the same size.'), say('Add one group for each prop, or multiply.'), ask('How many blocks is that in all?')] };
+    case 'ridge_times_as_high':
+      return { title: 'Times as high', steps: [say('"Times as high" means the beam\'s height, again and again.'), say('Multiply the beam\'s height by how many times.'), ask('How many blocks high is the ridge?')] };
+    case 'props_volume':
+      return { title: 'Volume of towers', steps: [say('Volume is how many cubes fill a shape: length times width times height.'), say('Find the volume of one prop, then add the other prop, which is just the same.'), ask('How many cubic blocks in both props?')] };
+    case 'prop_height_equation':
+      return { title: 'Undoing multiplication', steps: [say('A number next to a letter means multiply.'), say('To find the letter, do the opposite: divide both sides by that number.'), ask('What is h?')] };
+    case 'count_long_flume':
+      return { title: 'Counting steps', steps: [say('The line starts at zero, at the barn.'), say('Every jump is one step of flume. Touch each jump once and say one number.'), ask('What number did you say last? That is how many units it holds.')] };
+    case 'short_and_middle':
+      return { title: 'Counting on', steps: [say('Start with the bigger number. Hold it in your head.'), say('Count on the smaller number, one at a time.'), ask('What number do you say last?')] };
+    case 'left_for_long_flume':
+      return { title: 'Two steps', steps: [say('First, take away what the short flume takes.'), say('Then, from what is left, take away what the middle flume takes.'), ask('How many units are left for the long flume?')] };
+    case 'long_flume_groups':
+      return { title: 'Equal groups', steps: [say('Lay short flumes end to end until they are as long as the long one.'), say('Each short flume holds the same amount. Add it once for each, or multiply.'), ask('How much does the long flume hold?')] };
+    case 'middle_flume_third':
+      return { title: 'A third of the water', steps: [say('A third means three equal parts.'), say('Share all the water into three equal parts, round and round.'), ask('How many units are in one part?')] };
+    case 'middle_flume_fraction':
+      return { title: 'Simplest form', steps: [say('Divide the top and the bottom by the same number. The fraction stays the same size.'), say('Choose the biggest number that goes into both.'), ask('What fraction do you get?')] };
+    case 'flumes_ratio_share':
+      return { title: 'Sharing in a ratio', steps: [say('Add the numbers in the ratio to find how many equal parts there are.'), say('Share the water into that many parts. That is the size of one part.'), ask('Each flume gets its ratio number of parts. How many units for each?')] };
+    case 'count_hums':
+      return { title: 'Counting the hums', steps: [say('Every jump on the line ends in one hum.'), say('Touch each jump once and say one number for it.'), ask('How many jumps? Each jump is one hum.')] };
+    case 'next_hum':
+      return { title: 'Counting on', steps: [say('Put your finger on the first hum.'), say('Count on one number for each beat the hum waits.'), ask('Which number do you stop on? That is the next hum.')] };
+    case 'hum_every_other_chime':
+      return { title: 'Every second chime', steps: [say('Point at the chimes in order, and skip every other one.'), say('The chimes you land on are the hums.'), ask('Where is the second one you land on?')] };
+    case 'hums_on_board':
+      return { title: 'How many jumps fit?', steps: [say('Cut the board into equal waits, one wait for each hum.'), say('Jump along the board, one wait at a time, until you reach the end.'), ask('How many jumps did you make?')] };
+    case 'hum_meets_roots':
+      return { title: 'Two lists', steps: [say('Write the beats the hum comes on, skip-counting by its wait.'), say('Under it, write the beats the roots creak on.'), ask('What is the first number in both lists?')] };
+    case 'hum_and_chime_rule':
+      return { title: 'Comparing two patterns', steps: [say('Line them up: the first chime with the first hum, the second chime with the second hum.'), say('Divide each hum beat by its chime beat.'), ask('What do you get each time? That is the rule.')] };
+    case 'beats_per_hum':
+      return { title: 'Beats for one hum', steps: [say('Share the beats equally between the hums.'), say('A rate per hum means divide by the number of hums.'), ask('How many beats for each hum?')] };
+    case 'count_ring_cups':
+      return { title: 'Counting the cups', steps: [say('Every jump on the line ends at one cup on the ring.'), say('Touch each jump once and say one number for it.'), ask('How many jumps? Each jump is one cup.')] };
+    case 'cups_in_all':
+      return { title: 'Adding three numbers', steps: [say('Add two of the numbers first. Choose two that are easy together.'), say('Then count on the third number.'), ask('How many cups in all? That is how much water the basin needs.')] };
+    case 'cups_on_four_ring':
+      return { title: 'Skip-counting', steps: [say('Each cup is the same number of beats after the last one.'), say('Skip-count, and put up one finger for each number you say. Stop at the last beat.'), ask('How many fingers are up? That is how many cups.')] };
+    case 'cups_on_six_ring':
+      return { title: 'How many jumps fit?', steps: [say('Cut the beats into equal waits, one wait for each cup.'), say('Jump along, one wait at a time, until you reach the last beat.'), ask('How many jumps did you make?')] };
+    case 'water_for_stone':
+      return { title: 'Divide, then add', steps: [say('For each ring, divide the beats by its wait. That is its cups.'), say('Each cup takes one unit. Add the cups of all three rings.'), ask('How many units must the basin hold?')] };
+    case 'cups_on_each_ring':
+      return { title: 'Three divisions', steps: [say('For each ring, ask how many of its waits fit into the beats.'), say('A ring with a longer wait has fewer cups.'), ask('How many cups does each ring have?')] };
+    case 'ring_cups_ratio':
+      return { title: 'Simplest form', steps: [say('A ratio keeps its order: the first ring first.'), say('Divide both numbers by the same number. The ratio stays the same.'), ask('What is the biggest number that goes into both? Divide by it, and write the ratio.')] };
     default:
       return null;
   }

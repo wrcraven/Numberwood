@@ -5,11 +5,11 @@
  * real deck, energy or water. Tier = starting grade (0 = kindergarten).
  */
 import type { ChallengeContext } from '../domain/learning/challenge.ts';
-import { beatVariants, bedVariants, bridgeVariants, fairVariants, knockVariants, markerVariants, pathVariants, ridgeVariants, rootVariants, orchardVariants, postVariants, recordVariants, surgeVariants, byGrade, dialVariants, wheelVariants } from '../domain/learning/sliceVariants.ts';
+import { beatVariants, bedVariants, flumeVariants, humVariants, propsVariants, stoneVariants, bridgeVariants, fairVariants, knockVariants, markerVariants, pathVariants, ridgeVariants, rootVariants, orchardVariants, postVariants, recordVariants, surgeVariants, byGrade, dialVariants, wheelVariants } from '../domain/learning/sliceVariants.ts';
 import { chimeBeats } from '../domain/magic/rhythm.ts';
-import { CHIME_RHYTHM, CROW_TAPS, ORCHARD_FAIR, ORCHARD_ROWS, RECORD_RHYTHM, ROOT_RHYTHM, SHUTTER_RHYTHM, SLUICE_RHYTHM, WHEEL_DEVICE } from './devices.ts';
+import { CELLAR_FLUMES, COUNTING_RINGS, COUNTING_STONE, HUM_RHYTHM, CHIME_RHYTHM, CROW_TAPS, ORCHARD_FAIR, ORCHARD_ROWS, RECORD_RHYTHM, ROOT_RHYTHM, SHUTTER_RHYTHM, SLUICE_RHYTHM, WHEEL_DEVICE } from './devices.ts';
 import { REGULATOR, REGULATOR_DIAL } from './encounters.ts';
-import { GRASS_EDGE, ORCHARD_BEDS, SECOND_POST, WOODLAND } from './woodland.ts';
+import { GRASS_EDGE, OLD_FIELDS, ORCHARD_BEDS, SECOND_POST, WOODLAND } from './woodland.ts';
 
 export const BRIDGE_SOURCE_ENERGY = 12;
 export const BRIDGE_RATIO: readonly [number, number] = [1, 2];
@@ -164,4 +164,32 @@ export const RIDGE_PLAN: ChallengeContext = {
   energyConfiguration: [GRASS_EDGE.ridgeStep + 1],
 };
 
-export const CHALLENGE_CONTEXTS: readonly ChallengeContext[] = [BRIDGE_PLAN, WHEEL_PLAN, REGULATOR_DRAW, LISTEN_PLAN, KNOCK_PLAN, POST_PLAN, RECORD_PLAN, ORCHARD_PLAN, BEDS_PLAN, SURGE_PLAN, FAIR_PLAN, PATH_PLAN, ROOTS_PLAN, MARKERS_PLAN, RIDGE_PLAN];
+/** Chapter 5, quest 1: two props, 3 blocks high, either side of the old barn's cellar hatch. */
+export const PROPS_PLAN: ChallengeContext = {
+  id: 'props_plan', version: 1, title: 'The barn that hums',
+  ...byGrade(propsVariants({ props: OLD_FIELDS.propXs.length, height: OLD_FIELDS.propHeight, carried: 10, ridgeTimes: 2 })),
+  energyConfiguration: OLD_FIELDS.propXs.map(() => OLD_FIELDS.propHeight),
+};
+
+/** Chapter 5, quest 2: the cellar's 12 units of water into flumes 2, 4 and 6 steps long. */
+export const FLUME_PLAN: ChallengeContext = {
+  id: 'flume_plan', version: 1, title: 'Water in the cellar',
+  ...byGrade(flumeVariants({ source: CELLAR_FLUMES.source, lengths: OLD_FIELDS.flumes.map((f) => f.length) as [number, number, number] })),
+  energyConfiguration: CELLAR_FLUMES.shares,
+};
+
+/** Chapter 5, quest 3: the hum under the barn, every 6 beats on the 12-beat board. */
+export const HUM_PLAN: ChallengeContext = {
+  id: 'hum_plan', version: 1, title: 'The hum beneath',
+  ...byGrade(humVariants({ beats: HUM_RHYTHM.beats, every: HUM_RHYTHM.every, chimeEvery: CHIME_RHYTHM.every, rootEvery: ROOT_RHYTHM.every })),
+  energyConfiguration: chimeBeats(HUM_RHYTHM),
+};
+
+/** Chapter 5, quest 4: the counting stone's rings of 3, 4 and 6 beats: 4, 3 and 2 cups. */
+export const STONE_PLAN: ChallengeContext = {
+  id: 'stone_plan', version: 1, title: 'What the old ones measured',
+  ...byGrade(stoneVariants({ beats: 12, rings: COUNTING_RINGS })),
+  energyConfiguration: COUNTING_STONE.shares,
+};
+
+export const CHALLENGE_CONTEXTS: readonly ChallengeContext[] = [BRIDGE_PLAN, WHEEL_PLAN, REGULATOR_DRAW, LISTEN_PLAN, KNOCK_PLAN, POST_PLAN, RECORD_PLAN, ORCHARD_PLAN, BEDS_PLAN, SURGE_PLAN, FAIR_PLAN, PATH_PLAN, ROOTS_PLAN, MARKERS_PLAN, RIDGE_PLAN, PROPS_PLAN, FLUME_PLAN, HUM_PLAN, STONE_PLAN];

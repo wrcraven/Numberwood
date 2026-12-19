@@ -79,6 +79,18 @@ CAST: dict[str, dict] = {
         'seed': 2,
         'wpm': {None: 150},
     },
+    # THE OLD TURTLE (chapter 5, D85; seed 2 of 6: median pitch about 93 Hz, the lowest voice): the woods' oldest resident, who farmed the old
+    # fields when young; knows a great deal and says plainly when he does not know.
+    # Slow and warm; older and lower than the hedgehog, gentler than the inventor.
+    'npc_turtle': {
+        'design': ('A very old, kind man in his eighties, a cartoon turtle who has seen many seasons. A warm, '
+                   'deep, slightly creaky and gravelly male voice, slow and unhurried, gentle and wise, with a '
+                   'quiet chuckle in it. He takes his time and is happy to say when he does not know something.'),
+        'ref_text': ('Hello there, young one. I farmed these old fields when my shell was still shiny. '
+                     'Some things I remember. Some things, I am afraid, I never knew.'),
+        'seed': 2,
+        'wpm': {None: 130},
+    },
 }
 
 MAX_STRETCH = 1.2
