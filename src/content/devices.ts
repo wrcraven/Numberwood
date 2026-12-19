@@ -118,7 +118,7 @@ export const GATE_SETS: readonly GateSetDef[] = [
     quest: 'q_fields_04', stage: 'share', target: 'poi_counting_stone', challenge: 'stone_plan', device: COUNTING_STONE, title: "The counting stone's rings",
     source: 'basin', branch: 'ring',
     branches: [{ name: 'ring of 3 beats', icon: '🔔' }, { name: 'ring of 4 beats', icon: '🔔' }, { name: 'ring of 6 beats', icon: '🔔' }],
-    plan: 'Plan: 1 unit for every cup. Each ring has a cup on its beats, up to beat 12.',
+    plan: 'Plan: 1 unit for every cup. 4 cups on the ring of 3 beats, 3 on the ring of 4, and 2 on the ring of 6.',
     text: {
       intro: 'Every cup on a ring takes 1 unit of water. Set each gate, then open them.',
       all_shut: 'All three gates are still shut. Give every ring some water first.',

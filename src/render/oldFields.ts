@@ -268,13 +268,14 @@ export function buildOldFields(): OldFields {
 
   // the plinth at the barn's east end, and the counting stone on it once lifted
   const px = F.plinth.x + 0.5, pz = F.plinth.z + 0.5;
-  const plinth = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.5, 0.9), std(0x8d8a80, { roughness: 0.95 }));
+  const plinth = new THREE.Mesh(new THREE.BoxGeometry(1.1, 0.5, 1.1), std(0x8d8a80, { roughness: 0.95 }));
   plinth.position.set(px, y + 0.25, pz);
   plinth.castShadow = true;
   group.add(plinth);
   const stone = new THREE.Group();
   stone.name = 'counting-stone';
   stone.position.set(px, y + 0.5, pz);
+  stone.scale.setScalar(1.25);
   const stoneMat = std(0x9d988a, { roughness: 0.9 });
   const disc = new THREE.Mesh(new THREE.CylinderGeometry(0.78, 0.82, 0.22, 28), stoneMat);
   disc.position.y = 0.11;

@@ -1817,12 +1817,12 @@ export function propsVariants(p: PropsParams): VariantInstance[] {
     },
     {
       skillId: 'one_step_equation', templateId: 'prop_height_equation', grade: 6, standard: '6.EE.B.7',
-      prompt: `The two props are the same height, h, and together they use ${blocks} blocks: ${p.props}h = ${blocks}. Solve for h. How many blocks tall is each prop?`,
+      prompt: `The two props are the same height, h, and together they use ${blocks} blocks: ${p.props} × h = ${blocks}. Solve for h. How many blocks tall is each prop?`,
       schema: num, answer: one(p.height), fieldLabels: ['h'],
-      hints: [`${p.props}h means ${p.props} × h.`, `Undo the multiplying: divide both sides by ${p.props}.`],
-      worked: `${p.props}h = ${blocks}, so h = ${blocks} ÷ ${p.props} = ${p.height}. Each prop is ${p.height} blocks tall.`, representation: array,
+      hints: [`h is the height of one prop, and there are ${p.props} props.`, `Undo the multiplying: divide both sides by ${p.props}.`],
+      worked: `${p.props} × h = ${blocks}, so h = ${blocks} ÷ ${p.props} = ${p.height}. Each prop is ${p.height} blocks tall.`, representation: array,
       misconceptions: [
-        { answer: said(blocks - p.props), tag: 'subtracted_coefficient', feedback: `${p.props}h means ${p.props} times h. Undo it by dividing, not by taking away.` },
+        { answer: said(blocks - p.props), tag: 'subtracted_coefficient', feedback: `${p.props} × h means ${p.props} times h. Undo it by dividing, not by taking away.` },
         { answer: said(blocks * p.props), tag: 'multiplied_back', feedback: `Each prop must be shorter than both together. Divide by ${p.props}.` },
       ],
     },

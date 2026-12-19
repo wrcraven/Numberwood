@@ -5,9 +5,354 @@
   "npc_inventor": "designed voice, refs/npc_inventor.flac",
   "npc_field_mouse": "designed voice, refs/npc_field_mouse.flac",
   "npc_hedgehog": "designed voice, refs/npc_hedgehog.flac",
-  "npc_crow": "designed voice, refs/npc_crow.flac"
+  "npc_crow": "designed voice, refs/npc_crow.flac",
+  "npc_turtle": "designed voice, refs/npc_turtle.flac"
  },
  "clips": {
+  "npc_hedgehog|I put all five marks on my map: the station, the flat stone, the regulator's flap, the sluice and the boundary stone.": [
+   "d22920fc7ef7",
+   8.328
+  ],
+  "npc_hedgehog|Look. In that order, each one is a little further east. The next would be past the tall grass, in the old fields.": [
+   "8d4bbd09f61c",
+   6.941
+  ],
+  "npc_hedgehog|There is an old barn out there, by the stream, and an old turtle who lives beside it.": [
+   "3bb3f9987596",
+   5.701
+  ],
+  "npc_hedgehog|The old fields. I wonder what the turtle remembers.": [
+   "5cc59094b824",
+   3.39
+  ],
+  "npc_turtle|Hello there, young one. I farmed these old fields when my shell was still shiny.": [
+   "97b46838d68a",
+   6.13
+  ],
+  "npc_turtle|Nothing has grown here since the water stopped coming. And lately, my old barn hums at night.": [
+   "9a3260b9faab",
+   6.009
+  ],
+  "npc_turtle|Come and see. But mind that beam.": [
+   "85485253ee36",
+   2.844
+  ],
+  "npc_turtle|One prop on each side, from the floor to the beam. Mind your head.": [
+   "6fbf8b547e39",
+   4.891
+  ],
+  "narrator|In the barn floor is a heavy wooden hatch. Something under it hums, low and slow, then stops.": [
+   "e0531f0fc98b",
+   7.987
+  ],
+  "narrator|Right above it, the old roof beam sags and creaks.": [
+   "94644fdc8c3c",
+   4.729
+  ],
+  "npc_turtle|Do not lift that hatch while the beam sags. Prop it first: one prop on each side, 3 blocks tall.": [
+   "f0e6c508cf44",
+   7.584
+  ],
+  "npc_turtle|Two props, each 3 blocks tall. How many blocks is that?": [
+   "b51f071926ab",
+   4.32
+  ],
+  "npc_turtle|One prop on each side of the hatch, 3 blocks tall.": [
+   "1557c230acbd",
+   4.409
+  ],
+  "narrator|Both props stand firm. The beam rests on them and stops creaking.": [
+   "71c788c6d2aa",
+   5.71
+  ],
+  "npc_turtle|Well built. Now we can lift the hatch.": [
+   "fc4d04d2ae82",
+   2.581
+  ],
+  "narrator|Under it, stone steps go down into a cellar full of dark water.": [
+   "6783359c3c9c",
+   5.778
+  ],
+  "npc_crow|A humming barn? It is snoring, of course. Old barns snore, everybody knows that.": [
+   "e7a349d4a448",
+   6.563
+  ],
+  "npc_field_mouse|The old fields! I have never been this far from home before.": [
+   "f846f111a578",
+   4.099
+  ],
+  "npc_inventor|A humming barn? Fascinating. I will come and look once somebody makes it safe.": [
+   "61389312ac65",
+   5.043
+  ],
+  "npc_inventor|A cellar full of water, with dry fields all around it! That is a terribly inefficient arrangement.": [
+   "efc082f96604",
+   6.277
+  ],
+  "npc_inventor|Those old wooden flumes once carried water from the barn out to the fields. Let us look at them.": [
+   "6453f88bbf5b",
+   5.752
+  ],
+  "npc_inventor|The short flume is small, but it matters just as much as the long one.": [
+   "6fe90bd2c3c2",
+   4.316
+  ],
+  "narrator|The fields are dry and cracked. Three old wooden flumes run out to them from the barn.": [
+   "dceece55bf4f",
+   7.554
+  ],
+  "narrator|The short flume is 2 steps long, the middle one is 4 steps, and the long one is 6 steps.": [
+   "488c12be21c4",
+   7.653
+  ],
+  "npc_field_mouse|Each step of flume holds 1 unit of water. Any more, and it spills over the side!": [
+   "e3f5f52ffbd4",
+   6.365
+  ],
+  "narrator|The cellar holds 12 units of water. The flumes are 2, 4 and 6 steps long.": [
+   "3ee84908894c",
+   7.087
+  ],
+  "narrator|12 units of water, and three flumes: 2, 4 and 6 steps long.": [
+   "d701bedf73d2",
+   6.181
+  ],
+  "narrator|Water pours down all three flumes, and each one fills right to its end.": [
+   "d30dfb215684",
+   6.196
+  ],
+  "narrator|The old fields drink it up. Green shoots are already poking through.": [
+   "23e0f1037621",
+   5.325
+  ],
+  "narrator|The cellar is empty now. At the bottom of the steps, something big and round lies in the mud.": [
+   "d1c9fdccb5ff",
+   7.58
+  ],
+  "npc_inventor|Hmm. Equal shares would have spilled the short flume. The right share is not always the same share.": [
+   "cded257ea75f",
+   6.541
+  ],
+  "npc_field_mouse|Water for the old fields! The turtle will be so happy.": [
+   "649890a30310",
+   4.112
+  ],
+  "npc_turtle|We used those flumes when I was young. One unit a step, my mother always said.": [
+   "f6a3ed06adba",
+   5.878
+  ],
+  "npc_hedgehog|The hum is quieter under all that water. But it is still there.": [
+   "f343ebfbdd8c",
+   4.477
+  ],
+  "npc_crow|A flooded cellar. Clearly the barn was taking a bath.": [
+   "5bdd1b4f54b5",
+   4.077
+  ],
+  "npc_hedgehog|Did you hear it? With the water gone, the hum is louder.": [
+   "798c2687c4ee",
+   4.381
+  ],
+  "npc_hedgehog|The chime-wings keep 3 beats, and the roots keep 4. Let us find out what this one keeps.": [
+   "55ff487a347a",
+   7.659
+  ],
+  "npc_hedgehog|Hmmm, and quiet. Hmmm, and quiet. Let us count the beats.": [
+   "eb3f92b18cad",
+   4.892
+  ],
+  "narrator|From the bottom of the steps comes the hum: hmmm, then quiet, then hmmm again.": [
+   "e5e73cab3553",
+   7.742
+  ],
+  "narrator|The round thing in the mud is a wheel of old stone, as big as the hedgehog. Its edge shivers with every hum.": [
+   "9b2d3069e381",
+   9.343
+  ],
+  "npc_hedgehog|I set my beat board by the hatch. 12 bells, one for each beat. When does it hum?": [
+   "dc3b6b87c502",
+   6.293
+  ],
+  "npc_hedgehog|12 beats on the board. Count the waits between the hums.": [
+   "24aefaab5232",
+   3.786
+  ],
+  "narrator|Beat 6, beat 12: the cups ring with every hum.": [
+   "1351d08f7d50",
+   4.843
+  ],
+  "npc_hedgehog|Every 6 beats. That is every second chime of the chime-wings.": [
+   "144cce21f321",
+   4.43
+  ],
+  "npc_hedgehog|So now we know three rhythms: 3, 4 and 6. And all three meet on beat 12.": [
+   "9768f86ddd92",
+   6.936
+  ],
+  "npc_turtle|My grandmother used to say the fields had a heartbeat. I always thought it was just a story.": [
+   "1f8a62cf2301",
+   5.571
+  ],
+  "npc_field_mouse|Look at the fields! Green, right up to the flumes.": [
+   "aeee4c2be07c",
+   3.24
+  ],
+  "npc_crow|That is not a hum. That is the barn's tummy rumbling. Somebody feed it.": [
+   "7fc697eee1e0",
+   5.592
+  ],
+  "npc_inventor|A stone wheel down there? I have just the machine to lift it. Well, nearly.": [
+   "90c5802c2066",
+   5.441
+  ],
+  "npc_inventor|Stand back, everyone! My Lifting Machine will bring that stone wheel up the steps.": [
+   "36e1e0e0325e",
+   5.08
+  ],
+  "npc_inventor|And this time, I measured the steps and the stone first.": [
+   "021e39172d1e",
+   3.432
+  ],
+  "narrator|Ropes creak, pulleys squeak, and up it comes. The inventor sets it on the old plinth at the end of the barn.": [
+   "d8cc2f1242ec",
+   9.778
+  ],
+  "npc_inventor|It worked! It actually worked the very first time!": [
+   "4f63d97dd5d3",
+   3.281
+  ],
+  "npc_inventor|Do not look at me. I only lifted it. I did not make it!": [
+   "f7145fe2ce1d",
+   4.135
+  ],
+  "narrator|It is a wheel of old stone, with three rings of tiny stone cups. A dry basin sits on top.": [
+   "2cffa11941da",
+   8.455
+  ],
+  "narrator|One ring is marked with a 3, one with a 4, and one with a 6. In the middle is a ring with three dots.": [
+   "23a569c45e3d",
+   10.443
+  ],
+  "npc_hedgehog|The same mark again. And 3, 4 and 6: the very rhythms we found!": [
+   "7dfb0bcf4f1b",
+   5.998
+  ],
+  "npc_turtle|So that is what was humming. My grandmother called it the counting stone. It was old even when she was young.": [
+   "c87e2686fd35",
+   7.207
+  ],
+  "npc_turtle|She said water in its basin made it run. One unit for every cup.": [
+   "262526bccadb",
+   4.777
+  ],
+  "npc_turtle|Each ring has a cup on its own beats, all the way up to beat 12.": [
+   "3be3fbb8c954",
+   5.094
+  ],
+  "npc_turtle|One unit for every cup. Each ring has a cup on its own beats, up to 12.": [
+   "eea5796020af",
+   5.376
+  ],
+  "npc_turtle|How much water does each ring need?": [
+   "ba9811b9acfd",
+   2.592
+  ],
+  "npc_turtle|One unit for every cup. The rings mark every 3, every 4 and every 6 beats, up to 12.": [
+   "7d76ef3551bc",
+   7.968
+  ],
+  "narrator|Water trickles from the basin into every cup, and the rings begin to turn.": [
+   "4b578f8d8ac2",
+   6.117
+  ],
+  "narrator|The ring of 3 tips a cup on every 3rd beat. The ring of 4 on every 4th. The ring of 6 on every 6th.": [
+   "b47819b112b3",
+   8.988
+  ],
+  "narrator|Outside, the chime-wings flash and the roots creak, right in time with it.": [
+   "30d6256c3095",
+   5.778
+  ],
+  "npc_turtle|So. Long ago, somebody heard the same beats you did. And they built this stone to count them.": [
+   "06863f315549",
+   6.601
+  ],
+  "npc_hedgehog|But why do the beats come at all? Who keeps the time?": [
+   "a5b30e651e5f",
+   4.68
+  ],
+  "npc_turtle|That, I do not know. Nobody here does. But past the hills there are other old places, and perhaps somebody there remembers.": [
+   "27eab2812b19",
+   8.736
+  ],
+  "npc_field_mouse|Past the hills? Then that is where we look next!": [
+   "b1935478eb72",
+   3.568
+  ],
+  "npc_hedgehog|3, 4 and 6. Our rhythms, carved in stone.": [
+   "0b07f1d165ea",
+   4.313
+  ],
+  "npc_field_mouse|It is like a clock, but for the whole woods!": [
+   "6c0d687d330b",
+   2.978
+  ],
+  "npc_crow|A stone covered in little cups. I knew it. It is for tea.": [
+   "efd34c5462e7",
+   5.174
+  ],
+  "npc_turtle|Come and sit with me any time. The fields are green again, thanks to you.": [
+   "f4015e44b706",
+   5.383
+  ],
+  "npc_hedgehog|Six marks now, and a stone that counts. I wonder what is past the hills.": [
+   "5b67b1cea73f",
+   5.95
+  ],
+  "npc_field_mouse|I am packing my notebook. And a snack. Two snacks.": [
+   "4583b50e1b5e",
+   3.734
+  ],
+  "npc_crow|Past the hills? I have been there, probably. There is definitely an orchestra.": [
+   "d7d95e9d3372",
+   5.825
+  ],
+  "npc_inventor|My Lifting Machine worked because I measured first. Who knew?": [
+   "412c5a0f6e30",
+   3.629
+  ],
+  "narrator|The counting stone turns slowly, tipping its cups in time with the woods.": [
+   "1a77d6bfe453",
+   5.77
+  ],
+  "narrator|The counting stone sits on its plinth, its basin dry.": [
+   "21d97f02fd10",
+   4.441
+  ],
+  "narrator|An empty stone plinth stands at the end of the old barn.": [
+   "303e99018b84",
+   4.435
+  ],
+  "narrator|The cellar is empty. Stone steps lead down where the counting stone lay.": [
+   "a8927fb758de",
+   5.757
+  ],
+  "narrator|The props hold the beam. Under the hatch, dark water fills the cellar.": [
+   "7821a23a5a4d",
+   5.738
+  ],
+  "narrator|An old barn, empty and quiet. A heavy wooden hatch is set in its floor.": [
+   "51f83cceb1ef",
+   6.857
+  ],
+  "narrator|Green shoots fill the old fields, and the flumes run with water.": [
+   "78bb767b4e2d",
+   5.333
+  ],
+  "narrator|Old fields, dry and cracked. Nothing has grown here for a long time.": [
+   "be8cfd629da2",
+   5.769
+  ],
   "npc_field_mouse|I have been keeping a record of the ridge, every morning. Look: 3, 5, 7, 9.": [
    "4e9a86644f17",
    5.915
@@ -1320,6 +1665,70 @@
    "fa9cd14600aa",
    6.665
   ],
+  "narrator|Each step of flume holds 1 unit of water. Set each gate, then open them.": [
+   "ebb4cdeb6efc",
+   6.914
+  ],
+  "narrator|All three gates are still shut. Give every flume some water first.": [
+   "5396aaa7b41f",
+   5.333
+  ],
+  "narrator|Some water would stay in the cellar, and the steps would stay under water. Send every unit to a flume.": [
+   "032ef6e50041",
+   8.273
+  ],
+  "narrator|One flume would get more than it holds, and it would spill before it reaches the fields. Each step holds 1 unit.": [
+   "ae4eab8afb02",
+   9.425
+  ],
+  "narrator|Every unit already has a flume. Take one back with minus if you want to move it.": [
+   "a9af39117ca6",
+   7.188
+  ],
+  "narrator|Try sharing them out like cards, round and round, and skip a flume once it is full.": [
+   "743f43949f19",
+   7.379
+  ],
+  "narrator|Watch: one unit to each flume, round and round, skipping any that is full.": [
+   "a757b8f46433",
+   6.748
+  ],
+  "narrator|That does not fill the flumes yet. Count the steps of each flume and try again.": [
+   "78273313ae87",
+   6.928
+  ],
+  "narrator|Every cup on a ring takes 1 unit of water. Set each gate, then open them.": [
+   "92ea11333028",
+   6.967
+  ],
+  "narrator|All three gates are still shut. Give every ring some water first.": [
+   "c2438d9f10aa",
+   5.368
+  ],
+  "narrator|Some water would stay in the basin, and the stone would not run true. Send every unit to a ring.": [
+   "8fa7f22021d7",
+   8.168
+  ],
+  "narrator|One ring would get more water than it has cups, and it would spill. Count the cups on that ring.": [
+   "070f036b4e0f",
+   8.576
+  ],
+  "narrator|Every unit already has a ring. Take one back with minus if you want to move it.": [
+   "02beb8b834ed",
+   5.738
+  ],
+  "narrator|Try sharing them out like cards, round and round, and skip a ring once every cup is full.": [
+   "1f637224893c",
+   7.3
+  ],
+  "narrator|Watch: one unit to each ring, round and round, skipping any ring that is full.": [
+   "f44c9cc3966c",
+   6.552
+  ],
+  "narrator|That does not fill the cups yet. Count the cups on each ring and try again.": [
+   "0282f09582d7",
+   5.944
+  ],
   "narrator|Tap a bell to hang a catch-cup on it. Tap it again to take the cup off. Then press Listen.": [
    "94f6f0b6f740",
    7.72
@@ -1643,6 +2052,70 @@
   "narrator|The roots creaked on beat 12, but there was no cup there to catch it.": [
    "104c24e6aecd",
    5.037
+  ],
+  "narrator|Want to listen along with me? We count the beats, and hang a cup each time the hum hums.": [
+   "878f4c0d0a0d",
+   6.943
+  ],
+  "narrator|Count with me from 0. One, two, three, four, five, six: hum! Hang a cup there. Then count six more.": [
+   "4f1814b27c7a",
+   8.984
+  ],
+  "narrator|No cups yet: the station stayed silent. Tap the bells where the hum hums.": [
+   "5486340268a1",
+   6.211
+  ],
+  "narrator|Every cup rang with the hum!": [
+   "7809a101f61a",
+   2.658
+  ],
+  "narrator|Beat 1 rang, but the hum was quiet then. Its first hum comes after 6 beats.": [
+   "0ca40f6bdc6c",
+   7.104
+  ],
+  "narrator|Beat 2 rang, but the hum was quiet then. Its first hum comes after 6 beats.": [
+   "f737b2af4a62",
+   7.111
+  ],
+  "narrator|Beat 3 rang, but the hum was quiet then. Its first hum comes after 6 beats.": [
+   "211cff9f5892",
+   6.879
+  ],
+  "narrator|Beat 4 rang, but the hum was quiet then. Its first hum comes after 6 beats.": [
+   "412b2383dbdc",
+   7.025
+  ],
+  "narrator|Beat 5 rang, but the hum was quiet then. Its first hum comes after 6 beats.": [
+   "0d34e76af328",
+   7.111
+  ],
+  "narrator|The hum hummed on beat 6, but there was no cup there to catch it.": [
+   "5bf5841593fb",
+   5.881
+  ],
+  "narrator|Beat 7 rang, but the hum was quiet then. After beat 6, it waits 6 beats.": [
+   "fba4352356ca",
+   7.109
+  ],
+  "narrator|Beat 8 rang, but the hum was quiet then. After beat 6, it waits 6 beats.": [
+   "a1d80cfea646",
+   7.111
+  ],
+  "narrator|Beat 9 rang, but the hum was quiet then. After beat 6, it waits 6 beats.": [
+   "74842d19618a",
+   7.11
+  ],
+  "narrator|Beat 10 rang, but the hum was quiet then. After beat 6, it waits 6 beats.": [
+   "0f2393754dcc",
+   7.109
+  ],
+  "narrator|Beat 11 rang, but the hum was quiet then. After beat 6, it waits 6 beats.": [
+   "f2e4dc06873a",
+   7.219
+  ],
+  "narrator|The hum hummed on beat 12, but there was no cup there to catch it.": [
+   "ebde5eb9934a",
+   5.251
   ],
   "narrator|Bring the thump down to zero, and the regulator will be calm again.": [
    "ac0a23dee085",
@@ -5707,6 +6180,934 @@
   "narrator|Add. What is s?": [
    "eed2e8cb31d3",
    2.362
+  ],
+  "narrator|The picture shows both props, one in each row. Count every block. How many blocks do the 2 props need?": [
+   "b9b1f620b4bc",
+   9.99
+  ],
+  "narrator|Touch each block once and say one number for it.": [
+   "60811c5f6174",
+   4.07
+  ],
+  "narrator|Count the first row, then keep counting into the second row.": [
+   "64ad3e0b7f11",
+   5.057
+  ],
+  "narrator|2 rows of 3 blocks make 6 blocks.": [
+   "e54d21edf6d9",
+   3.454
+  ],
+  "narrator|Yes! 2 rows of 3 blocks make 6 blocks.": [
+   "10b74bbf5b8a",
+   4.497
+  ],
+  "narrator|That is one prop. Keep counting the other prop too.": [
+   "dbb0707b8a3b",
+   4.888
+  ],
+  "narrator|Each row of the picture is one prop.": [
+   "9280a8933667",
+   3.613
+  ],
+  "narrator|Touch each block once and say one number. Keep counting into the next row.": [
+   "9dcbd5ccb87e",
+   6.96
+  ],
+  "narrator|What number did you say last? That is how many blocks.": [
+   "bf7ba495b9a0",
+   4.815
+  ],
+  "narrator|Each prop is 3 blocks tall, from the floor up to the beam. There is one on each side of the hatch. 3 plus 3 equals what?": [
+   "f5a550824880",
+   11.391
+  ],
+  "narrator|Adding a number to itself is a doubles fact.": [
+   "850e9a0ccc2e",
+   4.343
+  ],
+  "narrator|Start at 3 and count on 3 more.": [
+   "d678234e44e4",
+   3.061
+  ],
+  "narrator|3 plus 3 equals 6. The props need 6 blocks.": [
+   "71362edcf2bb",
+   4.829
+  ],
+  "narrator|Yes! 3 plus 3 equals 6. The props need 6 blocks.": [
+   "d3deda48ebd3",
+   5.745
+  ],
+  "narrator|Both props are the same height, so this is a doubles fact.": [
+   "793d544ab30e",
+   4.357
+  ],
+  "narrator|Hold the first prop's blocks in your head, then count on the second prop's.": [
+   "f205c97b8ce8",
+   6.77
+  ],
+  "narrator|What number do you stop on?": [
+   "dc38aad6ee23",
+   2.16
+  ],
+  "narrator|You carry 10 blocks into the barn. The first prop takes 3 blocks, and the second prop takes 3 more. How many blocks are left in your arms?": [
+   "b340f0a54698",
+   12.275
+  ],
+  "narrator|Step 1. 10 minus 3 equals what? That is after the first prop.": [
+   "9469992cb452",
+   6.243
+  ],
+  "narrator|Step 2. take away 3 more for the second prop.": [
+   "0c432982d757",
+   4.615
+  ],
+  "narrator|Step 1. 10 minus 3 equals 7. Step 2. 7 minus 3 equals 4. 4 blocks are left.": [
+   "083e7a4a1a91",
+   9.173
+  ],
+  "narrator|Yes! Step 1. 10 minus 3 equals 7. Step 2. 7 minus 3 equals 4. 4 blocks are left.": [
+   "371a8a22ae89",
+   10.662
+  ],
+  "narrator|That is after the first prop. Take away the second prop too.": [
+   "8cfd0edfec67",
+   5.107
+  ],
+  "narrator|That is how many blocks the props use. The question asks how many are left in your arms.": [
+   "8ae8589298cd",
+   7.55
+  ],
+  "narrator|First, take away the blocks for the first prop.": [
+   "5c69020894ba",
+   4.039
+  ],
+  "narrator|Then, from what is left, take away the blocks for the second prop.": [
+   "dcccd7708973",
+   5.323
+  ],
+  "narrator|How many blocks are still in your arms?": [
+   "fb6aa6be5f2c",
+   2.92
+  ],
+  "narrator|There are 2 props, and each one is 3 blocks tall. 2 times 3 equals what? How many blocks in all?": [
+   "743f4d4e0b04",
+   9.257
+  ],
+  "narrator|2 groups of 3 to 3 plus 3.": [
+   "ac85586a97e6",
+   3.068
+  ],
+  "narrator|Or skip-count by 3s, 2 times.": [
+   "83e2cc2e840d",
+   3.22
+  ],
+  "narrator|2 times 3 equals 6. The props need 6 blocks.": [
+   "18144d761777",
+   4.64
+  ],
+  "narrator|Yes! 2 times 3 equals 6. The props need 6 blocks.": [
+   "313d94f93b69",
+   5.325
+  ],
+  "narrator|There are 2 props of 3 blocks each. Multiply, or add 3 again and again.": [
+   "eb697dd229fa",
+   6.614
+  ],
+  "narrator|Each prop is one group of blocks, and the groups are all the same size.": [
+   "f3d94910a240",
+   6.281
+  ],
+  "narrator|Add one group for each prop, or multiply.": [
+   "4fb7caabf943",
+   3.529
+  ],
+  "narrator|How many blocks is that in all?": [
+   "fce00263401a",
+   2.471
+  ],
+  "narrator|The props hold the beam 3 blocks above the floor. The barn's roof ridge is 2 times as high as the beam. How many blocks high is the ridge?": [
+   "f8e783fc7b97",
+   12.069
+  ],
+  "narrator|\"2 times as high\" means 2 times 3.": [
+   "6ff5a96754d2",
+   3.375
+  ],
+  "narrator|Multiply: 2 times 3 equals what?": [
+   "675cbf03d844",
+   3.667
+  ],
+  "narrator|2 times 3 equals 6. The ridge is 6 blocks high.": [
+   "aa65d4dd94e4",
+   4.88
+  ],
+  "narrator|Yes! 2 times 3 equals 6. The ridge is 6 blocks high.": [
+   "06e7886d6ac7",
+   6.739
+  ],
+  "narrator|\"Times as high\" means multiply, not add.": [
+   "1244992e8c9a",
+   3.113
+  ],
+  "narrator|\"Times as high\" means the beam's height, again and again.": [
+   "d80e2c402915",
+   4.225
+  ],
+  "narrator|Multiply the beam's height by how many times.": [
+   "33e99b21bf82",
+   3.346
+  ],
+  "narrator|How many blocks high is the ridge?": [
+   "1705757d2e75",
+   2.785
+  ],
+  "narrator|Each prop is a tower of cubes, 1 block long, 1 block wide and 3 blocks tall. What is the volume of both props together, in cubic blocks?": [
+   "51b320fc63b9",
+   11.349
+  ],
+  "narrator|Volume of one prop: length times width times height = 1 times 1 times 3.": [
+   "123fdd3e1361",
+   6.791
+  ],
+  "narrator|Then add the volume of the second prop.": [
+   "fccf6acff5dd",
+   3.235
+  ],
+  "narrator|One prop: 1 times 1 times 3 equals 3 cubic blocks. Two props: 3 plus 3 equals 6 cubic blocks.": [
+   "c9d38ff25226",
+   9.732
+  ],
+  "narrator|Yes! One prop: 1 times 1 times 3 equals 3 cubic blocks. Two props: 3 plus 3 equals 6 cubic blocks.": [
+   "560815c722a6",
+   9.886
+  ],
+  "narrator|That is the volume of one prop. There are two.": [
+   "8551880dc564",
+   3.93
+  ],
+  "narrator|Volume is how many cubes fill a shape: length times width times height.": [
+   "96b8efaf4177",
+   5.914
+  ],
+  "narrator|Find the volume of one prop, then add the other prop, which is just the same.": [
+   "a689813b07a0",
+   6.485
+  ],
+  "narrator|How many cubic blocks in both props?": [
+   "432b357dc1ef",
+   2.759
+  ],
+  "narrator|The two props are the same height, h, and together they use 6 blocks: 2 times h = 6. Solve for h. How many blocks tall is each prop?": [
+   "cf75ef78bd01",
+   11.663
+  ],
+  "narrator|h is the height of one prop, and there are 2 props.": [
+   "c9969e04b3a3",
+   4.31
+  ],
+  "narrator|Undo the multiplying: divide both sides by 2.": [
+   "a975d13afccb",
+   4.07
+  ],
+  "narrator|2 times h = 6, so h = 6 divided by 2 equals 3. Each prop is 3 blocks tall.": [
+   "ba64372d56f5",
+   8.8
+  ],
+  "narrator|Yes! 2 times h = 6, so h = 6 divided by 2 equals 3. Each prop is 3 blocks tall.": [
+   "caa451b2f852",
+   9.744
+  ],
+  "narrator|2 times h means 2 times h. Undo it by dividing, not by taking away.": [
+   "bdfdd3b9d935",
+   7.236
+  ],
+  "narrator|Each prop must be shorter than both together. Divide by 2.": [
+   "5613d1b70096",
+   5.053
+  ],
+  "narrator|A number next to a letter means multiply.": [
+   "f52fbbeab6cc",
+   3.141
+  ],
+  "narrator|To find the letter, do the opposite: divide both sides by that number.": [
+   "e3fd20b2e204",
+   5.132
+  ],
+  "narrator|What is h?": [
+   "978ee6f194e3",
+   1.177
+  ],
+  "narrator|Every jump on the line is one step of the long flume, and every step holds 1 unit of water. Count the jumps. How many units does the long flume hold?": [
+   "965bd2af723b",
+   12.711
+  ],
+  "narrator|There are 6 jumps, so the long flume holds 6 units.": [
+   "fc88472cf26c",
+   5.314
+  ],
+  "narrator|Yes! There are 6 jumps, so the long flume holds 6 units.": [
+   "165bb107964b",
+   5.779
+  ],
+  "narrator|Count the jumps, not the numbers. The line starts at 0, at the barn.": [
+   "d07241a7e8ad",
+   6.995
+  ],
+  "narrator|The line starts at zero, at the barn.": [
+   "c082faf769d9",
+   3.591
+  ],
+  "narrator|Every jump is one step of flume. Touch each jump once and say one number.": [
+   "ce0da42b7a4a",
+   7.368
+  ],
+  "narrator|What number did you say last? That is how many units it holds.": [
+   "9d06c884d601",
+   5.492
+  ],
+  "narrator|The short flume holds 2 units and the middle flume holds 4. 2 plus 4 equals what? How much do they hold together?": [
+   "86e12c436b82",
+   11.129
+  ],
+  "narrator|Start at the bigger number, 4.": [
+   "4d18e0cd5e40",
+   3.113
+  ],
+  "narrator|Count on 2 more: 5, ...": [
+   "b87f33ff57f6",
+   2.6
+  ],
+  "narrator|2 plus 4 equals 6. Together they hold 6 units.": [
+   "88980d7ef9fc",
+   4.816
+  ],
+  "narrator|Yes! 2 plus 4 equals 6. Together they hold 6 units.": [
+   "084979b0f9ae",
+   5.32
+  ],
+  "narrator|Together means adding the two amounts.": [
+   "a9a408b9717e",
+   2.769
+  ],
+  "narrator|Start with the bigger number. Hold it in your head.": [
+   "224548e9969e",
+   4.147
+  ],
+  "narrator|Count on the smaller number, one at a time.": [
+   "0de2ad57f3b9",
+   3.348
+  ],
+  "narrator|What number do you say last?": [
+   "08b8affe4b9e",
+   2.893
+  ],
+  "narrator|The cellar holds 12 units of water. The short flume takes 2 and the middle flume takes 4. How many units are left for the long flume?": [
+   "529630ad5038",
+   12.417
+  ],
+  "narrator|Step 1. 12 minus 2 equals what?": [
+   "cd2ccd8d23a4",
+   3.45
+  ],
+  "narrator|Step 2. take away the middle flume's 4.": [
+   "856b32825076",
+   4.292
+  ],
+  "narrator|Step 1. 12 minus 2 equals 10. Step 2. 10 minus 4 equals 6. The long flume gets 6 units.": [
+   "b500617e2f68",
+   10.626
+  ],
+  "narrator|Yes! Step 1. 12 minus 2 equals 10. Step 2. 10 minus 4 equals 6. The long flume gets 6 units.": [
+   "993dfd534109",
+   11.457
+  ],
+  "narrator|That is after the short flume. Take away the middle flume's 4 too.": [
+   "a6c465ed4149",
+   5.988
+  ],
+  "narrator|The short flume takes its water too. Take away both.": [
+   "ddfc8a8c74aa",
+   4.614
+  ],
+  "narrator|First, take away what the short flume takes.": [
+   "9961f51e832e",
+   3.68
+  ],
+  "narrator|Then, from what is left, take away what the middle flume takes.": [
+   "d70c10d5bfe4",
+   5.236
+  ],
+  "narrator|How many units are left for the long flume?": [
+   "440fc3060b5c",
+   3.54
+  ],
+  "narrator|The long flume is as long as 3 short flumes laid end to end, and the short flume holds 2 units. 3 times 2 equals what? How many units does the long flume hold?": [
+   "28d670a09096",
+   15.0
+  ],
+  "narrator|3 groups of 2 to 2 plus 2 plus 2.": [
+   "46bd5ff18c2f",
+   4.278
+  ],
+  "narrator|Or skip-count by 2s, 3 times.": [
+   "1f181c5c2df8",
+   3.346
+  ],
+  "narrator|3 times 2 equals 6. The long flume holds 6 units.": [
+   "fc54d5ce9373",
+   5.25
+  ],
+  "narrator|Yes! 3 times 2 equals 6. The long flume holds 6 units.": [
+   "b061d7824fdc",
+   5.51
+  ],
+  "narrator|That is 3 groups of 2. Multiply, or add 2 again and again.": [
+   "8866ceab0c93",
+   5.735
+  ],
+  "narrator|Lay short flumes end to end until they are as long as the long one.": [
+   "24b8d21aabb2",
+   5.168
+  ],
+  "narrator|Each short flume holds the same amount. Add it once for each, or multiply.": [
+   "e69113679b84",
+   6.175
+  ],
+  "narrator|How much does the long flume hold?": [
+   "f19c4fa7b5f0",
+   2.969
+  ],
+  "narrator|The middle flume takes 1 third of the cellar's 12 units. 1 third times 12 equals what? How many units is that?": [
+   "662cfcb37cec",
+   9.296
+  ],
+  "narrator|1 third of 12 means 12 shared into 3 equal parts.": [
+   "e81bcd7db081",
+   4.612
+  ],
+  "narrator|1 third times 12 equals 12 divided by 3 equals 4. The middle flume takes 4 units.": [
+   "80825c7e292c",
+   7.645
+  ],
+  "narrator|Yes! 1 third times 12 equals 12 divided by 3 equals 4. The middle flume takes 4 units.": [
+   "535ae006e0b3",
+   8.709
+  ],
+  "narrator|A third of something is smaller than the whole. Divide by 3.": [
+   "f806fe75ec0f",
+   4.735
+  ],
+  "narrator|A third means three equal parts.": [
+   "456dfe25c5da",
+   2.946
+  ],
+  "narrator|Share all the water into three equal parts, round and round.": [
+   "05553fcfdc12",
+   4.965
+  ],
+  "narrator|How many units are in one part?": [
+   "7ba6e6430d5c",
+   2.395
+  ],
+  "narrator|The middle flume takes 4 of the cellar's 12 units: 4 twelfths of the water. Write that fraction in simplest form.": [
+   "eaa1f59990e7",
+   8.73
+  ],
+  "narrator|Find a number that divides both 4 and 12.": [
+   "9b8611252ab8",
+   3.647
+  ],
+  "narrator|Divide the top and the bottom by 4.": [
+   "9d31ce7aa174",
+   3.114
+  ],
+  "narrator|4 twelfths: divide the top and the bottom by 4. 4 divided by 4 equals 1 and 12 divided by 4 equals 3, so it is 1 third of the water.": [
+   "956578e07b81",
+   12.546
+  ],
+  "narrator|Yes! 4 twelfths: divide the top and the bottom by 4. 4 divided by 4 equals 1 and 12 divided by 4 equals 3, so it is 1 third of the water.": [
+   "b027b147f037",
+   12.972
+  ],
+  "narrator|The flume gets less than all the water, so the fraction is less than 1. Put 4 on top.": [
+   "e37564cbf738",
+   7.67
+  ],
+  "narrator|Choose the biggest number that goes into both.": [
+   "8336e1e25d50",
+   3.422
+  ],
+  "narrator|What fraction do you get?": [
+   "270e6bedf5ec",
+   1.76
+  ],
+  "narrator|The flumes' lengths are in the ratio 1 to 2 to 3. Share the cellar's 12 units in that ratio. How many units go to the short, the middle and the long flume?": [
+   "80204cde94da",
+   13.005
+  ],
+  "narrator|1 plus 2 plus 3 equals 6 parts in all. One part is 12 divided by 6.": [
+   "32cc73c4d5a9",
+   6.698
+  ],
+  "narrator|Then the short flume gets 1 part, the middle 2 parts, the long 3 parts.": [
+   "e89c3ef1d369",
+   5.921
+  ],
+  "narrator|1 plus 2 plus 3 equals 6 parts, and 12 divided by 6 equals 2, so one part is 2 units. Short: 2, middle: 4, long: 6.": [
+   "941d6a9b0f55",
+   12.991
+  ],
+  "narrator|Yes! 1 plus 2 plus 3 equals 6 parts, and 12 divided by 6 equals 2, so one part is 2 units. Short: 2, middle: 4, long: 6.": [
+   "2870f1e9bd13",
+   13.887
+  ],
+  "narrator|Equal shares would spill the short flume. Share in the ratio 1 to 2 to 3: count the parts first.": [
+   "4fac4c431990",
+   7.895
+  ],
+  "narrator|That is the ratio itself, and it only uses 6 units. Find how many units are in one part.": [
+   "852de4289fac",
+   7.496
+  ],
+  "narrator|Add the numbers in the ratio to find how many equal parts there are.": [
+   "91e4804f3cd1",
+   4.915
+  ],
+  "narrator|Share the water into that many parts. That is the size of one part.": [
+   "10be7148bfd9",
+   5.507
+  ],
+  "narrator|Each flume gets its ratio number of parts. How many units for each?": [
+   "21ccc22c5ed2",
+   5.183
+  ],
+  "narrator|The hum comes every 6 beats. On the number line, every jump ends in a hum. Count the jumps to beat 12. How many hums are there?": [
+   "81053a73d585",
+   11.863
+  ],
+  "narrator|There are 2 jumps to beat 12, so it hums 2 times.": [
+   "4eaa636e8b86",
+   4.806
+  ],
+  "narrator|Yes! There are 2 jumps to beat 12, so it hums 2 times.": [
+   "bcecdc924f66",
+   6.493
+  ],
+  "narrator|That is the number of beats. Count the jumps: one for each hum.": [
+   "eea8b3c2c16c",
+   6.49
+  ],
+  "narrator|Every jump on the line ends in one hum.": [
+   "21b588f955a8",
+   3.16
+  ],
+  "narrator|How many jumps? Each jump is one hum.": [
+   "1cf5b361c809",
+   3.986
+  ],
+  "narrator|The first hum is on beat 6. The next one comes 6 beats later. 6 plus 6 equals what?": [
+   "745dab5b77c4",
+   8.138
+  ],
+  "narrator|Start at 6. Count on 6 more.": [
+   "b45d482d10bc",
+   3.376
+  ],
+  "narrator|6 plus 6 equals 12. The next hum is on beat 12.": [
+   "854a6753bf5c",
+   5.801
+  ],
+  "narrator|Yes! 6 plus 6 equals 12. The next hum is on beat 12.": [
+   "10eeca6f7d1d",
+   6.26
+  ],
+  "narrator|That is the very next beat. The hum waits 6 beats, so count on 6.": [
+   "9cf74b000e74",
+   6.289
+  ],
+  "narrator|Put your finger on the first hum.": [
+   "89647fd8a9b8",
+   2.419
+  ],
+  "narrator|Count on one number for each beat the hum waits.": [
+   "ab527ceef4de",
+   3.932
+  ],
+  "narrator|Which number do you stop on? That is the next hum.": [
+   "641e62bd681c",
+   5.303
+  ],
+  "narrator|The chime-wings chime every 3 beats: 3, 6, 9, 12. The hum comes on every second chime. Skip-count by 6s: on which beat is the second hum?": [
+   "146fc3d6ede9",
+   12.457
+  ],
+  "narrator|The first hum is on the second chime, beat 6.": [
+   "86184919e31a",
+   4.472
+  ],
+  "narrator|Jump 6 more: 6 plus 6 equals what?": [
+   "3792c9c5be0c",
+   3.692
+  ],
+  "narrator|Every second chime: 6, then 12. The second hum is on beat 12.": [
+   "041faed80142",
+   6.942
+  ],
+  "narrator|Yes! Every second chime: 6, then 12. The second hum is on beat 12.": [
+   "a1a770b15a1f",
+   7.21
+  ],
+  "narrator|That is the second chime, where the first hum is. The second hum is 6 beats later.": [
+   "334219edcd3e",
+   7.564
+  ],
+  "narrator|Point at the chimes in order, and skip every other one.": [
+   "3a910403c224",
+   4.301
+  ],
+  "narrator|The chimes you land on are the hums.": [
+   "9264d2b42532",
+   2.87
+  ],
+  "narrator|Where is the second one you land on?": [
+   "e6de7d6daa4c",
+   2.984
+  ],
+  "narrator|The board has 12 beats and the hum comes every 6 beats. 12 divided by 6 equals what? How many hums does the board catch?": [
+   "0c8e569cd1da",
+   11.023
+  ],
+  "narrator|How many jumps of 6 fit into 12?": [
+   "ef661b816ac2",
+   3.13
+  ],
+  "narrator|Think: 6 times what equals 12.": [
+   "ae3548c6b480",
+   3.02
+  ],
+  "narrator|6 times 2 equals 12, so 12 divided by 6 equals 2. The board catches 2 hums.": [
+   "c7b49d059ec8",
+   7.44
+  ],
+  "narrator|Yes! 6 times 2 equals 12, so 12 divided by 6 equals 2. The board catches 2 hums.": [
+   "0856f51be778",
+   8.361
+  ],
+  "narrator|Dividing asks how many equal jumps fit, not what is left after one.": [
+   "fa1804f1b00f",
+   5.728
+  ],
+  "narrator|Cut the board into equal waits, one wait for each hum.": [
+   "a49aeea5ffe7",
+   4.852
+  ],
+  "narrator|The hum comes every 6 beats and the roots creak every 4 beats. On which beat do they first sound together?": [
+   "168107406a3f",
+   8.75
+  ],
+  "narrator|List the multiples of 6 to 6, 12, ...": [
+   "7b299133771c",
+   4.14
+  ],
+  "narrator|List the multiples of 4. Which number is in both lists first?": [
+   "b009614019ba",
+   5.324
+  ],
+  "narrator|Multiples of 6 to 6, 12. Multiples of 4 to 4, 8, 12. The first in both is 12.": [
+   "e04856eee94c",
+   9.143
+  ],
+  "narrator|Yes! Multiples of 6 to 6, 12. Multiples of 4 to 4, 8, 12. The first in both is 12.": [
+   "8541c243504e",
+   9.08
+  ],
+  "narrator|They meet before that. List the multiples of each and find the first one in both lists.": [
+   "1b1e4da52d9e",
+   6.487
+  ],
+  "narrator|Write the beats the hum comes on, skip-counting by its wait.": [
+   "c7905a8d3f76",
+   4.665
+  ],
+  "narrator|Under it, write the beats the roots creak on.": [
+   "e27893829a88",
+   3.803
+  ],
+  "narrator|Chime number n comes on beat 3 times n. Hum number n comes on beat 6 times n. Each hum's beat is how many times the beat of the chime with the same number?": [
+   "5b7381a6be9e",
+   13.784
+  ],
+  "narrator|Chime 1 is on beat 3 and hum 1 on beat 6.": [
+   "db3ab4fadee3",
+   4.865
+  ],
+  "narrator|Divide: 6 divided by 3 equals what? Check it with number 2.": [
+   "9f9853203420",
+   5.597
+  ],
+  "narrator|Chime 1 to 3, hum 1 to 6. Chime 2 to 6, hum 2 to 12. Each hum's beat is 2 times the chime's.": [
+   "6e5443432921",
+   10.16
+  ],
+  "narrator|Yes! Chime 1 to 3, hum 1 to 6. Chime 2 to 6, hum 2 to 12. Each hum's beat is 2 times the chime's.": [
+   "54ee7c94cdc4",
+   11.068
+  ],
+  "narrator|That is how much bigger, not how many times as big. Divide the hum beat by the chime beat.": [
+   "04856aa3d496",
+   7.703
+  ],
+  "narrator|Line them up: the first chime with the first hum, the second chime with the second hum.": [
+   "8946d741d694",
+   6.885
+  ],
+  "narrator|Divide each hum beat by its chime beat.": [
+   "bab5aa17cd14",
+   3.433
+  ],
+  "narrator|The hedgehog listened for 24 beats and heard the hum 4 times, evenly spaced. How many beats are there for each hum?": [
+   "793b8df9e778",
+   8.677
+  ],
+  "narrator|A rate per hum means divide by the number of hums.": [
+   "bc6bcabf3963",
+   4.339
+  ],
+  "narrator|24 divided by 4 equals what?": [
+   "6cb42808eb3d",
+   3.221
+  ],
+  "narrator|24 divided by 4 equals 6. There are 6 beats for each hum.": [
+   "f77608dace77",
+   6.538
+  ],
+  "narrator|Yes! 24 divided by 4 equals 6. There are 6 beats for each hum.": [
+   "6c837705fbe8",
+   6.207
+  ],
+  "narrator|That is hums per beat. The question asks how many beats for each hum.": [
+   "417450a7e418",
+   5.524
+  ],
+  "narrator|Share the beats equally between the hums.": [
+   "a276fff18bac",
+   2.759
+  ],
+  "narrator|How many beats for each hum?": [
+   "b3cc820b1cff",
+   2.034
+  ],
+  "narrator|The first ring has a cup on every 3rd beat. On the number line, every jump ends at a cup. Count the jumps to beat 12. How many cups does the ring have?": [
+   "5252fe57e473",
+   14.939
+  ],
+  "narrator|There are 4 jumps to beat 12, so the ring has 4 cups.": [
+   "c28e7aeb5a48",
+   5.363
+  ],
+  "narrator|Yes! There are 4 jumps to beat 12, so the ring has 4 cups.": [
+   "815511da537c",
+   5.834
+  ],
+  "narrator|That is the number of beats. Count the jumps: one for each cup.": [
+   "73f037197e31",
+   6.436
+  ],
+  "narrator|Every jump on the line ends at one cup on the ring.": [
+   "20f607c0e3ef",
+   5.028
+  ],
+  "narrator|How many jumps? Each jump is one cup.": [
+   "d573f349afe7",
+   3.937
+  ],
+  "narrator|The three rings have 4 cups, 3 cups and 2 cups. Each cup takes 1 unit of water. 4 plus 3 plus 2 equals what?": [
+   "f863094f3da3",
+   10.311
+  ],
+  "narrator|Add two numbers first: 4 plus 3 equals what?": [
+   "022984b753a5",
+   4.347
+  ],
+  "narrator|Then count on 2 more.": [
+   "8811dda0a61c",
+   2.018
+  ],
+  "narrator|4 plus 3 equals 7, and 7 plus 2 equals 9. The basin must hold 9 units.": [
+   "7b6adf3debc5",
+   8.215
+  ],
+  "narrator|Yes! 4 plus 3 equals 7, and 7 plus 2 equals 9. The basin must hold 9 units.": [
+   "5ccb52caf0aa",
+   8.7
+  ],
+  "narrator|Add all three rings. Do not forget the ring with 2 cups.": [
+   "1a4138cb9377",
+   5.162
+  ],
+  "narrator|Add two of the numbers first. Choose two that are easy together.": [
+   "d1cd9d442231",
+   5.066
+  ],
+  "narrator|Then count on the third number.": [
+   "10f1159c8503",
+   2.475
+  ],
+  "narrator|How many cups in all? That is how much water the basin needs.": [
+   "45de6eaf2d49",
+   5.338
+  ],
+  "narrator|The second ring has a cup on every 4th beat. Skip-count by 4s up to 12 to 4, 8, ... How many cups does that ring have?": [
+   "60d536c99b16",
+   11.516
+  ],
+  "narrator|Say the numbers: 4, 8, then one more jump of 4.": [
+   "4848882c2eab",
+   5.072
+  ],
+  "narrator|Count how many numbers you said.": [
+   "82d3a97cc63a",
+   1.977
+  ],
+  "narrator|4, 8, 12. That is 3 numbers, so the ring has 3 cups.": [
+   "20e936c7eecc",
+   6.16
+  ],
+  "narrator|Yes! 4, 8, 12. That is 3 numbers, so the ring has 3 cups.": [
+   "bf3073139ec6",
+   6.392
+  ],
+  "narrator|That is the last beat you said. Count how many numbers you said instead.": [
+   "9ccd7a407c55",
+   6.164
+  ],
+  "narrator|Each cup is the same number of beats after the last one.": [
+   "2f78698c82fc",
+   4.434
+  ],
+  "narrator|Skip-count, and put up one finger for each number you say. Stop at the last beat.": [
+   "e43ebb5bab7c",
+   7.078
+  ],
+  "narrator|How many fingers are up? That is how many cups.": [
+   "cde97d2f8e3e",
+   3.247
+  ],
+  "narrator|The third ring has a cup on every 6th beat of 12. 12 divided by 6 equals what? How many cups does it have?": [
+   "80084169403e",
+   10.561
+  ],
+  "narrator|6 times 2 equals 12, so 12 divided by 6 equals 2. The ring has 2 cups.": [
+   "23081780c638",
+   7.36
+  ],
+  "narrator|Yes! 6 times 2 equals 12, so 12 divided by 6 equals 2. The ring has 2 cups.": [
+   "9a53d6f50c1e",
+   7.961
+  ],
+  "narrator|Cut the beats into equal waits, one wait for each cup.": [
+   "de0de1feb42a",
+   4.128
+  ],
+  "narrator|Jump along, one wait at a time, until you reach the last beat.": [
+   "cc73d919b2eb",
+   4.703
+  ],
+  "narrator|The rings mark every 3, every 4 and every 6 beats, up to beat 12, with one cup on each mark. Each cup takes 1 unit. How many units must the basin hold? 12 divided by 3 plus 12 divided by 4 plus 12 divided by 6 equals what?": [
+   "48a651fd9a84",
+   20.704
+  ],
+  "narrator|Divide first: find the cups on each ring.": [
+   "b6c325265066",
+   3.532
+  ],
+  "narrator|Then add the three numbers.": [
+   "cfcac35655ba",
+   2.097
+  ],
+  "narrator|12 divided by 3 equals 4, 12 divided by 4 equals 3, 12 divided by 6 equals 2. 4 plus 3 plus 2 equals 9 units.": [
+   "5de9481c3a39",
+   12.359
+  ],
+  "narrator|Yes! 12 divided by 3 equals 4, 12 divided by 4 equals 3, 12 divided by 6 equals 2. 4 plus 3 plus 2 equals 9 units.": [
+   "6c79904e2ce4",
+   12.275
+  ],
+  "narrator|That adds the ring numbers. First find how many cups each ring has: divide 12 by each.": [
+   "965e20812796",
+   7.472
+  ],
+  "narrator|For each ring, divide the beats by its wait. That is its cups.": [
+   "6bf966a3c406",
+   5.493
+  ],
+  "narrator|Each cup takes one unit. Add the cups of all three rings.": [
+   "c59ca94a5cc3",
+   5.07
+  ],
+  "narrator|How many units must the basin hold?": [
+   "3a1c5e968b39",
+   2.737
+  ],
+  "narrator|Up to beat 12, the rings mark every 3, every 4 and every 6 beats. Work out 12 divided by 3, 12 divided by 4 and 12 divided by 6. How many cups does each ring have?": [
+   "4b03e315c7e8",
+   15.306
+  ],
+  "narrator|A ring with a longer wait has fewer cups.": [
+   "8c1e20d4f3c5",
+   3.466
+  ],
+  "narrator|Think: 3 times what equals 12, 4 times what equals 12, 6 times what equals 12.": [
+   "c86bee881876",
+   7.439
+  ],
+  "narrator|12 divided by 3 equals 4, 12 divided by 4 equals 3, 12 divided by 6 equals 2. The rings have 4, 3, 2 cups.": [
+   "eb9e3082b4c0",
+   11.672
+  ],
+  "narrator|Yes! 12 divided by 3 equals 4, 12 divided by 4 equals 3, 12 divided by 6 equals 2. The rings have 4, 3, 2 cups.": [
+   "b8c901cac6bf",
+   13.822
+  ],
+  "narrator|Those are the waits between cups. Divide the 12 beats by each wait to find the cups.": [
+   "81ce0b570ae4",
+   6.698
+  ],
+  "narrator|For each ring, ask how many of its waits fit into the beats.": [
+   "e8a132e3c25f",
+   4.38
+  ],
+  "narrator|How many cups does each ring have?": [
+   "7514166f9cb0",
+   2.546
+  ],
+  "narrator|The ring of 3 beats has 4 cups and the ring of 6 beats has 2. Write the ratio of the ring of 3's cups to the ring of 6's cups in simplest form, what : what.": [
+   "f288efeea405",
+   14.592
+  ],
+  "narrator|The ratio is 4 to 2. Keep that order.": [
+   "6d5f5e01a8a1",
+   3.548
+  ],
+  "narrator|Divide both numbers by 2.": [
+   "7c58a94d093c",
+   2.089
+  ],
+  "narrator|4 to 2. Divide both by 2 to 2 to 1. The ring of 3 tips 2 times for every tip of the ring of 6.": [
+   "cdea6c77cb76",
+   9.84
+  ],
+  "narrator|Yes! 4 to 2. Divide both by 2 to 2 to 1. The ring of 3 tips 2 times for every tip of the ring of 6.": [
+   "35b5c5e22cdb",
+   10.652
+  ],
+  "narrator|The order matters in a ratio. The ring of 3 comes first.": [
+   "e19ea4878575",
+   4.737
+  ],
+  "narrator|A ratio keeps its order: the first ring first.": [
+   "835d1d8a58d6",
+   4.023
   ]
  }
 }

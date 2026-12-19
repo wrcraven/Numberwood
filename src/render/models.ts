@@ -14,7 +14,7 @@ import { DIRS, terrainFaces, type Face, type Surface } from '../domain/world/mes
 import { columnKey, forEachColumn, groundHeight, type Region } from '../domain/world/region.ts';
 import type { NpcDef, StoryDefs } from '../domain/narrative/story.ts';
 import {
-  BANK, BRIDGE_POSTS, PATH_COLUMNS, PLOT, PLOT_SIGN, PONDS, STREAM_MAX_Z, STREAM_MIN_Z, TREES, WILD_BUSHES, WILD_ROCKS, WORKSHOP, isMeadowColumn, isRemovableTree,
+  BANK, BRIDGE_POSTS, PATH_COLUMNS, PLOT, PLOT_SIGN, PONDS, STREAM_MAX_Z, STREAM_MIN_Z, TREES, WILD_BUSHES, WILD_ROCKS, WORKSHOP, OLD_FIELDS, isMeadowColumn, isRemovableTree,
   sceneryId, surfaceAt, treeScale,
 } from '../content/woodland.ts';
 import { WHEEL_DEVICE } from '../content/devices.ts';
@@ -821,6 +821,8 @@ function groundDetails(region: Region): Details {
     const h = groundHeight(region, x, z);
     if (h <= 0 || isMeadowColumn(x, z) || PATH_COLUMNS.has(columnKey(x, z)) || treeCols.has(columnKey(x, z))) return;
     if (x >= WORKSHOP.min[0] && x <= WORKSHOP.max[0] && z >= WORKSHOP.min[1] && z <= WORKSHOP.max[1]) return;
+    // nothing pokes through the old barn's floor
+    if (x >= OLD_FIELDS.barn.min[0] && x <= OLD_FIELDS.barn.max[0] && z >= OLD_FIELDS.barn.min[1] && z <= OLD_FIELDS.barn.max[1]) return;
     const key = chunkOf(region, x, z);
     let bits = chunks.get(key);
     if (!bits) chunks.set(key, (bits = { flowers: [], stones: [], mushrooms: [] }));

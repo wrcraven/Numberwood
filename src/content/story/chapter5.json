@@ -98,7 +98,7 @@
     {
       "id": "j_marks_map",
       "kind": "observation",
-      "text": "The hedgehog's map of the five marks: the flat stone, the regulator's flap, the station, the sluice and the boundary stone. Each one is further east than the one before."
+      "text": "The hedgehog's map of the five marks, from west to east: the listening station, the flat stone, the regulator's flap, the sluice and the boundary stone."
     },
     {
       "id": "j_marks_line",
@@ -421,11 +421,11 @@
       "lines": [
         {
           "speaker": "npc_hedgehog",
-          "text": "I put all five marks on my map. The flat stone, the regulator's flap, the station, the sluice and the boundary stone."
+          "text": "I put all five marks on my map: the station, the flat stone, the regulator's flap, the sluice and the boundary stone."
         },
         {
           "speaker": "npc_hedgehog",
-          "text": "Look. Each one is a little further east than the one before. The next would be past the tall grass, in the old fields."
+          "text": "Look. In that order, each one is a little further east. The next would be past the tall grass, in the old fields."
         },
         {
           "speaker": "npc_hedgehog",
