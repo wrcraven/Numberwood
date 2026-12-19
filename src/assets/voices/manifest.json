@@ -9,6 +9,18 @@
   "npc_turtle": "designed voice, refs/npc_turtle.flac"
  },
  "clips": {
+  "npc_hedgehog|I put all five marks on my map: the station, the flat stone, the regulator's flap, the sluice and the boundary stone.": [
+   "d22920fc7ef7",
+   7.137
+  ],
+  "npc_hedgehog|Look. In that order, each one is a little further east. The next would be past the tall grass, in the old fields.": [
+   "8d4bbd09f61c",
+   8.202
+  ],
+  "npc_hedgehog|There is an old barn out there, by the stream, and an old turtle who lives beside it.": [
+   "3bb3f9987596",
+   4.877
+  ],
   "npc_hedgehog|The old fields. I wonder what the turtle remembers.": [
    "5cc59094b824",
    2.892
@@ -129,6 +141,10 @@
    "f6a3ed06adba",
    6.782
   ],
+  "npc_hedgehog|The hum is quieter under all that water. But it is still there.": [
+   "f343ebfbdd8c",
+   3.681
+  ],
   "npc_crow|A flooded cellar. Clearly the barn was taking a bath.": [
    "5bdd1b4f54b5",
    4.096
@@ -136,6 +152,10 @@
   "npc_hedgehog|Did you hear it? With the water gone, the hum is louder.": [
    "798c2687c4ee",
    3.688
+  ],
+  "npc_hedgehog|The chime-wings keep 3 beats, and the roots keep 4. Let us find out what this one keeps.": [
+   "55ff487a347a",
+   5.704
   ],
   "npc_hedgehog|Hmmm, and quiet. Hmmm, and quiet. Let us count the beats.": [
    "eb3f92b18cad",
@@ -149,6 +169,10 @@
    "9b2d3069e381",
    8.474
   ],
+  "npc_hedgehog|I set my beat board by the hatch. 12 bells, one for each beat. When does it hum?": [
+   "dc3b6b87c502",
+   5.894
+  ],
   "npc_hedgehog|12 beats on the board. Count the waits between the hums.": [
    "24aefaab5232",
    3.397
@@ -156,6 +180,14 @@
   "narrator|Beat 6, beat 12: the cups ring with every hum.": [
    "1351d08f7d50",
    4.02
+  ],
+  "npc_hedgehog|Every 6 beats. That is every second chime of the chime-wings.": [
+   "144cce21f321",
+   4.401
+  ],
+  "npc_hedgehog|So now we know three rhythms: 3, 4 and 6. And all three meet on beat 12.": [
+   "9768f86ddd92",
+   5.559
   ],
   "npc_turtle|My grandmother used to say the fields had a heartbeat. I always thought it was just a story.": [
    "1f8a62cf2301",
@@ -200,6 +232,10 @@
   "narrator|One ring is marked with a 3, one with a 4, and one with a 6. In the middle is a ring with three dots.": [
    "23a569c45e3d",
    9.504
+  ],
+  "npc_hedgehog|The same mark again. And 3, 4 and 6: the very rhythms we found!": [
+   "7dfb0bcf4f1b",
+   5.38
   ],
   "npc_turtle|So that is what was humming. My grandmother called it the counting stone. It was old even when she was young.": [
    "c87e2686fd35",
@@ -269,6 +305,10 @@
    "f4015e44b706",
    6.204
   ],
+  "npc_hedgehog|Six marks now, and a stone that counts. I wonder what is past the hills.": [
+   "5b67b1cea73f",
+   5.737
+  ],
   "npc_field_mouse|I am packing my notebook. And a snack. Two snacks.": [
    "4583b50e1b5e",
    4.127
@@ -329,6 +369,14 @@
    "7b49107fcda6",
    4.594
   ],
+  "npc_hedgehog|I measured from the stump each morning, with the same stride every time: 3, 4, 5, 6.": [
+   "5075cec1258a",
+   6.907
+  ],
+  "npc_hedgehog|The mouse counted her own little steps. The crow rode the ridge along with her.": [
+   "072890f4c533",
+   4.4
+  ],
   "npc_hedgehog|Let us work out where it goes next, and mark the spot.": [
    "f36496c9f4bf",
    2.959
@@ -348,6 +396,10 @@
   "npc_inventor|A moving ridge! If only I could get it to pull a cart.": [
    "512324707005",
    3.931
+  ],
+  "npc_hedgehog|This morning the ridge is at step 6 from the stump. It moves 1 step each morning.": [
+   "ee44a072e327",
+   4.981
   ],
   "npc_hedgehog|3, 4, 5, 6: one step each morning.": [
    "bdabc46c1f1a",
@@ -369,6 +421,10 @@
    "c94d2c77fb56",
    8.27
   ],
+  "npc_hedgehog|The same mark again. Whoever set this stone knew the roots would move, and marked where.": [
+   "d8fa05296407",
+   5.732
+  ],
   "narrator|The ridge creaks on, one step a morning. The old boundary stone shows its ring with three dots.": [
    "fc88d79f966f",
    6.53
@@ -376,6 +432,10 @@
   "npc_field_mouse|Giant wildflowers for the gathering, and a path that cannot get lost. Thank you!": [
    "217fe7962020",
    5.487
+  ],
+  "npc_hedgehog|Five marks now, and each one where something keeps time. I wonder who left them.": [
+   "ee8ed372f1c6",
+   5.461
   ],
   "npc_crow|I always said the ridge would end up there. Well, I say it now.": [
    "01df03cb3968",
@@ -437,6 +497,10 @@
    "890fbff2a260",
    4.207
   ],
+  "npc_hedgehog|Put your paw on the ground. Can you feel it? Creak, and a little shiver.": [
+   "22acf6eda869",
+   5.126
+  ],
   "npc_hedgehog|I brought the beat board. Let us listen at the ridge.": [
    "200fd6765ed7",
    2.75
@@ -453,6 +517,10 @@
    "59a1ed85cb29",
    3.309
   ],
+  "npc_hedgehog|12 bells on the board, one for each beat. When do the roots creak?": [
+   "4befaf8d0a77",
+   4.328
+  ],
   "npc_hedgehog|12 beats on the board. Count the waits between the creaks.": [
    "043346f342c0",
    3.362
@@ -460,6 +528,10 @@
   "narrator|Beat 4, beat 8, beat 12: the cups ring with every creak.": [
    "1a9007d1fa9d",
    4.992
+  ],
+  "npc_hedgehog|Every 4 beats. Not every 3, like the chime-wings. The roots keep their own time.": [
+   "2b4650bc6cd6",
+   6.006
   ],
   "npc_hedgehog|But on beat 12, both rhythms land together.": [
    "ebb08dbeebb4",
@@ -496,6 +568,18 @@
   "narrator|The stones beside it have been pushed out of line.": [
    "ebe5da0f623a",
    3.413
+  ],
+  "npc_hedgehog|This is the edge of the wandering grasslands. The roots out here move, and the paths move with them.": [
+   "219b2d63a9b8",
+   5.918
+  ],
+  "npc_hedgehog|I made a map. The path runs from the stump to the flowers, and the ridge crosses it halfway.": [
+   "4613654cfcc8",
+   5.462
+  ],
+  "npc_hedgehog|If we mark where the path ends, it cannot get lost, however it bends.": [
+   "1f75965d9d6f",
+   4.074
   ],
   "npc_hedgehog|A waymarker at the end of the path, by the flowers.": [
    "9b53ff6d181f",
@@ -589,6 +673,14 @@
    "42c4e8fcf13a",
    9.268
   ],
+  "npc_hedgehog|The same mark as on the flat stone, the stone box and the listening station.": [
+   "e2fb28fed09b",
+   4.838
+  ],
+  "npc_hedgehog|Whoever built this sluice knew the rhythm too. They made the water keep time with it.": [
+   "76aa1729eb9c",
+   4.496
+  ],
   "narrator|The sluice surges every 3 beats. The ring with three dots shines wet under the water.": [
    "0371be1af6b2",
    6.604
@@ -613,6 +705,10 @@
    "1c351a69ad81",
    5.357
   ],
+  "npc_hedgehog|I could hear the water in the channels from the meadow. It does not flow. It surges.": [
+   "70fa90b1bef4",
+   4.955
+  ],
   "npc_hedgehog|I brought the beat board. Let us listen at the sluice.": [
    "bb89abca465c",
    3.012
@@ -629,6 +725,10 @@
    "256d93016aeb",
    4.44
   ],
+  "npc_hedgehog|12 bells on the board, one for each beat. When does the sluice surge?": [
+   "d96eb0b95755",
+   4.649
+  ],
   "npc_hedgehog|12 beats on the board. Count the waits between the surges.": [
    "9a6b6e626a5b",
    3.304
@@ -636,6 +736,14 @@
   "narrator|Beat 3, beat 6, beat 9, beat 12: the cups ring with every surge.": [
    "6ad88e726194",
    5.606
+  ],
+  "npc_hedgehog|Every 3 beats. The same rhythm as the chime-wings, and the second post, and now the water.": [
+   "1b8aa2f6c6ac",
+   6.714
+  ],
+  "npc_hedgehog|Three places, one rhythm. Something is keeping time under all of them.": [
+   "465a37681073",
+   4.409
   ],
   "npc_crow|The water is dancing. I taught it, of course.": [
    "5557e07dd80b",
@@ -789,9 +897,21 @@
    "c68e9e25614d",
    3.55
   ],
+  "npc_hedgehog|Both posts listened all night, and each one kept a record: a tally mark for every chime.": [
+   "2e9e161a6cde",
+   5.319
+  ],
+  "npc_hedgehog|Let us lay the two records side by side at the station. If they match, it is the same rhythm in two places.": [
+   "61e47a1bcae1",
+   6.133
+  ],
   "npc_hedgehog|The records are waiting at the listening station.": [
    "537a2bf538ad",
    1.984
+  ],
+  "npc_hedgehog|The same rhythm, in two places, and the same mark, three times. Somebody left those marks on purpose.": [
+   "1a2b7af198bb",
+   7.238
   ],
   "npc_hedgehog|I will keep listening. You keep building.": [
    "ce4d170955ce",
@@ -829,9 +949,29 @@
    "0ffe0777eded",
    6.132
   ],
+  "npc_hedgehog|The same mark as on the flat stone and on the stone box's flap. That is three times now.": [
+   "a658ae8b02b7",
+   4.607
+  ],
+  "npc_hedgehog|This frame was here before I found it. Somebody built it, long ago, to listen to the same chimes.": [
+   "6251a18fe2d0",
+   6.465
+  ],
   "narrator|The bells ring every 3 beats, here and at the second post. The ring with three dots stays quiet.": [
    "a749fcf7cf96",
    6.814
+  ],
+  "npc_hedgehog|If the chimes belong to the chime-wings, a post far away from the hollow should hear nothing at all.": [
+   "024210d39058",
+   4.945
+  ],
+  "npc_hedgehog|So let us build a second listening post, far away, on the open land past the old stone box. I put stakes in to mark the spot.": [
+   "01f017b8acf5",
+   8.319
+  ],
+  "npc_hedgehog|The stakes are on the open land, past the old stone box. I will bring the bells when the post is built.": [
+   "06c2a5dee88c",
+   6.33
   ],
   "npc_crow|A second post? Splendid. More seats for the audience.": [
    "06cb30c407f5",
@@ -845,6 +985,10 @@
    "862ea2e83900",
    2.547
   ],
+  "npc_hedgehog|The post needs 2 layers of blocks on this plot, one block for each of the 12 bells. How many blocks will that take?": [
+   "a34b2cfbd48f",
+   6.947
+  ],
   "npc_hedgehog|A plot 3 blocks long and 2 wide, and 2 layers high.": [
    "dcfc2d1ffb2b",
    3.458
@@ -856,6 +1000,10 @@
   "narrator|Beat 3, beat 6, beat 9, beat 12: the bells ring!": [
    "069983ede0f8",
    4.935
+  ],
+  "npc_hedgehog|The same chime, every 3 beats, and not a chime-wing anywhere near. They are not making the rhythm. They are following it.": [
+   "164f04c2d97d",
+   9.13
   ],
   "narrator|The bells on the second post ring every 3 beats.": [
    "b7f9f1f8d645",
@@ -881,6 +1029,14 @@
    "5b0ba4b02a3d",
    7.09
   ],
+  "npc_hedgehog|So that is the crow's drummer. It knocks every 4 beats, I think.": [
+   "6d21b657f621",
+   4.397
+  ],
+  "npc_hedgehog|If the station gets a row of cups for the knocks, we can hear both patterns at once.": [
+   "7b000923e14b",
+   4.702
+  ],
   "narrator|Knock! The shutter waits, then knocks again.": [
    "f5933cc0f483",
    3.447
@@ -893,9 +1049,21 @@
    "9d72e4a97d39",
    6.559
   ],
+  "npc_hedgehog|So the chimes were never keeping time with the shutter. Then what are they keeping time with?": [
+   "4636a30949f7",
+   4.839
+  ],
   "narrator|The shutter is latched tight. Not a knock.": [
    "dc39f6f4cc76",
    3.106
+  ],
+  "npc_hedgehog|The chime-wings' cups stay where they are. The knocks get a row of cups of their own.": [
+   "a4d72fc69ad6",
+   4.232
+  ],
+  "npc_hedgehog|The shutter knocks, waits, and knocks again, every 4 beats. Which bells should get a cup?": [
+   "3f067772626f",
+   6.234
   ],
   "narrator|12 bells, and the shutter knocks every 4 beats.": [
    "23885bc70b5d",
@@ -905,9 +1073,29 @@
    "8ab19d0cfe0f",
    7.971
   ],
+  "npc_hedgehog|Two patterns, and they meet on beat 12. Now we can tell them apart.": [
+   "684b4d7be4ef",
+   4.6
+  ],
   "npc_crow|Hmm. So my drummer is a shutter. Then let us stop it, and hear what is left!": [
    "a76b1406aa72",
    7.229
+  ],
+  "npc_hedgehog|Since we found that mark, I have been out listening every evening.": [
+   "628708e7cede",
+   3.853
+  ],
+  "npc_hedgehog|The chimes come from the little hollow up on the north meadow. Will you come and hear them?": [
+   "10d269894113",
+   4.725
+  ],
+  "npc_hedgehog|I left my listening station by the hollow. It is not finished yet.": [
+   "f5009de3757a",
+   4.154
+  ],
+  "npc_hedgehog|Every 3 beats, all night long. I wonder what they are keeping time with.": [
+   "f9be530273de",
+   5.136
   ],
   "narrator|Tiny insects with glowing, bell-shaped wings rise out of the grass.": [
    "0152aa82bf56",
@@ -916,6 +1104,10 @@
   "narrator|They flash and chime all together, then wait, then chime again.": [
    "3b603e86ddef",
    4.391
+  ],
+  "npc_hedgehog|Chime-wings! Old stories say they chime when something is out of balance.": [
+   "79b1cc293245",
+   4.399
   ],
   "narrator|The chime-wings flash and chime, wait, and chime again.": [
    "ed590bd662e5",
@@ -929,6 +1121,10 @@
    "45421dd0b403",
    6.748
   ],
+  "npc_hedgehog|Maybe. My listening station could tell us more, if we finish it.": [
+   "da0cdabee77e",
+   4.061
+  ],
   "npc_crow|A listening station? Splendid. It will hear the conductor, mark my words.": [
    "b65f68b43afb",
    5.809
@@ -941,6 +1137,14 @@
    "daabbdc65b59",
    5.786
   ],
+  "npc_hedgehog|A catch-cup on a bell makes it ring along when the chime-wings chime. But which bells?": [
+   "54f5b5fcdf53",
+   4.879
+  ],
+  "npc_hedgehog|They chime, wait 3 beats, and chime again. Let us work it out.": [
+   "c64ecd4c0aef",
+   4.356
+  ],
   "narrator|12 bells, and the chime-wings chime every 3 beats.": [
    "a71533567c65",
    3.951
@@ -952,6 +1156,10 @@
   "npc_hedgehog|It caught them! The station is listening.": [
    "bebd03c52785",
    2.659
+  ],
+  "npc_hedgehog|Always a wait of 3 beats. I wonder if this rhythm turns up anywhere else.": [
+   "997e55dc1555",
+   4.339
   ],
   "narrator|The bells with cups ring along with the chime-wings: wait 3 beats, ring, wait 3 beats, ring.": [
    "28c7b898a9f3",
@@ -993,13 +1201,29 @@
    "e10d6f37c6c9",
    7.982
   ],
+  "npc_hedgehog|Oh, hello! I hope I am not bothering you. I keep hearing a little chime, always three notes.": [
+   "d2e093bf27f0",
+   6.045
+  ],
+  "npc_hedgehog|And I keep finding the same mark. There is one on that flat stone. Will you look?": [
+   "3012bc90c059",
+   5.038
+  ],
   "npc_hedgehog|The flat stone, just over there. Look closely.": [
    "57d1bdce64c3",
    3.602
   ],
+  "npc_hedgehog|I will keep listening for the chimes. Tell me if you ever find that mark somewhere else.": [
+   "39c06024be79",
+   4.75
+  ],
   "narrator|A circle is carved into the stone, with three dots inside it, in a triangle.": [
    "7ac74f6c9d67",
    6.647
+  ],
+  "npc_hedgehog|It is on the regulator's little flap too. I checked. Both places had something go wrong.": [
+   "0ae956a18ffa",
+   5.324
   ],
   "npc_hedgehog|Do you think it could be happening somewhere else, too?": [
    "5c9b21786a0d",
@@ -1321,6 +1545,10 @@
    "b337828af851",
    2.287
   ],
+  "narrator|Nothing written yet. Talk to neighbours and look closely at things.": [
+   "3fa3d1a47b72",
+   4.864
+  ],
   "narrator|Quest complete!": [
    "063bb85d9495",
    1.014
@@ -1349,6 +1577,14 @@
    "dc85af9468cf",
    1.944
   ],
+  "narrator|Build mode: choose a piece, a material and a colour, tap a spot on your meadow or out in the open land, then press Place.": [
+   "f8273695a368",
+   8.987
+  ],
+  "narrator|Your last save had a problem, so we loaded the one before it.": [
+   "6736b33b3bcc",
+   4.459
+  ],
   "narrator|The broken crossing": [
    "7bc24bc847a1",
    1.291
@@ -1356,6 +1592,10 @@
   "narrator|The crossing is open": [
    "ac2c7ecdce26",
    1.409
+  ],
+  "narrator|Someone at the hollow-tree workshop is calling for help. Go and say hello.": [
+   "68cedb258eff",
+   5.151
   ],
   "narrator|Look closely at the broken crossing by the stream.": [
    "6b79cba3b9fa",
@@ -1369,9 +1609,17 @@
    "72d7174b6164",
    1.99
   ],
+  "narrator|Carry the 12 planks from the stack and lay them over the gap, one row at a time.": [
+   "2b6b58b745f6",
+   5.881
+  ],
   "narrator|All 12 planks are in! Go and tell the inventor.": [
    "c4b28ab9999c",
    3.433
+  ],
+  "narrator|The crossing is open! Walk over the stream, explore, or build on your meadow.": [
+   "4ff3b166abbc",
+   6.377
   ],
   "narrator|The backwards wheel": [
    "4f3af1d78cf7",
@@ -1381,9 +1629,25 @@
    "422b753515e9",
    1.622
   ],
+  "narrator|The water wheel downstream is turning the wrong way. Cross the stream and take a look.": [
+   "7cf8e36fc087",
+   5.792
+  ],
   "narrator|Look at the three garden troughs beside the wheel.": [
    "3466650aade7",
    3.631
+  ],
+  "narrator|Look at the water tank. Why is no water reaching the gardens?": [
+   "c42f4506395e",
+   4.302
+  ],
+  "narrator|Share the water: by the tank, set the three gates, then open them.": [
+   "c96169e9152c",
+   5.166
+  ],
+  "narrator|The wheel turns the right way! But the thump is still there. Explore, or build on your meadow.": [
+   "89568950e738",
+   6.717
   ],
   "narrator|The thump by the stream": [
    "33863485d04f",
@@ -1393,9 +1657,17 @@
    "19cd8a6bb6d9",
    1.351
   ],
+  "narrator|Follow the thump. Something past the garden troughs is sending rings across the water.": [
+   "f7f1dc9be0d6",
+   6.211
+  ],
   "narrator|Calm the old regulator: bring its thump down to zero.": [
    "d179decc872f",
    4.021
+  ],
+  "narrator|The regulator is calm, and the thumping has stopped. Explore, or build on your meadow.": [
+   "16af490ce3e3",
+   6.686
   ],
   "narrator|A small friend in the moss": [
    "68844c584fa8",
@@ -1405,6 +1677,18 @@
    "fb55dc5f06b0",
    1.934
   ],
+  "narrator|Something is scratching inside the old regulator. Look at the little flap on its side.": [
+   "a1a80f4319b7",
+   6.151
+  ],
+  "narrator|Make a home for the moss carrier: open Build, choose the Moss nook on the Home shelf and place it on your meadow. Then show it the nook.": [
+   "119bc61b0674",
+   9.372
+  ],
+  "narrator|The moss carrier lives in its nook on your meadow. Visit it, explore, or build.": [
+   "37f253a474b1",
+   5.865
+  ],
   "narrator|Back across the stream": [
    "5ee1d123c1fc",
    1.54
@@ -1413,9 +1697,21 @@
    "dcf4aa75f904",
    1.44
   ],
+  "narrator|Go back to the hollow-tree workshop and tell the inventor how things went.": [
+   "6717ef1ce96c",
+   4.357
+  ],
+  "narrator|The hedgehog by the picnic meadow wants to show you something.": [
+   "42abd84aeb68",
+   3.878
+  ],
   "narrator|Look closely at the flat stone the hedgehog found.": [
    "6fe639305687",
    3.506
+  ],
+  "narrator|Chapter 1 is complete! Build on your meadow, visit the moss carrier, and explore. More adventures are on the way.": [
+   "2a99a075715d",
+   8.663
   ],
   "narrator|Chimes after dark": [
    "48dd05129a7a",
@@ -1424,6 +1720,10 @@
   "narrator|The station is listening": [
    "bd03440d7697",
    1.505
+  ],
+  "narrator|The hedgehog by the picnic meadow has been listening for the chimes. Go and say hello.": [
+   "7e6458dda8c7",
+   5.626
   ],
   "narrator|Listen in the little hollow up on the north meadow.": [
    "0fc53ea3d8a1",
@@ -1437,6 +1737,14 @@
    "5a03a9afde7b",
    4.266
   ],
+  "narrator|Hang the catch-cups on the bells where the chime-wings chime, then listen.": [
+   "a81b7d445a10",
+   4.354
+  ],
+  "narrator|The station caught the chime-wings' rhythm! Build, explore, and visit your friends. More of chapter 2 is on the way.": [
+   "ef4d8b2cb4d8",
+   9.171
+  ],
   "narrator|The crow's orchestra": [
    "5a7af0c01a04",
    1.131
@@ -1444,6 +1752,30 @@
   "narrator|Two patterns": [
    "7b49dc7586a3",
    0.811
+  ],
+  "narrator|The crow has heard a drum in her orchestra. Ask her about it.": [
+   "8a7d25dc6c7e",
+   4.099
+  ],
+  "narrator|Find the knocking down by the mill hut, beside the water wheel.": [
+   "2dd4e7127389",
+   3.762
+  ],
+  "narrator|Back at the listening station, give the knocks a row of their own.": [
+   "7c51489e12f4",
+   3.939
+  ],
+  "narrator|Hang cups on the bells where the shutter knocks, then listen to both patterns.": [
+   "5ba9a24d3c1c",
+   4.887
+  ],
+  "narrator|Latch the loose shutter on the mill hut, so the chime-wings can be heard alone.": [
+   "bcfcc1e82557",
+   5.567
+  ],
+  "narrator|The chime-wings keep their own time, every 3 beats. The hedgehog has an idea about that.": [
+   "9b6f1e29b387",
+   7.018
   ],
   "narrator|A second listening post": [
    "9c4c6386acb6",
@@ -1453,9 +1785,25 @@
    "6de472f58040",
    1.009
   ],
+  "narrator|The hedgehog has an idea about the chimes. Go and talk to it.": [
+   "014fa36477bd",
+   4.153
+  ],
+  "narrator|Find the staked plot on the open land, past the old stone box.": [
+   "7c868ad6d4d6",
+   4.875
+  ],
   "narrator|Work out the post at the staked plot.": [
    "74d93b34b091",
    2.277
+  ],
+  "narrator|Build the post: fill every outlined spot on the plot with a block, 2 layers high. Then look at the plot.": [
+   "8254fe4bcde7",
+   8.382
+  ],
+  "narrator|Both posts are listening now. The hedgehog wants to compare what they heard.": [
+   "c1f3f463087e",
+   5.023
   ],
   "narrator|The midnight record": [
    "ae3dd32ba127",
@@ -1473,6 +1821,18 @@
    "f689c92a38a5",
    3.357
   ],
+  "narrator|Copy the second post's record onto the board: hang cups where it rang, then listen.": [
+   "9c43bf7f3cf4",
+   6.11
+  ],
+  "narrator|Something is scratched into the station's old frame. Look closely.": [
+   "4f2c6df43bc8",
+   4.867
+  ],
+  "narrator|Chapter 2 is complete! Build on your meadow, visit your friends, and listen for the chimes. More adventures are on the way.": [
+   "88f1e0bc6163",
+   9.4
+  ],
   "narrator|The orchard that grew sideways": [
    "23ee240a1634",
    2.137
@@ -1480,6 +1840,10 @@
   "narrator|Straighter rows": [
    "49a3d9386382",
    0.96
+  ],
+  "narrator|The field mouse is worried about her apple trees. Find her at the old orchard, past the second listening post.": [
+   "8aa425859507",
+   7.32
   ],
   "narrator|Look at the leaning trees in the orchard.": [
    "0dc15528bf78",
@@ -1497,6 +1861,14 @@
    "0466815ff633",
    3.321
   ],
+  "narrator|Set the sluice's gates: share the water between the four rows of trees.": [
+   "32a95cf0a9f2",
+   4.763
+  ],
+  "narrator|The water is shared and the trees are straightening. The field mouse has found something under them.": [
+   "11268800e493",
+   5.8
+  ],
   "narrator|Beds for the saplings": [
    "c954d0b1998a",
    1.351
@@ -1505,6 +1877,10 @@
    "d93d04f6f825",
    1.081
   ],
+  "narrator|The field mouse has found something under the trees. Go and see her.": [
+   "492e509274a6",
+   4.688
+  ],
   "narrator|Look at the bed plot on the terrace by the orchard.": [
    "52ce61430c7d",
    3.016
@@ -1512,6 +1888,14 @@
   "narrator|Work out the beds at the bed plot.": [
    "7a6a0b197f82",
    2.162
+  ],
+  "narrator|Build both beds: fill every outlined spot with a block. Then look at the beds.": [
+   "23eac9311407",
+   5.981
+  ],
+  "narrator|The saplings are planted. The hedgehog is coming to the orchard with something to show you.": [
+   "2657806ad3db",
+   5.353
   ],
   "narrator|The sluice's pulse": [
    "a49d28fc78ec",
@@ -1533,6 +1917,14 @@
    "8c80d550463c",
    2.432
   ],
+  "narrator|Hang cups on the beats when the sluice surges, then listen.": [
+   "0e8a0a17df4d",
+   3.784
+  ],
+  "narrator|The sluice keeps the same rhythm as the chime-wings. Now the field mouse and the inventor are arguing again.": [
+   "801f1896f6ac",
+   7.026
+  ],
   "narrator|Fair, not equal": [
    "344722aa98fa",
    1.435
@@ -1540,6 +1932,10 @@
   "narrator|Chapter 3 complete": [
    "d6200b96f184",
    1.406
+  ],
+  "narrator|The field mouse and the inventor are arguing about the water. Go and listen to the field mouse.": [
+   "f22a0e54c21c",
+   6.0
   ],
   "narrator|Now hear what the inventor thinks.": [
    "802e65da1704",
@@ -1549,6 +1945,18 @@
    "9d803f882683",
    2.417
   ],
+  "narrator|Set the sluice's six gates: 1 unit for each tree, half a unit for each sapling.": [
+   "40c2ad0d3f01",
+   6.321
+  ],
+  "narrator|Something is showing on the old sluice, under the moss. Look closely.": [
+   "34e089565380",
+   5.593
+  ],
+  "narrator|Chapter 3 is complete! Build on your meadow, visit your friends, and enjoy the orchard. More adventures are on the way.": [
+   "9c708f77ab0f",
+   9.382
+  ],
   "narrator|A path that moved": [
    "77ab45e21053",
    1.351
@@ -1556,6 +1964,10 @@
   "narrator|The end is found": [
    "d12b3c8893c3",
    1.191
+  ],
+  "narrator|The field mouse has a new problem. Find her past the orchard, where the grass grows tall.": [
+   "999a418c760c",
+   6.155
   ],
   "narrator|Look at the old stump, where the path starts.": [
    "9357a6ae4de0",
@@ -1573,6 +1985,14 @@
    "96e4751e728c",
    2.703
   ],
+  "narrator|Build the waymarker: fill the outlined spots with blocks. Then look at the flowers.": [
+   "dd556394721d",
+   6.124
+  ],
+  "narrator|The end of the path is marked. The hedgehog can hear something under the ground.": [
+   "085d199c85f2",
+   5.195
+  ],
   "narrator|The roots' rhythm": [
    "9265e8818c3f",
    1.303
@@ -1580,6 +2000,10 @@
   "narrator|Two rhythms": [
    "d61ce474288c",
    0.768
+  ],
+  "narrator|The hedgehog is listening to the ground. Go and talk to it.": [
+   "8fc9a69264f2",
+   4.205
   ],
   "narrator|Feel the root ridge creak.": [
    "8023c5a80276",
@@ -1592,6 +2016,10 @@
   "narrator|Hang cups on the beats when the roots creak, then listen.": [
    "a11cce5769e0",
    3.673
+  ],
+  "narrator|The roots keep their own rhythm. The inventor has come to see the moving path.": [
+   "ef87bb2911a5",
+   5.006
   ],
   "narrator|Safe waymarkers": [
    "29c3931e9ba6",
@@ -1612,6 +2040,14 @@
   "narrator|Work out the waymarkers at the old stump.": [
    "3648595f203a",
    2.633
+  ],
+  "narrator|Build the waymarkers: fill every outlined spot with a block. Then look from the stump.": [
+   "bab05e64263a",
+   6.646
+  ],
+  "narrator|The path is marked all the way. The field mouse and the crow have written down where the ridge goes.": [
+   "07529a970e3c",
+   6.438
   ],
   "narrator|Records that disagree": [
    "38901d0e2782",
@@ -1637,9 +2073,17 @@
    "79a07e5d44f5",
    3.239
   ],
+  "narrator|Place a flag where the ridge will surface tomorrow: fill the outlined spot. Then look at the ridge.": [
+   "3aef09ef514c",
+   7.144
+  ],
   "narrator|Morning has come. Go and look at the root ridge.": [
    "75cc4e134c70",
    3.345
+  ],
+  "narrator|Chapter 4 is complete! Build on your meadow, walk the marked path, and visit your friends. More adventures are on the way.": [
+   "4ccf253e41ee",
+   9.58
   ],
   "narrator|The barn that hums": [
    "0e7bb85b2c85",
@@ -1649,6 +2093,14 @@
    "293c284ebc38",
    1.013
   ],
+  "narrator|The hedgehog has put all five marks on a map. Go and see it.": [
+   "c41217123def",
+   4.196
+  ],
+  "narrator|Find the old turtle by the barn in the old fields, past the tall grass.": [
+   "59f352d60ef1",
+   4.624
+  ],
   "narrator|Look at the hatch in the barn floor.": [
    "27b03a3d5809",
    2.162
@@ -1656,6 +2108,10 @@
   "narrator|Work out the props at the cellar hatch.": [
    "9647c379f91c",
    2.432
+  ],
+  "narrator|Build the props: fill the outlined spots with blocks. Then look at the hatch.": [
+   "6bf926ed461d",
+   5.151
   ],
   "narrator|The barn is safe. But its cellar is full of water.": [
    "243eb11a8473",
@@ -1669,6 +2125,10 @@
    "2abb4eba2f69",
    0.948
   ],
+  "narrator|The inventor has come to see the flooded cellar. Hear his idea.": [
+   "7da0dfc869ac",
+   4.69
+  ],
   "narrator|Look at the old fields and their flumes.": [
    "7ad14bbb9cd6",
    2.432
@@ -1677,6 +2137,14 @@
    "fe411c49d78e",
    2.147
   ],
+  "narrator|Set the cellar's gates: send the water down the three flumes.": [
+   "0299024a0bdf",
+   4.467
+  ],
+  "narrator|The cellar is drained and the fields are green. Something hums down there.": [
+   "0c6d1d3a9415",
+   5.325
+  ],
   "narrator|The hum beneath": [
    "37d92517ae96",
    1.081
@@ -1684,6 +2152,10 @@
   "narrator|A third rhythm": [
    "ad3020e4c523",
    0.896
+  ],
+  "narrator|The hedgehog can hear the hum better now. Go and talk to it.": [
+   "23695ab8f72f",
+   4.321
   ],
   "narrator|Listen at the cellar hatch.": [
    "59cfb3b3f432",
@@ -1697,6 +2169,10 @@
    "f0c73267d0cf",
    3.477
   ],
+  "narrator|The hum keeps time every 6 beats. The inventor wants to lift the stone wheel out.": [
+   "5edd88f3b375",
+   6.241
+  ],
   "narrator|What the old ones measured": [
    "ceff0d591c4a",
    1.538
@@ -1704,6 +2180,10 @@
   "narrator|Chapter 5 complete": [
    "9a13bed4d8ec",
    1.351
+  ],
+  "narrator|The inventor has a machine to lift the stone wheel. Go and watch.": [
+   "e10b35738361",
+   5.028
   ],
   "narrator|Look at the stone wheel on its plinth.": [
    "498ae63cfec5",
@@ -1717,13 +2197,337 @@
    "3543d58a16f1",
    2.483
   ],
+  "narrator|Fill the counting stone's rings: set its gates, then open them.": [
+   "a144896f10f5",
+   4.663
+  ],
   "narrator|The counting stone is running. Talk to the old turtle.": [
    "bf6890d40d76",
    3.838
   ],
+  "narrator|Chapter 5 is complete, and so is the first story! Build on your meadow, visit the counting stone, and wonder what lies past the hills. More adventures are on the way.": [
+   "4666ed96bb90",
+   12.863
+  ],
+  "narrator|The crossing is missing two rows of six deck planks. The water underneath is too deep to wade.": [
+   "82b7e7dc8faa",
+   6.79
+  ],
+  "narrator|The field mouse heard a faint, repeating thrum from downstream.": [
+   "ea8d9d11c5c6",
+   3.814
+  ],
+  "narrator|The field mouse thinks it might be a very large frog. Nobody has seen the frog.": [
+   "581f79d29aae",
+   5.619
+  ],
+  "narrator|The inventor says the deck washed away in the spring flood.": [
+   "5ddfca58530b",
+   3.288
+  ],
+  "narrator|Our plan: 12 deck planks in 2 rows of 6. The stabilizer's 12 units go 4 to channel A and 8 to channel B.": [
+   "305c6187c701",
+   8.973
+  ],
+  "narrator|The crossing is open again: 12 deck planks in 2 rows of 6, and the stabilizer set to 4 units in channel A and 8 in channel B. An otter was the first across, before anyone could test it.": [
+   "8d7f13484f9d",
+   14.753
+  ],
+  "narrator|The water wheel is turning backward, against the stream. Every few seconds it shudders: thump.": [
+   "04c4a8ebaa67",
+   7.599
+  ],
+  "narrator|The three garden troughs are dry, and they are exactly the same size.": [
+   "442d125ad27e",
+   4.624
+  ],
+  "narrator|A note from the inventor says every gate on the tank was shut on purpose, so no water is wasted.": [
+   "8d5615ed2762",
+   6.42
+  ],
+  "narrator|The field mouse thinks the water spilling out of the full tank is pushing the wheel backward.": [
+   "1483ef67c7f4",
+   5.36
+  ],
+  "narrator|Our plan: share the tank's 12 units equally, 4 into each of the 3 troughs.": [
+   "b2b1afae9504",
+   5.71
+  ],
+  "narrator|The gates are open: all 12 units went to the gardens, 4 in each trough. The spill stopped and the wheel turns with the stream again.": [
+   "e1d7a834ee38",
+   9.588
+  ],
+  "narrator|Even with the wheel fixed, the thump comes back every few seconds, always at the same steady beat.": [
+   "377826b5d28a",
+   7.2
+  ],
+  "narrator|The field mouse thinks the thrum comes from something close by, not from the wheel. 'Frog' is crossed out in the notebook, twice.": [
+   "df3c39ea6af3",
+   9.147
+  ],
+  "narrator|The thrum comes from an old regulator standing in the edge of the stream, past the troughs. Every few seconds it thumps, and rings spread across the water.": [
+   "c13a4ee32ead",
+   11.072
+  ],
+  "narrator|Every mark on the regulator's dial is glowing: its store is packed full of energy. One turn of the dial lets out one section.": [
+   "0015c1214483",
+   9.239
+  ],
+  "narrator|The inventor thinks the wheel, turning backward, may have pushed too much energy into the regulator.": [
+   "a8123b58f022",
+   6.563
+  ],
+  "narrator|The regulator is calm: its thump came down to zero, and no more rings spread across the stream.": [
+   "6b8a8f54bdcc",
+   7.227
+  ],
+  "narrator|A moss carrier was stuck inside the old regulator, behind a little flap. It is about the size of a teacup, with moss and tiny ferns growing on its back.": [
+   "cfc71e1b8d45",
+   11.06
+  ],
+  "narrator|The field mouse thinks the thumping rattled the flap shut while the moss carrier was napping inside. Moss carriers like a shady, damp nook.": [
+   "3e716c82fb84",
+   9.325
+  ],
+  "narrator|The moss carrier has moved into the moss nook on my meadow. It peeks out whenever I come by.": [
+   "25634b12312b",
+   5.756
+  ],
+  "narrator|The inventor says the backward wheel was efficient at the wrong thing. Next time, the inventor will ask the gardens before improving them.": [
+   "031496d9a1c9",
+   9.11
+  ],
+  "narrator|A circle with three dots inside, in a triangle, is carved into a flat stone by the picnic meadow. The same mark is on the regulator's little flap.": [
+   "4a7d1dd1516a",
+   10.243
+  ],
+  "narrator|The hedgehog thinks the mark turns up wherever something has gone wrong, and wonders if it is happening somewhere else too.": [
+   "d1f475b68c44",
+   7.152
+  ],
+  "narrator|In the hollow on the north meadow, tiny insects with glowing, bell-shaped wings chime all together, then wait, then chime again.": [
+   "4c86f8234980",
+   9.492
+  ],
+  "narrator|The crow says a secret orchestra plays in the hollow every night, with a conductor nobody has seen.": [
+   "30c001e233ab",
+   6.646
+  ],
+  "narrator|The hedgehog's listening station has 12 bells in two rows, one for every beat.": [
+   "eacdab6328d3",
+   5.974
+  ],
+  "narrator|The listening station caught the chime-wings' rhythm: a chime on beats 3, 6, 9 and 12. Always a wait of 3 beats.": [
+   "eef1677d65cd",
+   8.527
+  ],
+  "narrator|The hedgehog wonders if the chime-wings are keeping time with something. Chime-wings are said to chime when something is out of balance.": [
+   "ae2de9479df7",
+   8.389
+  ],
+  "narrator|A loose wooden shutter on the mill hut swings in the breeze and knocks against the wall, then waits, then knocks again.": [
+   "e448097ffd59",
+   7.591
+  ],
+  "narrator|With two rows of cups, the station caught both: chimes on beats 3, 6, 9 and 12, knocks on beats 4, 8 and 12. They sound together on beat 12.": [
+   "e4f9bafab764",
+   11.311
+  ],
+  "narrator|The crow's drummer was a shutter. But with the shutter latched, the chime-wings still chime every 3 beats. What are they keeping time with?": [
+   "6dd486bced55",
+   9.814
+  ],
+  "narrator|The hedgehog's test: if the chimes belong to the chime-wings alone, a post far from the hollow should hear nothing.": [
+   "e753e92e535c",
+   7.901
+  ],
+  "narrator|Stakes on the open land past the old stone box mark a plot 3 blocks long and 2 blocks wide. The post needs 2 layers of blocks: 12 blocks, one for each bell.": [
+   "a12d1763fef7",
+   10.847
+  ],
+  "narrator|The second post rang on beats 3, 6, 9 and 12, the same as the station, and there was not a chime-wing in sight.": [
+   "e4d03c4de944",
+   8.316
+  ],
+  "narrator|Side by side, the two records match beat for beat: a chime every 3 beats at the station and at the second post. The crow's own record wobbles.": [
+   "9e50dd936bd0",
+   10.98
+  ],
+  "narrator|Scratched into the old frame of the listening station: a ring with three dots. That is the third time we have found the mark.": [
+   "aa3f61629dff",
+   8.618
+  ],
+  "narrator|The apple trees in the old orchard lean sideways, all towards the pear rows. The ground under the pears is wet, and under the apples it is dry.": [
+   "6693db8bde7e",
+   10.54
+  ],
+  "narrator|The crow says the trees are leaning to get a better view of the gathering.": [
+   "40e848b86005",
+   4.133
+  ],
+  "narrator|The inventor put boards on the old sluice, his \"Growth Booster\", so every drop of water runs to his pear rows.": [
+   "789ec9e69d7c",
+   7.752
+  ],
+  "narrator|Four little channels run from the old sluice, one to each row of trees. The two to the apple rows were blocked.": [
+   "a2b4370d1e5c",
+   7.717
+  ],
+  "narrator|With the water shared out, 3 units to each row, the apple trees began to straighten. The pears did just as well with 3.": [
+   "d6b90c456913",
+   9.073
+  ],
+  "narrator|Two beds marked out on the terrace by the orchard, each 4 blocks long and 1 block wide: one for apple saplings, one for pear saplings.": [
+   "22febf995172",
+   9.476
+  ],
+  "narrator|Eight saplings planted in two beds, four apples and four pears, side by side. They stand straight.": [
+   "14eb0b6f1655",
+   6.427
+  ],
+  "narrator|The water at the old sluice does not flow smoothly. It surges, waits, and surges again.": [
+   "c02da3378a01",
+   6.826
+  ],
+  "narrator|The sluice surges every 3 beats: the same rhythm as the chime-wings and the second post. Something seems to keep time under all three.": [
+   "48b5e3ce6e0a",
+   9.039
+  ],
+  "narrator|Fair is not always equal: a tree needs 1 unit of water a morning, a sapling half a unit.": [
+   "73106cfdff1d",
+   6.938
+  ],
+  "narrator|16 units shared fairly: 3 to each row of trees and 2 to each bed of saplings. Not a drop runs off.": [
+   "c5574061008e",
+   7.89
+  ],
+  "narrator|Under the moss on the old sluice: a ring with three dots, carved deep. The same mark as on the flat stone, the stone box and the listening station.": [
+   "0553b111597f",
+   10.715
+  ],
+  "narrator|The stones of the field mouse's path to the giant wildflowers were laid straight yesterday. This morning they bend round a long ridge in the grass.": [
+   "ab0d10a9de15",
+   10.199
+  ],
+  "narrator|The ridge is a big root moving just under the grass. It lifts the ground as it goes.": [
+   "d7201b71743a",
+   5.872
+  ],
+  "narrator|The hedgehog's map: the path runs 12 steps from the old stump to the flower patch. The ridge crosses it 6 steps along.": [
+   "f0213514d319",
+   8.671
+  ],
+  "narrator|A waymarker, 2 blocks high, now stands at the flower patch, the end of the path. Even if the path moves, the end stays found.": [
+   "a488943829b4",
+   9.649
+  ],
+  "narrator|The roots creak and shift every 4 beats. The ground trembles a little each time.": [
+   "9270036b943e",
+   5.562
+  ],
+  "narrator|The roots keep their own time, every 4 beats, not every 3 like the chime-wings. On beat 12 the two meet.": [
+   "4198d75fd52e",
+   8.971
+  ],
+  "narrator|Waymarkers every 4 steps, one at each end: at steps 0, 4, 8 and 12. The path is safe to walk even after the roots move.": [
+   "dbed0e80402e",
+   10.823
+  ],
+  "narrator|The crow says the ridge has not moved at all, because she sat on it. Her record has the same number every morning.": [
+   "89abdacf9a62",
+   7.302
+  ],
+  "narrator|The field mouse's record of the ridge: 3, 5, 7, 9. She was counting her own steps, and they are small.": [
+   "b3948f564fa0",
+   8.993
+  ],
+  "narrator|The hedgehog measured the ridge from the stump every morning: 3, 4, 5, 6 steps. It moves 1 step each morning.": [
+   "e7d210a54455",
+   8.5
+  ],
+  "narrator|If the ridge keeps moving 1 step a morning, tomorrow it surfaces at step 7. A flag marks the spot.": [
+   "ec853c800cc7",
+   7.667
+  ],
+  "narrator|The ridge surfaced right at the flag. Where it had been lay an old boundary stone, carved with a ring and three dots: the same mark again.": [
+   "26e802c6ee58",
+   9.854
+  ],
+  "narrator|The hedgehog's map of the five marks, from west to east: the listening station, the flat stone, the regulator's flap, the sluice and the boundary stone.": [
+   "c8ebcb6bb374",
+   11.101
+  ],
+  "narrator|If the marks keep going east, the next one could be in the old fields past the tall grass.": [
+   "0e19ca183a5f",
+   5.352
+  ],
+  "narrator|The old turtle farmed the old fields long ago. Nothing has grown there since the water stopped coming, and lately the old barn hums at night.": [
+   "441036f13d41",
+   9.752
+  ],
+  "narrator|The crow says the barn hums because it is snoring. Old barns do that, she says.": [
+   "d5ad95b36d1f",
+   5.812
+  ],
+  "narrator|A heavy hatch is set in the barn floor, and something under it hums. The roof beam above it sags and creaks.": [
+   "2756d4ee6580",
+   8.045
+  ],
+  "narrator|Two props, 3 blocks tall, now hold the beam. Under the hatch, stone steps go down into a cellar full of dark water.": [
+   "5bcf2f92a66d",
+   8.956
+  ],
+  "narrator|Three old wooden flumes run from the barn to the dry fields: 2, 4 and 6 steps long. Each step holds 1 unit of water.": [
+   "53362d828a8f",
+   9.456
+  ],
+  "narrator|The cellar's 12 units went down the flumes, 2, 4 and 6, and the old fields are turning green. Something big and round lies at the bottom of the cellar.": [
+   "e4952eaf0faf",
+   10.387
+  ],
+  "narrator|The round thing in the cellar is a stone wheel. Its edge shivers each time it hums.": [
+   "1b9bb074a108",
+   5.698
+  ],
+  "narrator|The hum comes every 6 beats, every second chime. The chime-wings keep 3, the roots 4, the hum 6, and all three meet on beat 12.": [
+   "ac98fe632d92",
+   10.859
+  ],
+  "narrator|The stone wheel has three rings of little cups, marked 3, 4 and 6, a dry basin on top, and the ring with three dots in the middle: the sixth mark.": [
+   "8170631492b0",
+   11.096
+  ],
+  "narrator|The turtle's grandmother called it the counting stone. It was old even when she was young. Water in its basin makes it run, one unit for every cup.": [
+   "61316c1f744c",
+   10.83
+  ],
+  "narrator|With water in every cup, the counting stone runs. Its rings tip on every 3rd, 4th and 6th beat, in time with the chime-wings and the roots.": [
+   "e600c7aa9f9e",
+   11.523
+  ],
+  "narrator|Long ago, somebody heard the same beats and built a stone to count them. Nobody here knows why the beats come. Perhaps somebody past the hills remembers.": [
+   "dbf5a5f520de",
+   10.813
+  ],
   "narrator|Plan: share the 12 units equally, 4 into each trough.": [
    "3ea2295b235e",
    4.742
+  ],
+  "narrator|Plan: share the 12 units equally, 3 into each row of trees.": [
+   "6b496722ae9c",
+   5.05
+  ],
+  "narrator|Plan: 1 unit for each tree, half a unit for each sapling. 3 for each row, 2 for each bed.": [
+   "9b4ed3593879",
+   8.297
+  ],
+  "narrator|Plan: 1 unit for every step of flume. 2 for the short one, 4 for the middle one, 6 for the long one.": [
+   "82b90a7d1a36",
+   9.48
+  ],
+  "narrator|Plan: 1 unit for every cup. 4 cups on the ring of 3 beats, 3 on the ring of 4, and 2 on the ring of 6.": [
+   "b11e2b7046d8",
+   10.029
   ],
   "narrator|Type a number in each box first.": [
    "72d2fa39d538",
