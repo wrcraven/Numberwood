@@ -22,6 +22,7 @@ import { buildWaterworks, type Waterworks } from './waterworks.ts';
 import { buildRegulator, type Regulator } from './regulator.ts';
 import { buildStation, type Station } from './station.ts';
 import { buildOrchard, type Orchard } from './orchard.ts';
+import { buildGrassland, type Grassland } from './grassland.ts';
 import { carvedMark } from './mark.ts';
 
 const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
@@ -886,6 +887,8 @@ export interface Scenery {
   station: Station;
   /** the old orchard, its sluice, channels and sapling beds (chapter 3) */
   orchard: Orchard;
+  /** the edge of the wandering grasslands: the path, the root ridge, the wildflowers (chapter 4) */
+  grassland: Grassland;
   gear: THREE.Object3D | undefined;
   poiMarkers: Map<string, THREE.Object3D>;
   crossing: Crossing;
@@ -912,6 +915,8 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
   group.add(station.group);
   const orchard = buildOrchard();
   group.add(orchard.group);
+  const grassland = buildGrassland();
+  group.add(grassland.group);
   const poiMarkers = new Map<string, THREE.Object3D>();
   const markerMat = std(0xffe08a, { emissive: 0xffc84a, emissiveIntensity: 0.9 });
   for (const p of [...story.npcs.map((n) => ({ id: n.id, at: n.position, h: 1.55 })), ...story.inspectables.map((i) => ({ id: i.id, at: i.position, h: 1.8 }))]) {
@@ -922,7 +927,7 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
     poiMarkers.set(p.id, m);
     group.add(m);
   }
-  return { group, forest, wild, details, waterworks, regulator, station, orchard, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
+  return { group, forest, wild, details, waterworks, regulator, station, orchard, grassland, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
 }
 
 // ---------------------------------------------------------------------------

@@ -161,7 +161,8 @@ test.describe('M4 chapter 3: the orchard that grew sideways', () => {
     s = await snap(page);
     expect(s.story.flags).toContain('chapter3_complete');
     expect(s.orchard.drawn.mark).toBe(true);
-    await expect(page.locator('#objective-title')).toHaveText('Chapter 3 complete');
+    // chapter 4 opens straight after: the field mouse's moved path
+    await expect(page.locator('#objective-title')).toHaveText('A path that moved');
     await page.waitForTimeout(800);
     await page.screenshot({ path: `/home/user/shots/${info.project.name}-o4-done.png` });
 

@@ -5,7 +5,7 @@ import { STORY } from '../content/story.ts';
 import { CHALLENGE_CONTEXTS } from '../content/challenges.ts';
 import { ENCOUNTERS } from '../content/encounters.ts';
 import { PROJECTS } from '../content/projects.ts';
-import { orchardBedCells, secondPostCells, WOODLAND } from '../content/woodland.ts';
+import { endMarkerCells, orchardBedCells, pathMarkerCells, ridgeFlagCells, secondPostCells, WOODLAND } from '../content/woodland.ts';
 import type { Vec3i } from '../domain/world/grid.ts';
 import { MemoryBackend, SaveStore, worldFromSave, type Save, type Settings } from '../persistence/save.ts';
 import { isSolid } from '../domain/world/state.ts';
@@ -1379,6 +1379,142 @@ describe('chapter 3: the orchard that grew sideways', () => {
     expect(tiers('surge_plan')).toEqual(['4', '9', '12', '1/4', '3', '2', '10']);
     expect(tiers('fair_plan')).toEqual(['16', '16', '2', '3', '4', '1/2', '3, 1']);
     for (const id of ['orchard_plan', 'beds_plan', 'surge_plan', 'fair_plan']) {
+      expect(CHALLENGE_CONTEXTS.find((c) => c.id === id)!.tiers.map((v) => v.grade)).toEqual([0, 1, 2, 3, 4, 5, 6]);
+    }
+  });
+});
+
+describe('chapter 4: a map that won\'t stay still', () => {
+  async function chapterThreeDone() {
+    const first = finishingGame(await chapterOneDoneSave());
+    for (const f of ['finishNotesForTest', 'finishOrchestraForTest', 'finishPostForTest', 'finishRecordForTest', 'finishOrchardForTest', 'finishBedsForTest', 'finishSurgeForTest', 'finishFairForTest'] as const) expect(first.game[f]()).toBe(true);
+    await first.game.flush();
+    return finishingGame({ ...first.game.snapshot(), schemaVersion: 9, writeCount: 13 });
+  }
+  const answer = (game: Game, id: string) => {
+    const view = game.openChallenge(id)!;
+    expect(game.submitChallenge(id, view.variant.answer.map(toString))?.tone).toBe('correct');
+    game.applyChallenge(id);
+    return view;
+  };
+  const place = (game: Game, cells: readonly (readonly [number, number, number])[]) => {
+    for (const c of cells) expect(game.tryEditForTest({ type: 'place', cell: c as Vec3i, material: 'timber' }).kind).toBe('applied');
+  };
+
+  it('all four quests play through with the hooks; paid once each; chapter 4 complete', async () => {
+    const { game, rewards } = await chapterThreeDone();
+    expect(game.progress.xp).toBe(480);
+    expect(game.activeQuestId()).toBe('q_map_01');
+    for (const f of ['finishPathForTest', 'finishRootsForTest', 'finishMarkersForTest', 'finishRidgeForTest'] as const) expect(game[f]()).toBe(true);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_map_01_v1', 'rcpt_q_map_02_v1', 'rcpt_q_map_03_v1', 'rcpt_q_map_04_v1']);
+    expect(game.progress.xp).toBe(640);
+  });
+
+  it('quest 1: the moved path, the ridge, the map, the end waymarker must really be built; paid once', async () => {
+    const { game, backend, rewards } = await chapterThreeDone();
+    expect(mouseAt(game)).toEqual([60.4, 4, 21.4]);
+    expect(game.grassView()).toMatchObject({ ridgeStep: 6, creakEvery: null, pennant: false, boundary: false });
+    game.placeAvatarForTest(60.4, 22.2);
+    expect(said(game.interact('npc_field_mouse'))).toMatch(/all bent/);
+    expect(game.goal()?.id).toBe('poi_old_stump');
+    expect(said(game.interact('poi_old_stump'))).toMatch(/old stump/);
+    expect(said(game.interact('poi_root_ridge'))).toMatch(/a root/);
+    expect(said(game.interact('npc_hedgehog'))).toMatch(/wandering grasslands/);
+    expect(game.interact('poi_flower_patch')).toMatchObject({ challenge: 'path_plan' });
+    const view = answer(game, 'path_plan');
+    expect(view.title).toBe('A path that moved');
+    expect(game.grassView().outline.slice(0, 2)).toEqual([true, true]);
+    game.placeAvatarForTest(72.5, 21.5);
+    place(game, endMarkerCells().slice(0, 1));
+    game.interact('poi_flower_patch');
+    expect(rewards).toEqual([]);
+    place(game, endMarkerCells().slice(1));
+    expect(said(game.interact('poi_flower_patch'))).toMatch(/12 steps from the stump/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_map_01_v1']);
+    expect(game.progress.xp).toBe(520);
+    expect(game.grassView().outline.every((o) => !o)).toBe(true);
+    expect(game.activeQuestId()).toBe('q_map_02');
+    await game.flush();
+    const later = await reloadGame(backend);
+    expect(later.game.progress.xp).toBe(520);
+  });
+
+  it('quest 2: the roots creak every 4 beats, not 3; paid once', async () => {
+    const { game, rewards } = await chapterThreeDone();
+    expect(game.finishPathForTest()).toBe(true);
+    rewards.length = 0;
+    expect(said(game.interact('npc_hedgehog'))).toMatch(/beat board/);
+    expect(said(game.interact('poi_root_ridge'))).toMatch(/creaks/);
+    expect(game.grassView().creakEvery).toBe(4);
+    expect(game.interact('poi_root_ridge')).toMatchObject({ challenge: 'roots_plan' });
+    answer(game, 'roots_plan');
+    expect(game.boardRhythm()?.id).toBe('roots_board_01');
+    for (const b of [3, 6, 9, 12]) game.toggleCup(b);
+    expect(game.listen()).toMatchObject({ kind: 'refused' });
+    for (const b of [3, 6, 9, 4, 8]) game.toggleCup(b);
+    const r = game.listen()!;
+    expect(r.kind).toBe('listening');
+    if (r.kind !== 'listening') return;
+    expect(said(r)).toMatch(/both rhythms land together/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_map_02_v1']);
+    expect(game.progress.xp).toBe(560);
+  });
+
+  it('quest 3: waymarkers every 4 steps, both ends; three to build, 2 blocks high; paid once', async () => {
+    const { game, rewards } = await chapterThreeDone();
+    expect(game.finishPathForTest()).toBe(true);
+    expect(game.finishRootsForTest()).toBe(true);
+    rewards.length = 0;
+    expect(game.npcPlaces().find((n) => n.id === 'npc_inventor')!.position).toEqual([65.5, 4, 19.4]);
+    expect(said(game.interact('npc_inventor'))).toMatch(/One every 4 steps/);
+    expect(said(game.interact('poi_old_stump'))).toMatch(/12 steps east/);
+    expect(game.interact('poi_old_stump')).toMatchObject({ challenge: 'markers_plan' });
+    answer(game, 'markers_plan');
+    expect(game.grassView().outline.slice(2, 8)).toEqual(Array(6).fill(true));
+    game.placeAvatarForTest(64.5, 22.5);
+    place(game, pathMarkerCells().slice(0, 5));
+    game.interact('poi_old_stump');
+    expect(rewards).toEqual([]);
+    place(game, pathMarkerCells().slice(5));
+    expect(said(game.interact('poi_old_stump'))).toMatch(/stay put/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_map_03_v1']);
+    expect(game.progress.xp).toBe(600);
+  });
+
+  it('quest 4: three records disagree; the flag at step 7; the ridge surfaces there; the fifth mark; chapter 4 complete', async () => {
+    const { game, backend, rewards } = await chapterThreeDone();
+    for (const f of ['finishPathForTest', 'finishRootsForTest', 'finishMarkersForTest'] as const) expect(game[f]()).toBe(true);
+    rewards.length = 0;
+    expect(said(game.interact('npc_field_mouse'))).toMatch(/3, 5, 7, 9/);
+    expect(said(game.interact('npc_crow'))).toMatch(/sat on it/);
+    expect(said(game.interact('npc_hedgehog'))).toMatch(/3, 4, 5, 6/);
+    expect(game.interact('poi_root_ridge')).toMatchObject({ challenge: 'ridge_plan' });
+    answer(game, 'ridge_plan');
+    expect(game.grassView().outline.at(-1)).toBe(true);
+    game.placeAvatarForTest(67.5, 22.5);
+    place(game, ridgeFlagCells());
+    expect(said(game.interact('poi_root_ridge'))).toMatch(/step 7/);
+    expect(rewards.map((x) => x.id)).toEqual(['rcpt_q_map_04_v1']);
+    expect(game.progress.xp).toBe(640);
+    expect(game.grassView()).toMatchObject({ pennant: true, boundary: false, ridgeStep: 6 });
+    expect(game.story.quests['q_map_04']!.stage).toBe('mark');
+    expect(said(game.interact('poi_root_ridge'))).toMatch(/ring with three dots/);
+    expect(game.story.flags).toContain('chapter4_complete');
+    expect(game.grassView()).toMatchObject({ boundary: true, ridgeStep: 7 });
+    expect(game.progress.xp).toBe(640);
+    await game.flush();
+    const later = await reloadGame(backend);
+    expect(later.game.story.flags).toContain('chapter4_complete');
+    expect(later.game.grassView()).toMatchObject({ boundary: true, pennant: true });
+  });
+
+  it('every grade asks about the same path, roots, waymarkers and ridge', () => {
+    const tiers = (id: string) => CHALLENGE_CONTEXTS.find((c) => c.id === id)!.tiers.map((v) => v.answer.map(toString).join(', '));
+    expect(tiers('path_plan')).toEqual(['12', '12', '12', '12', '12', '12', '12']);
+    expect(tiers('roots_plan')).toEqual(['3', '8', '12', '3', '12', '4, 12', '4']);
+    expect(tiers('markers_plan')).toEqual(['4', '3', '12', '4', '6', '8', '4']);
+    expect(tiers('ridge_plan')).toEqual(['7', '7', '3', '7', '7', '7', '7']);
+    for (const id of ['path_plan', 'roots_plan', 'markers_plan', 'ridge_plan']) {
       expect(CHALLENGE_CONTEXTS.find((c) => c.id === id)!.tiers.map((v) => v.grade)).toEqual([0, 1, 2, 3, 4, 5, 6]);
     }
   });

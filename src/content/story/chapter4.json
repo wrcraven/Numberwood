@@ -1,0 +1,1679 @@
+{
+  "schema_version": 1,
+  "chapter": "ch4_map",
+  "status": "proposed story data (role labels only, not approved canon)",
+  "npcs": [],
+  "npc_stations": [
+    {
+      "npc": "npc_field_mouse",
+      "flag": "chapter3_complete",
+      "position": [
+        60.4,
+        4,
+        21.4
+      ],
+      "facing": 1.6
+    },
+    {
+      "npc": "npc_hedgehog",
+      "flag": "path_started",
+      "position": [
+        66.5,
+        4,
+        22.4
+      ],
+      "facing": 3.1
+    },
+    {
+      "npc": "npc_crow",
+      "flag": "path_started",
+      "position": [
+        72.5,
+        4,
+        22.6
+      ],
+      "facing": 3.1
+    },
+    {
+      "npc": "npc_inventor",
+      "flag": "roots_heard",
+      "position": [
+        65.5,
+        4,
+        19.4
+      ],
+      "facing": 0.0
+    }
+  ],
+  "inspectables": [
+    {
+      "id": "poi_old_stump",
+      "position": [
+        62.5,
+        4,
+        20.5
+      ],
+      "radius": 1.6,
+      "action_label": "Look at the old stump"
+    },
+    {
+      "id": "poi_root_ridge",
+      "position": [
+        68.5,
+        4,
+        20.5
+      ],
+      "radius": 1.8,
+      "action_label": "Look at the root ridge"
+    },
+    {
+      "id": "poi_flower_patch",
+      "position": [
+        74.5,
+        4,
+        20.5
+      ],
+      "radius": 2.0,
+      "action_label": "Look at the giant wildflowers"
+    }
+  ],
+  "journal_entries": [
+    {
+      "id": "j_path_moved",
+      "kind": "observation",
+      "text": "The stones of the field mouse's path to the giant wildflowers were laid straight yesterday. This morning they bend round a long ridge in the grass."
+    },
+    {
+      "id": "j_root_ridge",
+      "kind": "observation",
+      "text": "The ridge is a big root moving just under the grass. It lifts the ground as it goes."
+    },
+    {
+      "id": "j_hedgehog_map",
+      "kind": "observation",
+      "text": "The hedgehog's map: the path runs 12 steps from the old stump to the flower patch. The ridge crosses it 6 steps along."
+    },
+    {
+      "id": "j_end_marker",
+      "kind": "observation",
+      "text": "A waymarker, 2 blocks high, now stands at the flower patch, the end of the path. Even if the path moves, the end stays found."
+    },
+    {
+      "id": "j_root_creaks",
+      "kind": "observation",
+      "text": "The roots creak and shift every 4 beats. The ground trembles a little each time."
+    },
+    {
+      "id": "j_two_rhythms",
+      "kind": "theory",
+      "text": "The roots keep their own time, every 4 beats, not every 3 like the chime-wings. On beat 12 the two meet."
+    },
+    {
+      "id": "j_markers_plan",
+      "kind": "observation",
+      "text": "Waymarkers every 4 steps, one at each end: at steps 0, 4, 8 and 12. The path is safe to walk even after the roots move."
+    },
+    {
+      "id": "j_crow_record",
+      "kind": "report",
+      "text": "The crow says the ridge has not moved at all, because she sat on it. Her record has the same number every morning."
+    },
+    {
+      "id": "j_mouse_record",
+      "kind": "report",
+      "text": "The field mouse's record of the ridge: 3, 5, 7, 9. She was counting her own steps, and they are small."
+    },
+    {
+      "id": "j_hedgehog_record",
+      "kind": "observation",
+      "text": "The hedgehog measured the ridge from the stump every morning: 3, 4, 5, 6 steps. It moves 1 step each morning."
+    },
+    {
+      "id": "j_ridge_predicted",
+      "kind": "theory",
+      "text": "If the ridge keeps moving 1 step a morning, tomorrow it surfaces at step 7. A flag marks the spot."
+    },
+    {
+      "id": "j_boundary_mark",
+      "kind": "observation",
+      "text": "The ridge surfaced right at the flag. Where it had been lay an old boundary stone, carved with a ring and three dots: the same mark again."
+    }
+  ],
+  "flags": [
+    "path_started",
+    "path_seen",
+    "ridge_seen",
+    "map_shown",
+    "path_plan_requested",
+    "path_plan_resolved",
+    "path_marked",
+    "roots_felt",
+    "roots_plan_requested",
+    "roots_plan_resolved",
+    "roots_heard",
+    "markers_started",
+    "markers_plan_requested",
+    "markers_plan_resolved",
+    "markers_built",
+    "ridge_records_started",
+    "crow_record",
+    "hedgehog_record",
+    "ridge_plan_requested",
+    "ridge_plan_resolved",
+    "flag_set",
+    "mark_on_boundary",
+    "chapter4_complete"
+  ],
+  "quests": [
+    {
+      "id": "q_map_01",
+      "title": "A path that moved",
+      "done_title": "The end is found",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "chapter3_complete",
+      "why_the_child_cares": "The field mouse wants giant wildflowers for the gathering table, but the path to them moved in the night.",
+      "stages": [
+        {
+          "id": "mouse",
+          "objective": "The field mouse has a new problem. Find her past the orchard, where the grass grows tall.",
+          "target": "npc_field_mouse"
+        },
+        {
+          "id": "stump",
+          "objective": "Look at the old stump, where the path starts.",
+          "target": "poi_old_stump"
+        },
+        {
+          "id": "ridge",
+          "objective": "Look at the ridge across the path.",
+          "target": "poi_root_ridge"
+        },
+        {
+          "id": "hedgehog",
+          "objective": "Ask the hedgehog about its map.",
+          "target": "npc_hedgehog"
+        },
+        {
+          "id": "plan",
+          "objective": "Work out the path at the giant wildflowers.",
+          "target": "poi_flower_patch"
+        },
+        {
+          "id": "build",
+          "objective": "Build the waymarker: fill the outlined spots with blocks. Then look at the flowers.",
+          "target": "poi_flower_patch"
+        },
+        {
+          "id": "done",
+          "objective": "The end of the path is marked. The hedgehog can hear something under the ground.",
+          "target": null
+        }
+      ],
+      "initial_stage": "mouse",
+      "reward_receipt_id": "rcpt_q_map_01_v1",
+      "completion": {
+        "stage": "build",
+        "project": "end_marker_01",
+        "challenge": "path_plan",
+        "event": "ev_path_marked",
+        "reward_xp": 40,
+        "requires": [
+          "learning_resolution",
+          "site_built"
+        ]
+      }
+    },
+    {
+      "id": "q_map_02",
+      "title": "The roots' rhythm",
+      "done_title": "Two rhythms",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "path_marked",
+      "why_the_child_cares": "The ground creaks and trembles, and the hedgehog wants to know if the roots keep time like the chime-wings.",
+      "stages": [
+        {
+          "id": "hedgehog",
+          "objective": "The hedgehog is listening to the ground. Go and talk to it.",
+          "target": "npc_hedgehog"
+        },
+        {
+          "id": "ridge",
+          "objective": "Feel the root ridge creak.",
+          "target": "poi_root_ridge"
+        },
+        {
+          "id": "plan",
+          "objective": "Work out the creaks at the root ridge.",
+          "target": "poi_root_ridge"
+        },
+        {
+          "id": "cups",
+          "objective": "Hang cups on the beats when the roots creak, then listen.",
+          "target": "poi_root_ridge"
+        },
+        {
+          "id": "done",
+          "objective": "The roots keep their own rhythm. The inventor has come to see the moving path.",
+          "target": null
+        }
+      ],
+      "initial_stage": "hedgehog",
+      "reward_receipt_id": "rcpt_q_map_02_v1",
+      "completion": {
+        "stage": "cups",
+        "project": "roots_board_01",
+        "challenge": "roots_plan",
+        "event": "ev_roots_heard",
+        "reward_xp": 40,
+        "requires": [
+          "learning_resolution",
+          "pattern_matched"
+        ]
+      }
+    },
+    {
+      "id": "q_map_03",
+      "title": "Safe waymarkers",
+      "done_title": "A path you can trust",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "roots_heard",
+      "why_the_child_cares": "Everyone will walk this path to the gathering, and waymarkers keep it safe even when the roots move it.",
+      "stages": [
+        {
+          "id": "inventor",
+          "objective": "The inventor has an idea for the path. Go and hear it.",
+          "target": "npc_inventor"
+        },
+        {
+          "id": "stump",
+          "objective": "Look at the path from the old stump.",
+          "target": "poi_old_stump"
+        },
+        {
+          "id": "plan",
+          "objective": "Work out the waymarkers at the old stump.",
+          "target": "poi_old_stump"
+        },
+        {
+          "id": "build",
+          "objective": "Build the waymarkers: fill every outlined spot with a block. Then look from the stump.",
+          "target": "poi_old_stump"
+        },
+        {
+          "id": "done",
+          "objective": "The path is marked all the way. The field mouse and the crow have written down where the ridge goes.",
+          "target": null
+        }
+      ],
+      "initial_stage": "inventor",
+      "reward_receipt_id": "rcpt_q_map_03_v1",
+      "completion": {
+        "stage": "build",
+        "project": "path_markers_01",
+        "challenge": "markers_plan",
+        "event": "ev_markers_built",
+        "reward_xp": 40,
+        "requires": [
+          "learning_resolution",
+          "site_built"
+        ]
+      }
+    },
+    {
+      "id": "q_map_04",
+      "title": "Records that disagree",
+      "done_title": "Chapter 4 complete",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "markers_built",
+      "why_the_child_cares": "Three friends wrote down where the ridge was, and their records disagree. Which one can tell where it will go next?",
+      "stages": [
+        {
+          "id": "mouse",
+          "objective": "The field mouse has a record of the ridge. Ask to see it.",
+          "target": "npc_field_mouse"
+        },
+        {
+          "id": "crow",
+          "objective": "The crow has a record too. Ask her.",
+          "target": "npc_crow"
+        },
+        {
+          "id": "hedgehog",
+          "objective": "Now see what the hedgehog measured.",
+          "target": "npc_hedgehog"
+        },
+        {
+          "id": "plan",
+          "objective": "Work out where the ridge goes next, at the root ridge.",
+          "target": "poi_root_ridge"
+        },
+        {
+          "id": "build",
+          "objective": "Place a flag where the ridge will surface tomorrow: fill the outlined spot. Then look at the ridge.",
+          "target": "poi_root_ridge"
+        },
+        {
+          "id": "mark",
+          "objective": "Morning has come. Go and look at the root ridge.",
+          "target": "poi_root_ridge"
+        },
+        {
+          "id": "done",
+          "objective": "Chapter 4 is complete! Build on your meadow, walk the marked path, and visit your friends. More adventures are on the way.",
+          "target": null
+        }
+      ],
+      "initial_stage": "mouse",
+      "reward_receipt_id": "rcpt_q_map_04_v1",
+      "completion": {
+        "stage": "build",
+        "project": "ridge_flag_01",
+        "challenge": "ridge_plan",
+        "event": "ev_flag_set",
+        "reward_xp": 40,
+        "requires": [
+          "learning_resolution",
+          "site_built"
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_rec_mouse",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "mouse"
+        ],
+        "flags_all": [
+          "markers_built"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "I have been keeping a record of the ridge, every morning. Look: 3, 5, 7, 9."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "If that is right, it is running away from us!"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "ridge_records_started"
+        ],
+        "add_journal": [
+          "j_mouse_record"
+        ],
+        "advance_if": {
+          "quest": "q_map_04",
+          "from": [
+            "mouse"
+          ],
+          "to": "crow"
+        }
+      }
+    },
+    {
+      "id": "t_rec_crow",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "crow"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "Nonsense. The ridge has not moved at all. I sat on it every morning, and I did not move."
+        },
+        {
+          "speaker": "npc_crow",
+          "text": "My record says the same number every day. Very reliable."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "crow_record"
+        ],
+        "add_journal": [
+          "j_crow_record"
+        ],
+        "advance_if": {
+          "quest": "q_map_04",
+          "from": [
+            "crow"
+          ],
+          "to": "hedgehog"
+        }
+      }
+    },
+    {
+      "id": "t_rec_hedgehog",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "hedgehog"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "I measured from the stump each morning, with the same stride every time: 3, 4, 5, 6."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "The mouse counted her own little steps. The crow rode the ridge along with her."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Let us work out where it goes next, and mark the spot."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "hedgehog_record"
+        ],
+        "add_journal": [
+          "j_hedgehog_record"
+        ],
+        "advance_if": {
+          "quest": "q_map_04",
+          "from": [
+            "hedgehog"
+          ],
+          "to": "plan"
+        }
+      }
+    },
+    {
+      "id": "t_rec_mouse_wait",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "crow",
+          "hedgehog",
+          "plan",
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Three records, three answers. They cannot all be right."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_rec_crow_wait",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "hedgehog",
+          "plan",
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "If the ridge moved, then so did I. I am not sure how I feel about that."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_rec_hedgehog_wait",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "plan",
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "1 step each morning. Where will it be tomorrow?"
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_rec_inventor",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "mouse",
+          "crow",
+          "hedgehog",
+          "plan",
+          "build"
+        ],
+        "flags_all": [
+          "markers_built"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "A moving ridge! If only I could get it to pull a cart."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_ridge_plan",
+      "target": "poi_root_ridge",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "plan"
+        ],
+        "flags_none": [
+          "ridge_plan_requested"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "This morning the ridge is at step 6 from the stump. It moves 1 step each morning."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "ridge_plan_requested"
+        ],
+        "request_challenge": "ridge_plan"
+      }
+    },
+    {
+      "id": "t_ridge_plan_again",
+      "target": "poi_root_ridge",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "plan"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "3, 4, 5, 6: one step each morning."
+        }
+      ],
+      "effects": {
+        "request_challenge": "ridge_plan"
+      }
+    },
+    {
+      "id": "t_ridge_flag",
+      "target": "poi_root_ridge",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "A little flag stands at step 7, where the ridge should surface tomorrow."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Now we wait for morning."
+        }
+      ],
+      "effects": {
+        "complete_quest": "q_map_04"
+      }
+    },
+    {
+      "id": "t_ridge_mark",
+      "target": "poi_root_ridge",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "mark"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Morning. The ridge has moved on, and it surfaced right at the flag."
+        },
+        {
+          "speaker": null,
+          "text": "Where it lay yesterday, the grass has parted around an old boundary stone. On top is a ring with three dots."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "The same mark again. Whoever set this stone knew the roots would move, and marked where."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "mark_on_boundary",
+          "chapter4_complete"
+        ],
+        "add_journal": [
+          "j_boundary_mark"
+        ],
+        "advance_if": {
+          "quest": "q_map_04",
+          "from": [
+            "mark"
+          ],
+          "to": "done"
+        }
+      }
+    },
+    {
+      "id": "t_ridge_done",
+      "target": "poi_root_ridge",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The ridge creaks on, one step a morning. The old boundary stone shows its ring with three dots."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_map_mouse_done",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "mark",
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Giant wildflowers for the gathering, and a path that cannot get lost. Thank you!"
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_map_hedgehog_done",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "mark",
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Five marks now, and each one where something keeps time. I wonder who left them."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_map_crow_done",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "mark",
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "I always said the ridge would end up there. Well, I say it now."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_map_inventor_done",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_map_04",
+        "stage_in": [
+          "mark",
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "Waymarkers, flags, records. You are a proper surveyor now."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_markers_inventor",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_map_03",
+        "stage_in": [
+          "inventor"
+        ],
+        "flags_all": [
+          "roots_heard"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "The whole village will walk this path to the gathering. We cannot have it wandering off."
+        },
+        {
+          "speaker": "npc_inventor",
+          "text": "Waymarkers! One every 4 steps, from the stump right to the flowers. Then nobody gets lost."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "markers_started"
+        ],
+        "advance_if": {
+          "quest": "q_map_03",
+          "from": [
+            "inventor"
+          ],
+          "to": "stump"
+        }
+      }
+    },
+    {
+      "id": "t_markers_inventor_wait",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_map_03",
+        "stage_in": [
+          "stump",
+          "plan",
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "One every 4 steps, and one at each end."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_markers_stump",
+      "target": "poi_old_stump",
+      "when": {
+        "quest": "q_map_03",
+        "stage_in": [
+          "stump"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "From the old stump the path runs 12 steps east to the giant wildflowers."
+        },
+        {
+          "speaker": null,
+          "text": "One waymarker already stands at the far end."
+        }
+      ],
+      "effects": {
+        "advance_if": {
+          "quest": "q_map_03",
+          "from": [
+            "stump"
+          ],
+          "to": "plan"
+        }
+      }
+    },
+    {
+      "id": "t_markers_plan",
+      "target": "poi_old_stump",
+      "when": {
+        "quest": "q_map_03",
+        "stage_in": [
+          "plan"
+        ],
+        "flags_none": [
+          "markers_plan_requested"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "A waymarker every 4 steps along 12 steps, with one at each end. How many is that?"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "markers_plan_requested"
+        ],
+        "request_challenge": "markers_plan"
+      }
+    },
+    {
+      "id": "t_markers_plan_again",
+      "target": "poi_old_stump",
+      "when": {
+        "quest": "q_map_03",
+        "stage_in": [
+          "plan"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "12 steps, a waymarker every 4, one at each end."
+        }
+      ],
+      "effects": {
+        "request_challenge": "markers_plan"
+      }
+    },
+    {
+      "id": "t_markers_check",
+      "target": "poi_old_stump",
+      "when": {
+        "quest": "q_map_03",
+        "stage_in": [
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Waymarkers stand every 4 steps, from the stump to the flowers."
+        },
+        {
+          "speaker": "npc_inventor",
+          "text": "Even if the roots push the stones about, the markers stay put. Excellent work."
+        }
+      ],
+      "effects": {
+        "complete_quest": "q_map_03"
+      }
+    },
+    {
+      "id": "t_markers_done",
+      "target": "poi_old_stump",
+      "when": {
+        "quest": "q_map_03",
+        "stage_in": [
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Four waymarkers mark the path, 4 steps apart."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_markers_mouse",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_map_03",
+        "stage_in": [
+          "inventor",
+          "stump",
+          "plan",
+          "build",
+          "done"
+        ],
+        "flags_all": [
+          "roots_heard"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "I keep a record of the ridge every morning. It is very scientific."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_markers_hedgehog",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_map_03",
+        "stage_in": [
+          "inventor",
+          "stump",
+          "plan",
+          "build",
+          "done"
+        ],
+        "flags_all": [
+          "roots_heard"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Every 4 beats, the roots creak. I keep hearing it."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_markers_crow",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_map_03",
+        "stage_in": [
+          "inventor",
+          "stump",
+          "plan",
+          "build",
+          "done"
+        ],
+        "flags_all": [
+          "roots_heard"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "I am keeping a record too. Mine is the best one."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_roots_hedgehog",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_map_02",
+        "stage_in": [
+          "hedgehog"
+        ],
+        "flags_all": [
+          "path_marked"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Put your paw on the ground. Can you feel it? Creak, and a little shiver."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "I brought the beat board. Let us listen at the ridge."
+        }
+      ],
+      "effects": {
+        "advance_if": {
+          "quest": "q_map_02",
+          "from": [
+            "hedgehog"
+          ],
+          "to": "ridge"
+        }
+      }
+    },
+    {
+      "id": "t_roots_hedgehog_wait",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_map_02",
+        "stage_in": [
+          "ridge",
+          "plan",
+          "cups"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Listen at the ridge. Creak, wait, wait, wait, creak."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_roots_ridge_first",
+      "target": "poi_root_ridge",
+      "when": {
+        "quest": "q_map_02",
+        "stage_in": [
+          "ridge"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The ridge creaks, and the grass on top of it shivers and shifts a little."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "It waits longer than the chime-wings do. Let us count."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "roots_felt"
+        ],
+        "add_journal": [
+          "j_root_creaks"
+        ],
+        "advance_if": {
+          "quest": "q_map_02",
+          "from": [
+            "ridge"
+          ],
+          "to": "plan"
+        }
+      }
+    },
+    {
+      "id": "t_roots_plan",
+      "target": "poi_root_ridge",
+      "when": {
+        "quest": "q_map_02",
+        "stage_in": [
+          "plan"
+        ],
+        "flags_none": [
+          "roots_plan_requested"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "12 bells on the board, one for each beat. When do the roots creak?"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "roots_plan_requested"
+        ],
+        "request_challenge": "roots_plan"
+      }
+    },
+    {
+      "id": "t_roots_plan_again",
+      "target": "poi_root_ridge",
+      "when": {
+        "quest": "q_map_02",
+        "stage_in": [
+          "plan"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "12 beats on the board. Count the waits between the creaks."
+        }
+      ],
+      "effects": {
+        "request_challenge": "roots_plan"
+      }
+    },
+    {
+      "id": "t_roots_listen",
+      "target": "poi_root_ridge",
+      "when": {
+        "quest": "q_map_02",
+        "stage_in": [
+          "cups"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Beat 4, beat 8, beat 12: the cups ring with every creak.",
+          "cue": "chime"
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Every 4 beats. Not every 3, like the chime-wings. The roots keep their own time."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "But on beat 12, both rhythms land together."
+        }
+      ],
+      "effects": {
+        "complete_quest": "q_map_02"
+      }
+    },
+    {
+      "id": "t_roots_mouse",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_map_02",
+        "stage_in": [
+          "hedgehog",
+          "ridge",
+          "plan",
+          "cups",
+          "done"
+        ],
+        "flags_all": [
+          "path_marked"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "At least I can find my flowers now. Even if the path wiggles."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_roots_crow",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_map_02",
+        "stage_in": [
+          "hedgehog",
+          "ridge",
+          "plan",
+          "cups",
+          "done"
+        ],
+        "flags_all": [
+          "path_marked"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "Roots that creak? Probably snoring."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_path_mouse",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_map_01",
+        "stage_in": [
+          "mouse"
+        ],
+        "flags_all": [
+          "chapter3_complete"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "I want giant wildflowers for the gathering table. Yesterday I laid a straight stone path to them."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "This morning it is all bent! Paths do not move. Do they?"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "path_started"
+        ],
+        "add_journal": [
+          "j_path_moved"
+        ],
+        "advance_if": {
+          "quest": "q_map_01",
+          "from": [
+            "mouse"
+          ],
+          "to": "stump"
+        }
+      }
+    },
+    {
+      "id": "t_path_mouse_wait",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_map_01",
+        "stage_in": [
+          "stump",
+          "ridge",
+          "hedgehog",
+          "plan",
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Straight yesterday, bent today. I am sure of it."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_path_stump",
+      "target": "poi_old_stump",
+      "when": {
+        "quest": "q_map_01",
+        "stage_in": [
+          "stump"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The path starts at an old stump. Its stones run east, then bend round a long bump in the grass."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "path_seen"
+        ],
+        "advance_if": {
+          "quest": "q_map_01",
+          "from": [
+            "stump"
+          ],
+          "to": "ridge"
+        }
+      }
+    },
+    {
+      "id": "t_path_ridge",
+      "target": "poi_root_ridge",
+      "when": {
+        "quest": "q_map_01",
+        "stage_in": [
+          "ridge"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "A long ridge crosses the path. Under the grass, something big and woody presses up: a root."
+        },
+        {
+          "speaker": null,
+          "text": "The stones beside it have been pushed out of line."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "ridge_seen"
+        ],
+        "add_journal": [
+          "j_root_ridge"
+        ],
+        "advance_if": {
+          "quest": "q_map_01",
+          "from": [
+            "ridge"
+          ],
+          "to": "hedgehog"
+        }
+      }
+    },
+    {
+      "id": "t_path_hedgehog",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_map_01",
+        "stage_in": [
+          "hedgehog"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "This is the edge of the wandering grasslands. The roots out here move, and the paths move with them."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "I made a map. The path runs from the stump to the flowers, and the ridge crosses it halfway."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "If we mark where the path ends, it cannot get lost, however it bends."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "map_shown"
+        ],
+        "add_journal": [
+          "j_hedgehog_map"
+        ],
+        "advance_if": {
+          "quest": "q_map_01",
+          "from": [
+            "hedgehog"
+          ],
+          "to": "plan"
+        }
+      }
+    },
+    {
+      "id": "t_path_hedgehog_wait",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_map_01",
+        "stage_in": [
+          "plan",
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "A waymarker at the end of the path, by the flowers."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_path_crow",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_map_01",
+        "stage_in": [
+          "ridge",
+          "hedgehog",
+          "plan",
+          "build",
+          "done"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "The path moved because it was bored. I would be."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_path_plan",
+      "target": "poi_flower_patch",
+      "when": {
+        "quest": "q_map_01",
+        "stage_in": [
+          "plan"
+        ],
+        "flags_none": [
+          "path_plan_requested"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Giant wildflowers, taller than the field mouse, nod at the end of the path."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "First, how long is the path from the stump?"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "path_plan_requested"
+        ],
+        "request_challenge": "path_plan"
+      }
+    },
+    {
+      "id": "t_path_plan_again",
+      "target": "poi_flower_patch",
+      "when": {
+        "quest": "q_map_01",
+        "stage_in": [
+          "plan"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "From the stump to the flowers, step by step."
+        }
+      ],
+      "effects": {
+        "request_challenge": "path_plan"
+      }
+    },
+    {
+      "id": "t_path_check",
+      "target": "poi_flower_patch",
+      "when": {
+        "quest": "q_map_01",
+        "stage_in": [
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "A waymarker stands at the end of the path, 12 steps from the stump."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Now I can always find my flowers, whichever way the path bends."
+        }
+      ],
+      "effects": {
+        "complete_quest": "q_map_01"
+      }
+    },
+    {
+      "id": "t_flowers_after",
+      "target": "poi_flower_patch",
+      "when": {
+        "flags_all": [
+          "path_marked"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Giant wildflowers sway beside the waymarker."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_stump_after",
+      "target": "poi_old_stump",
+      "when": {
+        "flags_all": [
+          "path_marked"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The path starts here, at the old stump."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_ridge_after",
+      "target": "poi_root_ridge",
+      "when": {
+        "flags_all": [
+          "path_marked"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The root ridge lies across the path, creaking now and then."
+        }
+      ],
+      "effects": {}
+    }
+  ],
+  "challenges": [
+    {
+      "id": "path_plan",
+      "quest": "q_map_01",
+      "stage": "plan",
+      "resolved_event": "ev_path_plan_resolved"
+    },
+    {
+      "id": "roots_plan",
+      "quest": "q_map_02",
+      "stage": "plan",
+      "resolved_event": "ev_roots_plan_resolved"
+    },
+    {
+      "id": "markers_plan",
+      "quest": "q_map_03",
+      "stage": "plan",
+      "resolved_event": "ev_markers_plan_resolved"
+    },
+    {
+      "id": "ridge_plan",
+      "quest": "q_map_04",
+      "stage": "plan",
+      "resolved_event": "ev_ridge_plan_resolved"
+    }
+  ],
+  "encounters": [],
+  "events": [
+    {
+      "id": "ev_path_plan_resolved",
+      "effects": {
+        "set_stage": {
+          "quest": "q_map_01",
+          "stage": "build"
+        },
+        "add_flags": [
+          "path_plan_resolved"
+        ]
+      }
+    },
+    {
+      "id": "ev_path_marked",
+      "effects": {
+        "set_stage": {
+          "quest": "q_map_01",
+          "stage": "done"
+        },
+        "add_flags": [
+          "path_marked"
+        ],
+        "add_journal": [
+          "j_end_marker"
+        ]
+      }
+    },
+    {
+      "id": "ev_roots_plan_resolved",
+      "effects": {
+        "set_stage": {
+          "quest": "q_map_02",
+          "stage": "cups"
+        },
+        "add_flags": [
+          "roots_plan_resolved"
+        ]
+      }
+    },
+    {
+      "id": "ev_roots_heard",
+      "effects": {
+        "set_stage": {
+          "quest": "q_map_02",
+          "stage": "done"
+        },
+        "add_flags": [
+          "roots_heard"
+        ],
+        "add_journal": [
+          "j_two_rhythms"
+        ]
+      }
+    },
+    {
+      "id": "ev_markers_plan_resolved",
+      "effects": {
+        "set_stage": {
+          "quest": "q_map_03",
+          "stage": "build"
+        },
+        "add_flags": [
+          "markers_plan_resolved"
+        ]
+      }
+    },
+    {
+      "id": "ev_markers_built",
+      "effects": {
+        "set_stage": {
+          "quest": "q_map_03",
+          "stage": "done"
+        },
+        "add_flags": [
+          "markers_built"
+        ],
+        "add_journal": [
+          "j_markers_plan"
+        ]
+      }
+    },
+    {
+      "id": "ev_ridge_plan_resolved",
+      "effects": {
+        "set_stage": {
+          "quest": "q_map_04",
+          "stage": "build"
+        },
+        "add_flags": [
+          "ridge_plan_resolved"
+        ]
+      }
+    },
+    {
+      "id": "ev_flag_set",
+      "effects": {
+        "set_stage": {
+          "quest": "q_map_04",
+          "stage": "mark"
+        },
+        "add_flags": [
+          "flag_set"
+        ],
+        "add_journal": [
+          "j_ridge_predicted"
+        ]
+      }
+    }
+  ],
+  "walkers": [],
+  "companions": []
+}

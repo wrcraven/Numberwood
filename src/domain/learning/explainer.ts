@@ -32,7 +32,7 @@ const range = (from: number, to: number) => Array.from({ length: Math.max(0, to 
 
 /** Returns null when this kind of question has no explainer yet (the hints still apply). */
 export function explainerFor(v: VariantInstance): Explainer | null {
-  const orchard = orchardExplainer(v);
+  const orchard = orchardExplainer(v) ?? mapExplainer(v);
   if (orchard) return orchard;
   const rep = v.representation;
   if (rep.kind === 'line') {
@@ -513,4 +513,70 @@ export function checkExplainer(v: VariantInstance, e: Explainer): string[] {
     for (const s of e.steps) if (s.kind === 'hops' && s.hops.some((h) => h < 0 || h >= jumps)) errors.push(`${v.templateId}: jump out of range`);
   }
   return errors;
+}
+
+/** Chapter 4's questions: the path, the roots, the waymarkers and the ridge (no step says the answer). */
+function mapExplainer(v: VariantInstance): Explainer | null {
+  const say = (text: string): ExplainStep => ({ kind: 'say', text });
+  const ask = (text: string): ExplainStep => ({ kind: 'ask', text });
+  switch (v.templateId) {
+    case 'count_path_steps':
+      return { title: 'Counting steps', steps: [say('The line starts at 0, at the old stump.'), say('Every jump is one step along the path. Touch each jump once and say one number.'), ask('What number did you say last? That is how many steps.')] };
+    case 'path_two_parts':
+      return { title: 'Counting on', steps: [say('Start with the steps up to the ridge. Hold that number in your head.'), say('Count on the steps from the ridge to the flowers, one number at a time.'), ask('What number do you say last? That is the whole path.')] };
+    case 'path_grew_longer':
+      return { title: 'Longer means more', steps: [say('The path got longer, so the new length is more than the old one.'), say('Add the extra steps to the old length.'), ask('How many steps long is the path now?')] };
+    case 'map_squares':
+      return { title: 'Squares on the map', steps: [say('Every square on the map stands for the same number of steps.'), say('Add that number once for each square the path crosses, or multiply.'), ask('How many steps is that in all?')] };
+    case 'path_times_as_long':
+      return { title: 'Times as long', steps: [say('"Times as long" means the short stretch, again and again.'), say('Multiply the short stretch by how many times.'), ask('How many steps long is the whole path?')] };
+    case 'path_on_grid':
+      return { title: 'Distance on a grid', steps: [say('Both points have the same second number, so the path runs straight along.'), say('Take the smaller first number away from the bigger one.'), ask('How many steps apart are they?')] };
+    case 'path_across_zero':
+      return { title: 'Across zero', steps: [say('Count the steps from the stump up to 0. A distance is never below zero.'), say('Then count the steps from 0 on to the flower patch.'), ask('Add the two parts. How many steps apart are they?')] };
+    case 'count_creaks':
+      return { title: 'Counting the creaks', steps: [say('Every jump on the line ends in one creak.'), say('Touch each jump once and say one number for it.'), ask('How many jumps? Each jump is one creak.')] };
+    case 'next_creak':
+      return { title: 'Counting on', steps: [say('Put your finger on the first creak.'), say('Count on one number for each beat the roots wait.'), ask('Which number do you stop on? That is the next creak.')] };
+    case 'creaks_skip_count':
+      return { title: 'Skip-counting', steps: [say('Each creak comes the same number of beats after the last one.'), say('Jump that many on from the last creak you know.'), ask('Where do you land?')] };
+    case 'creaks_divide':
+      return { title: 'How many jumps fit?', steps: [say('Cut the board into equal waits, one wait for each creak.'), say('Jump along the board, one wait at a time, until you reach the end.'), ask('How many jumps did you make?')] };
+    case 'creak_meets_chime':
+      return { title: 'Two lists', steps: [say('Write the beats the roots creak on, skip-counting by their wait.'), say('Under it, write the beats the chime-wings chime on.'), ask('What is the first number in both lists?')] };
+    case 'creak_pattern':
+      return { title: 'Finding the rule', steps: [say('Divide each beat by its creak number.'), say('You get the same number each time. That is the rule.'), ask('Use the rule on creak number three. Which beat is it?')] };
+    case 'beats_per_creak':
+      return { title: 'Beats for one creak', steps: [say('Share the beats equally between the creaks.'), say('A rate per creak means divide by the number of creaks.'), ask('How many beats for each creak?')] };
+    case 'count_marker_spots':
+      return { title: 'Counting the spots', steps: [say('A waymarker goes on every number under the line.'), say('Start at 0, the stump: that one counts too.'), ask('How many numbers are there?')] };
+    case 'markers_still_to_build':
+      return { title: 'Taking away', steps: [say('Start with all the waymarkers the path needs.'), say('Take away the one already standing at the flower patch.'), ask('How many are left to build?')] };
+    case 'marker_skip_count':
+      return { title: 'Skip-counting', steps: [say('Each waymarker is the same number of steps after the last one.'), say('Jump that many on from the last one in the list.'), ask('Where do you land? That is the last waymarker.')] };
+    case 'gaps_and_markers':
+      return { title: 'Gaps and posts', steps: [say('First find how many equal gaps fit in the path: divide.'), say('A waymarker stands at the start of every gap, and one more at the very end.'), ask('So how many waymarkers?')] };
+    case 'marker_blocks':
+      return { title: 'Two steps', steps: [say('First, how many waymarkers are still to build? Leave out the one already standing.'), say('Then, each needs the same number of blocks: multiply.'), ask('How many blocks must you place?')] };
+    case 'marker_positions':
+      return { title: 'Following the rule', steps: [say('Waymarker one is at the stump, step 0.'), say('Each waymarker after that adds the same jump.'), ask('Count the jumps to waymarker three. Which step is it at?')] };
+    case 'marker_formula':
+      return { title: 'Using a formula', steps: [say('Put the path length in place of s.'), say('Divide first, then add one.'), ask('What is w?')] };
+    case 'count_on_ridge':
+      return { title: 'Counting on', steps: [say('Put your finger on the number line where the ridge is today.'), say('Tomorrow it moves one step on, away from the stump.'), ask('Which number is one jump on?')] };
+    case 'ridge_plus_one':
+      return { title: 'One more', steps: [say('Adding one gives the next counting number.'), say('Start where the ridge is today and say the next number.'), ask('Where will the ridge be tomorrow?')] };
+    case 'ridge_moved_so_far':
+      return { title: 'How far it moved', steps: [say('Put your finger on the first morning on the number line.'), say('Count the jumps up to this morning.'), ask('How many jumps? That is how far the ridge moved.')] };
+    case 'ridge_sequence':
+      return { title: 'Finding the pattern', steps: [say('Look at two numbers side by side. How much bigger is the second?'), say('Check that it is the same each time.'), ask('Add that much to the last number. What comes next?')] };
+    case 'records_disagree':
+      return { title: 'Which rule fits?', steps: [say('Write the rule\'s numbers: start where it says, and add one each time.'), say('They match the hedgehog\'s record. The mouse\'s record grows faster.'), ask('Keep going until you have five numbers. What is the fifth?')] };
+    case 'ridge_points':
+      return { title: 'Points in a line', steps: [say('From one point to the next, the morning goes up by one.'), say('Look how much the step goes up each time.'), ask('Go one more across and the same up. What is the step?')] };
+    case 'ridge_rule':
+      return { title: 'Using the rule', steps: [say('Check the rule with one morning from the record: it works.'), say('Now put the new morning in place of m.'), ask('Add. What is s?')] };
+    default:
+      return null;
+  }
 }

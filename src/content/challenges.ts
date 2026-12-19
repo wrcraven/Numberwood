@@ -5,11 +5,11 @@
  * real deck, energy or water. Tier = starting grade (0 = kindergarten).
  */
 import type { ChallengeContext } from '../domain/learning/challenge.ts';
-import { beatVariants, bedVariants, bridgeVariants, fairVariants, knockVariants, orchardVariants, postVariants, recordVariants, surgeVariants, byGrade, dialVariants, wheelVariants } from '../domain/learning/sliceVariants.ts';
+import { beatVariants, bedVariants, bridgeVariants, fairVariants, knockVariants, markerVariants, pathVariants, ridgeVariants, rootVariants, orchardVariants, postVariants, recordVariants, surgeVariants, byGrade, dialVariants, wheelVariants } from '../domain/learning/sliceVariants.ts';
 import { chimeBeats } from '../domain/magic/rhythm.ts';
-import { CHIME_RHYTHM, CROW_TAPS, ORCHARD_FAIR, ORCHARD_ROWS, RECORD_RHYTHM, SHUTTER_RHYTHM, SLUICE_RHYTHM, WHEEL_DEVICE } from './devices.ts';
+import { CHIME_RHYTHM, CROW_TAPS, ORCHARD_FAIR, ORCHARD_ROWS, RECORD_RHYTHM, ROOT_RHYTHM, SHUTTER_RHYTHM, SLUICE_RHYTHM, WHEEL_DEVICE } from './devices.ts';
 import { REGULATOR, REGULATOR_DIAL } from './encounters.ts';
-import { ORCHARD_BEDS, SECOND_POST, WOODLAND } from './woodland.ts';
+import { GRASS_EDGE, ORCHARD_BEDS, SECOND_POST, WOODLAND } from './woodland.ts';
 
 export const BRIDGE_SOURCE_ENERGY = 12;
 export const BRIDGE_RATIO: readonly [number, number] = [1, 2];
@@ -136,4 +136,32 @@ export const FAIR_PLAN: ChallengeContext = {
   energyConfiguration: ORCHARD_FAIR.shares,
 };
 
-export const CHALLENGE_CONTEXTS: readonly ChallengeContext[] = [BRIDGE_PLAN, WHEEL_PLAN, REGULATOR_DRAW, LISTEN_PLAN, KNOCK_PLAN, POST_PLAN, RECORD_PLAN, ORCHARD_PLAN, BEDS_PLAN, SURGE_PLAN, FAIR_PLAN];
+/** Chapter 4, quest 1: the field mouse's path is 12 steps long; the end waymarker goes at the flower patch. */
+export const PATH_PLAN: ChallengeContext = {
+  id: 'path_plan', version: 1, title: 'A path that moved',
+  ...byGrade(pathVariants({ steps: GRASS_EDGE.steps, ridgeStep: GRASS_EDGE.ridgeStep, perSquare: 3 })),
+  energyConfiguration: [GRASS_EDGE.steps],
+};
+
+/** Chapter 4, quest 2: the roots creak every 4 beats on the 12-beat board. */
+export const ROOTS_PLAN: ChallengeContext = {
+  id: 'roots_plan', version: 1, title: "The roots' rhythm",
+  ...byGrade(rootVariants({ beats: ROOT_RHYTHM.beats, every: ROOT_RHYTHM.every, chimeEvery: CHIME_RHYTHM.every })),
+  energyConfiguration: chimeBeats(ROOT_RHYTHM),
+};
+
+/** Chapter 4, quest 3: waymarkers every 4 steps, both ends included. */
+export const MARKERS_PLAN: ChallengeContext = {
+  id: 'markers_plan', version: 1, title: 'Safe waymarkers',
+  ...byGrade(markerVariants({ steps: GRASS_EDGE.steps, every: GRASS_EDGE.markerEvery, height: GRASS_EDGE.markerHeight })),
+  energyConfiguration: [0, 4, 8, 12],
+};
+
+/** Chapter 4, quest 4: the ridge moved 1 step each morning (3, 4, 5, 6); it surfaces at step 7 next. */
+export const RIDGE_PLAN: ChallengeContext = {
+  id: 'ridge_plan', version: 1, title: 'Records that disagree',
+  ...byGrade(ridgeVariants({ mornings: [GRASS_EDGE.ridgeStep - 3, GRASS_EDGE.ridgeStep - 2, GRASS_EDGE.ridgeStep - 1, GRASS_EDGE.ridgeStep] })),
+  energyConfiguration: [GRASS_EDGE.ridgeStep + 1],
+};
+
+export const CHALLENGE_CONTEXTS: readonly ChallengeContext[] = [BRIDGE_PLAN, WHEEL_PLAN, REGULATOR_DRAW, LISTEN_PLAN, KNOCK_PLAN, POST_PLAN, RECORD_PLAN, ORCHARD_PLAN, BEDS_PLAN, SURGE_PLAN, FAIR_PLAN, PATH_PLAN, ROOTS_PLAN, MARKERS_PLAN, RIDGE_PLAN];

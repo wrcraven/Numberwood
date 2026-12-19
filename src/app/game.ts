@@ -6,7 +6,7 @@ import { BASIC_MATERIAL_IDS, MATERIAL_BY_ID } from '../content/materials.ts';
 import { paintName, PALETTE_IDS } from '../content/palette.ts';
 import { PIECE_BY_ID } from '../content/catalog.ts';
 import type { CompanionDef } from '../domain/narrative/story.ts';
-import { BANK, NORTH_BANK_Z, PLANK_STACK, PLOT, orchardBedCells, secondPostCells } from '../content/woodland.ts';
+import { BANK, GRASS_EDGE, NORTH_BANK_Z, PLANK_STACK, PLOT, orchardBedCells, secondPostCells } from '../content/woodland.ts';
 import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, LISTENING_STATION, REGULATOR_QUEST, STORY, WHEEL_QUEST } from '../content/story.ts';
 import {
   applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, npcPlace, questOpen,
@@ -15,7 +15,7 @@ import {
 import { activeQuest, completeQuest, encounterAllowed, questDone, type CompletionFacts, type CompletionResult, type Missing } from '../domain/narrative/completion.ts';
 import { initialProgress, type ProgressState, type Receipt } from '../domain/progress/progress.ts';
 import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, CHALLENGE_CONTEXTS, LISTEN_PLAN, WHEEL_PLAN } from '../content/challenges.ts';
-import { BOARDS, BUILD_SITES, GATE_SETS, type GateSetDef, CHIME_RHYTHM, ORCHARD_BEDS_PROJECT, ORCHARD_FAIR, SLUICE_RHYTHM, SECOND_POST_PROJECT, SHUTTER_RHYTHM, WHEEL_DEVICE, type BoardDef, type BuildSiteDef } from '../content/devices.ts';
+import { BOARDS, BUILD_SITES, GATE_SETS, type GateSetDef, CHIME_RHYTHM, END_MARKER_PROJECT, PATH_MARKERS_PROJECT, RIDGE_FLAG_PROJECT, ROOT_RHYTHM, ORCHARD_BEDS_PROJECT, ORCHARD_FAIR, SLUICE_RHYTHM, SECOND_POST_PROJECT, SHUTTER_RHYTHM, WHEEL_DEVICE, type BoardDef, type BuildSiteDef } from '../content/devices.ts';
 import { boardFeedback, checkBoard, chimeBeats, cupSteps, emptyBoard, toggleBeat, type BoardCheck } from '../domain/magic/rhythm.ts';
 import { ENCOUNTERS, REGULATOR } from '../content/encounters.ts';
 import {
@@ -170,6 +170,16 @@ export interface OrchardView {
   readonly mark: boolean;
   /** while the beds are being built: for each bed cell, whether it still needs a block */
   readonly outline: readonly boolean[];
+}
+
+/** The grassland edge as the view draws it (chapter 4). */
+export interface GrassView {
+  readonly ridgeStep: number;
+  readonly creakEvery: number | null;
+  /** end marker, path markers, flag: for each cell, whether it still needs a block (all false when no outline) */
+  readonly outline: readonly boolean[];
+  readonly pennant: boolean;
+  readonly boundary: boolean;
 }
 
 /** The second listening post as the view draws it (chapter 2, quest 3). */
@@ -875,6 +885,56 @@ export class Game {
     return this.story.flags.includes('chapter3_complete');
   }
 
+  /** Test builds only: fill a build site's cells with timber, with the game's own build rules (standing at x, z). */
+  private buildSiteForTest(site: BuildSiteDef, x: number, z: number): boolean {
+    this.placeAvatarForTest(x, z);
+    for (const cell of site.cells()) {
+      if (this.world.edits.has(cellKey(cell as Vec3i))) continue;
+      const r = applyEdit(this.world, { type: 'place', commandId: `test-${site.id}-${cellKey(cell as Vec3i)}`, expectedRevision: this.world.revision, cell: cell as Vec3i, material: 'timber', rotation: 0 }, this.buildContext());
+      if (r.kind !== 'applied') return false;
+      this.world = r.state;
+    }
+    this.events.worldChanged(this.world);
+    return true;
+  }
+
+  /** Test builds only: chapter 4's first quest (after chapter 3): mouse, stump, ridge, hedgehog, question, the end waymarker. */
+  finishPathForTest(): boolean {
+    this.visitForTest([[60.4, 22.2, 'npc_field_mouse'], [62.5, 19.9, 'poi_old_stump'], [68.5, 19.9, 'poi_root_ridge'], [66.5, 23.2, 'npc_hedgehog'], [74.5, 19.9, 'poi_flower_patch']]);
+    this.answerForTest(END_MARKER_PROJECT.challenge);
+    if (!this.buildSiteForTest(END_MARKER_PROJECT, 72.5, 21.5)) return false;
+    this.placeAvatarForTest(74.5, 19.9);
+    return this.interact('poi_flower_patch')?.completed != null && questDone(STORY, this, END_MARKER_PROJECT.quest);
+  }
+
+  /** Test builds only: chapter 4's second quest (after finishPath): hedgehog, ridge, question, the creak row. */
+  finishRootsForTest(): boolean {
+    this.visitForTest([[66.5, 23.2, 'npc_hedgehog'], [68.5, 19.9, 'poi_root_ridge'], [68.5, 19.9, 'poi_root_ridge']]);
+    this.answerForTest('roots_plan');
+    this.helpCups();
+    return this.listen()?.kind === 'listening' && this.story.flags.includes('roots_heard');
+  }
+
+  /** Test builds only: chapter 4's third quest (after finishRoots): inventor, stump, question, the three waymarkers. */
+  finishMarkersForTest(): boolean {
+    this.visitForTest([[65.5, 20.2, 'npc_inventor'], [62.5, 19.9, 'poi_old_stump'], [62.5, 19.9, 'poi_old_stump']]);
+    this.answerForTest(PATH_MARKERS_PROJECT.challenge);
+    if (!this.buildSiteForTest(PATH_MARKERS_PROJECT, 64.5, 22.5)) return false;
+    this.placeAvatarForTest(62.5, 19.9);
+    return this.interact('poi_old_stump')?.completed != null && questDone(STORY, this, PATH_MARKERS_PROJECT.quest);
+  }
+
+  /** Test builds only: chapter 4's last quest (after finishMarkers): the three records, question, the flag, the morning and the mark. */
+  finishRidgeForTest(): boolean {
+    this.visitForTest([[60.4, 22.2, 'npc_field_mouse'], [72.5, 23.4, 'npc_crow'], [66.5, 23.2, 'npc_hedgehog'], [68.5, 19.9, 'poi_root_ridge']]);
+    this.answerForTest(RIDGE_FLAG_PROJECT.challenge);
+    if (!this.buildSiteForTest(RIDGE_FLAG_PROJECT, 67.5, 22.5)) return false;
+    this.placeAvatarForTest(68.5, 19.9);
+    if (this.interact('poi_root_ridge')?.completed == null) return false;
+    this.visitForTest([[68.5, 19.9, 'poi_root_ridge']]);
+    return this.story.flags.includes('chapter4_complete');
+  }
+
   tryEditForTest(cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }): CommandResult {
     const full: EditCommand = cmd.type === 'remove'
       ? { type: 'remove', cell: cmd.cell, commandId: `test:${++this.commandCounter}`, expectedRevision: this.world.revision }
@@ -1362,6 +1422,24 @@ export class Game {
       surgeEvery: f.includes('surges_seen') ? SLUICE_RHYTHM.every : null,
       mark: f.includes('mark_on_sluice'),
       outline: this.siteOutline(ORCHARD_BEDS_PROJECT),
+    };
+  }
+
+  /** The grassland edge as the view draws it: the ridge's place, its creaks, the outlines still to build, the flag and the boundary stone. */
+  grassView(): GrassView {
+    const f = this.story.flags;
+    const sites = [END_MARKER_PROJECT, PATH_MARKERS_PROJECT, RIDGE_FLAG_PROJECT];
+    const outline = sites.flatMap((site) => {
+      const o = this.siteOutline(site);
+      return o.length ? o : site.cells().map(() => false);
+    });
+    const moved = f.includes('mark_on_boundary');
+    return {
+      ridgeStep: GRASS_EDGE.ridgeStep + (moved ? 1 : 0),
+      creakEvery: f.includes('roots_felt') ? ROOT_RHYTHM.every : null,
+      outline,
+      pennant: f.includes('flag_set'),
+      boundary: moved,
     };
   }
 

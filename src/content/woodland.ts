@@ -124,6 +124,50 @@ export function orchardBedCells(): [number, number, number][] {
   return out;
 }
 
+/**
+ * The edge of the wandering grasslands (chapter 4): a flat rise past the
+ * orchard (ground y 4) where the field mouse's stone path runs 12 steps east
+ * from an old stump to a patch of giant wildflowers. Roots move under it: a
+ * root ridge crosses the path, 6 steps along now, 1 step further each
+ * morning. Waymarkers (2 blocks high) stand every 4 steps beside the path
+ * (z 21), the last one at the flower patch; the flag goes where the ridge
+ * will surface next (step 7, at the ridge's north end, z 22). Nothing wild
+ * grows inside `clear`.
+ */
+export const GRASS_EDGE = {
+  stumpX: 62,
+  pathZ: 20,
+  y: 4,
+  steps: 12,
+  markerEvery: 4,
+  markerZ: 21,
+  markerHeight: 2,
+  ridgeStep: 6,
+  flagZ: 22,
+  clear: { min: [59, 19] as const, max: [76, 23] as const },
+} as const;
+
+/** The waymarker at the flower patch, at the path's end (chapter 4, quest 1). */
+export function endMarkerCells(): [number, number, number][] {
+  const g = GRASS_EDGE;
+  return Array.from({ length: g.markerHeight }, (_, y) => [g.stumpX + g.steps, g.y + y, g.markerZ] as [number, number, number]);
+}
+
+/** The other waymarkers, every 4 steps from the stump (steps 0, 4 and 8; chapter 4, quest 3), bottom block first. */
+export function pathMarkerCells(): [number, number, number][] {
+  const g = GRASS_EDGE;
+  const out: [number, number, number][] = [];
+  for (let step = 0; step < g.steps; step += g.markerEvery)
+    for (let y = 0; y < g.markerHeight; y++) out.push([g.stumpX + step, g.y + y, g.markerZ]);
+  return out;
+}
+
+/** The flag where the ridge will surface tomorrow (one step past today's, chapter 4, quest 4). */
+export function ridgeFlagCells(): [number, number, number][] {
+  const g = GRASS_EDGE;
+  return [[g.stumpX + g.ridgeStep + 1, g.y, g.flagZ]];
+}
+
 /** Every cell of the second post, bottom layer first (row by row along x). */
 export function secondPostCells(): [number, number, number][] {
   const out: [number, number, number][] = [];
@@ -147,6 +191,9 @@ export const isBedColumn = (x: number, z: number): boolean =>
 /** the orchard, its sluice and the sapling terrace stay clear of wild things (one column of margin) */
 const inOrchardClearing = (x: number, z: number): boolean =>
   x >= ORCHARD.clear.min[0] - 1 && x <= ORCHARD.clear.max[0] + 1 && z >= ORCHARD.clear.min[1] - 1 && z <= ORCHARD_BEDS[1].z + 1;
+/** the grassland edge's path, markers and ridge stay clear of wild things (one column of margin) */
+const inGrassEdgeClearing = (x: number, z: number): boolean =>
+  x >= GRASS_EDGE.clear.min[0] - 1 && x <= GRASS_EDGE.clear.max[0] + 1 && z >= GRASS_EDGE.clear.min[1] - 1 && z <= GRASS_EDGE.clear.max[1] + 1;
 const inWaterworksClearing = (x: number, z: number): boolean =>
   x >= WATERWORKS.clear.min[0] && x <= WATERWORKS.clear.max[0] && z >= WATERWORKS.clear.min[1] && z <= WATERWORKS.clear.max[1];
 /** where the inventor stacks the 12 deck planks once the plan is done (one column on the south bank, beside the crossing) */
@@ -396,7 +443,7 @@ function wildTrees(): [number, number][] {
       const x = bx * B + Math.floor(cellNoise(bx, 1, bz, 41) * B);
       const z = bz * B + Math.floor(cellNoise(bx, 2, bz, 42) * B);
       if (x < ORIGIN_X || x > MAX_X || z < ORIGIN_Z || z > MAX_Z) continue;
-      if (inCore(x, z) || isStream(z) || inPond(x, z) || PATH_COLUMNS.has(columnKey(x, z)) || inWaterworksClearing(x, z) || inOrchardClearing(x, z)) continue;
+      if (inCore(x, z) || isStream(z) || inPond(x, z) || PATH_COLUMNS.has(columnKey(x, z)) || inWaterworksClearing(x, z) || inOrchardClearing(x, z) || inGrassEdgeClearing(x, z)) continue;
       // the meadow stays open, with a little margin so nothing hangs over it
       if (x >= PLOT.min[0] - 1 && x <= PLOT.max[0] + 1 && z >= PLOT.min[2] - 1 && z <= PLOT.max[2] + 1) continue;
       // keep the near banks of the stream clear, so the view across stays open
@@ -454,7 +501,7 @@ function wildThings(): { rocks: [number, number][]; bushes: [number, number][] }
     for (let bx = Math.floor(ORIGIN_X / B); bx * B <= MAX_X; bx++) {
       const x = bx * B + Math.floor(cellNoise(bx, 4, bz, 51) * B);
       const z = bz * B + Math.floor(cellNoise(bx, 5, bz, 52) * B);
-      if (!isOpenLandColumn(x, z) || inOrchardClearing(x, z) || inPond(x, z) || pondDistance(x, z) < 1.5 || PATH_COLUMNS.has(columnKey(x, z)) || TREE_COLUMNS.has(columnKey(x, z))) continue;
+      if (!isOpenLandColumn(x, z) || inOrchardClearing(x, z) || inGrassEdgeClearing(x, z) || inPond(x, z) || pondDistance(x, z) < 1.5 || PATH_COLUMNS.has(columnKey(x, z)) || TREE_COLUMNS.has(columnKey(x, z))) continue;
       if (x >= PLOT.min[0] - 1 && x <= PLOT.max[0] + 1 && z >= PLOT.min[2] - 1 && z <= PLOT.max[2] + 1) continue;
       const n = cellNoise(bx, 6, bz, 53);
       const woods = forestDensity(x, z);
