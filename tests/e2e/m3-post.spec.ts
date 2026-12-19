@@ -44,6 +44,17 @@ test.describe('M3 chapter 2: the second post and the midnight record', () => {
     expect(s.station.post.outline.filter(Boolean)).toHaveLength(12);
     await page.waitForTimeout(600);
     await page.screenshot({ path: `/home/user/shots/${info.project.name}-p1-plot.png` });
+    // Build here starts at the post's outline, even facing back towards the village (it once went to the meadow)
+    await page.evaluate(() => (window as unknown as { __nw: { setCameraYaw(y: number): void } }).__nw.setCameraYaw(Math.PI / 2));
+    await expect(page.locator('#btn-build')).toBeVisible();
+    await page.locator('#btn-build').click();
+    await expect(page.locator('#build-panel')).toBeVisible();
+    s = await snap(page);
+    expect(POST_CELLS.slice(0, 6).map((c) => c.join(','))).toContain(s.build.cursor!.join(','));
+    await page.waitForTimeout(600);
+    await page.screenshot({ path: `/home/user/shots/${info.project.name}-p1-build.png` });
+    await page.locator('#btn-exit-build').click();
+    await expect(page.locator('#build-panel')).toBeHidden();
     for (const cell of POST_CELLS.slice(0, 11)) expect(await page.evaluate((c) => (window as unknown as Hooks).__nw.tryEdit({ type: 'place', cell: c, material: 'timber' }), cell)).toBe('applied');
     s = await snap(page);
     expect(s.station.drawn.outline).toBe(1);

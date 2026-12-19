@@ -12,7 +12,7 @@ test.describe('M0 woodland', () => {
     const varied = await page.evaluate(() => (window as unknown as { __nw: { distinctColors(): number } }).__nw.distinctColors());
     expect(varied).toBeGreaterThan(20);
     const vp = page.viewportSize()!;
-    for (const sel of ['#objective', '#save-status', '#btn-build', '#btn-jump', ...(isTouch(info.project.name) ? ['#joystick'] : [])]) {
+    for (const sel of ['#objective', '#save-status', '#btn-build', ...(isTouch(info.project.name) ? ['#joystick'] : [])]) {
       const b = (await page.locator(sel).boundingBox())!;
       expect(b, sel).not.toBeNull();
       expect(b.x).toBeGreaterThanOrEqual(0);

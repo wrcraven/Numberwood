@@ -471,7 +471,68 @@ export class Game {
     this.build.active = active;
     if (!active) return;
     if (!BASIC_MATERIAL_IDS.has(this.build.material)) this.build.material = 'timber';
-    if (!this.build.cursor) this.build.cursor = this.defaultCursor();
+    // always start where the explorer is (a quest's outline first): never back at a spot left long ago, far away
+    this.build.cursor = this.siteCursor() ?? this.defaultCursor();
+  }
+
+  /** How far from a spot the explorer may build that the Build button still shows (in cells). */
+  static readonly BUILD_REACH = 4;
+
+  /**
+   * Is the explorer in a building area: on or beside the meadow or the open
+   * land (within BUILD_REACH cells), or near a quest's outline waiting to be built?
+   * The Build button shows only then.
+   */
+  canBuildHere(): boolean {
+    const [ax, ay, az] = this.avatar.pos;
+    const key = `${Math.floor(ax)},${Math.floor(az)},${this.world.revision}`;
+    const c = this.buildHereCache;
+    if (c && c.key === key && c.story === this.story) return c.ok;
+    const ok = this.siteCursor() !== null || this.nearestBuildable([Math.floor(ax), Math.floor(ay), Math.floor(az)], Game.BUILD_REACH) !== null;
+    this.buildHereCache = { key, story: this.story, ok };
+    return ok;
+  }
+
+  private buildHereCache: { key: string; story: unknown; ok: boolean } | null = null;
+
+  private buildable(c: Vec3i): boolean {
+    const p = zoneAt(this.region, c).permission;
+    return p === 'open_land' || p === 'personal_plot';
+  }
+
+  /** The nearest column the explorer may build on within `radius` (not their own cell), ring by ring; null if none. */
+  private nearestBuildable(from: Vec3i, radius: number): Vec3i | null {
+    let best: Vec3i | null = null, bestD = Infinity;
+    for (let dx = -radius; dx <= radius; dx++) for (let dz = -radius; dz <= radius; dz++) {
+      if (dx === 0 && dz === 0) continue;
+      const d = dx * dx + dz * dz;
+      if (d > radius * radius || d >= bestD) continue;
+      const c: Vec3i = [from[0] + dx, from[1], from[2] + dz];
+      if (this.buildable(c)) { best = c; bestD = d; }
+    }
+    return best;
+  }
+
+  /** The nearest outlined spot still waiting for a block, when a quest's build site is close by (within 12 cells). */
+  private siteCursor(): Vec3i | null {
+    const [ax, , az] = this.avatar.pos;
+    const fx = Math.floor(ax), fz = Math.floor(az);
+    let best: Vec3i | null = null, bestD = 12 * 12;
+    for (const site of BUILD_SITES) {
+      const outline = this.siteOutline(site);
+      if (!outline.length) continue;
+      const cells = site.cells();
+      for (let i = 0; i < cells.length; i++) {
+        const c = cells[i]!;
+        if (!outline[i] || (c[0] === fx && c[2] === fz)) continue; // never the spot under the explorer's feet
+        const d = (c[0] + 0.5 - ax) ** 2 + (c[2] + 0.5 - az) ** 2;
+        if (d < bestD) { best = [c[0], c[1], c[2]]; bestD = d; }
+      }
+    }
+    if (!best) return null;
+    // the lowest empty spot in that column, so a tall outline fills bottom up
+    const b = best;
+    return [b[0], Math.min(b[1], this.surfaceY(b[0], b[2])), b[2]];
   }
 
   // ---------------------------------------------------------- guided project
@@ -617,8 +678,10 @@ export class Game {
     const [fx, fz] = this.buildForward;
     const ahead: Vec3i = [Math.floor(ax) + fx * 2, Math.floor(ay), Math.floor(az) + fz * 2];
     // two steps ahead, wherever the explorer may build (not under their own feet, which would be refused)
-    const p = zoneAt(this.region, ahead).permission;
-    if (p === 'open_land' || p === 'personal_plot') return [ahead[0], this.surfaceY(ahead[0], ahead[2]), ahead[2]];
+    if (this.buildable(ahead)) return [ahead[0], this.surfaceY(ahead[0], ahead[2]), ahead[2]];
+    // otherwise the nearest spot the explorer may build on, close by (e.g. just over the village's edge)
+    const near = this.nearestBuildable([Math.floor(ax), Math.floor(ay), Math.floor(az)], 8);
+    if (near) return [near[0], this.surfaceY(near[0], near[2]), near[2]];
     const x = Math.min(PLOT.max[0], Math.max(PLOT.min[0], Math.floor(ax)));
     const z = Math.min(PLOT.max[2], Math.max(PLOT.min[2], Math.floor(az)));
     return [x, this.surfaceY(x, z), z];
@@ -2037,10 +2100,30 @@ export class Game {
       } else if (r.reason === 'conflict') {
         this.setStatus('conflict', 'This game is open in another tab. Reload to continue here.');
       } else {
-        this.setStatus('error', 'Your browser could not save just now. Your last save is safe.');
+        // a failed write is retried quietly (after 2, 5, 15, then every 30 seconds); the save label says "Not saved"
+        // and one gentle note shows only if saving keeps failing, once per visit, never again and again
+        this.saveFailures++;
+        const note = this.saveFailures >= 3 && !this.saveNoteShown;
+        if (note) this.saveNoteShown = true;
+        this.setStatus('error', note ? 'Saving is not working in this browser right now. The game keeps trying by itself.' : undefined);
+        this.retrySave();
       }
+      if (r.ok) this.saveFailures = 0;
     });
     return this.writing;
+  }
+
+  private saveFailures = 0;
+  private saveNoteShown = false;
+  private retryTimer: ReturnType<typeof setTimeout> | null = null;
+
+  private retrySave(): void {
+    if (this.retryTimer !== null) return;
+    const wait = [2000, 5000, 15000][this.saveFailures - 1] ?? 30000;
+    this.retryTimer = setTimeout(() => {
+      this.retryTimer = null;
+      if (this.saveStatus === 'error') void this.persist();
+    }, wait);
   }
 
   flush(): Promise<void> {

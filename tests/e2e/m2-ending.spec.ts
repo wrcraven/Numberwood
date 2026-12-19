@@ -57,6 +57,10 @@ test.describe('M2 the chapter ending', () => {
     s = await snap(page);
     expect(s.story.flags).toContain('chapter1_complete');
     expect(s.goal?.id).toBe('npc_hedgehog');
+    // free play: Build shows on the meadow, not in the middle of the village
+    await place(page, 25.5, 2.5);
+    await expect(page.locator('#btn-build')).toBeHidden();
+    await place(page, 2.5, -2.5);
     await expect(page.locator('#btn-build')).toBeVisible();
 
     // the private progress view (D70): from Settings, plain counts per skill, no grade shown, Back returns to Settings

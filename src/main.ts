@@ -24,7 +24,7 @@ import { openIndexedDbBackend } from './persistence/indexedDbBackend.ts';
 import { DEFAULT_SOUND, MemoryBackend, SaveStore, type OpenResult, type SaveBackend } from './persistence/save.ts';
 import { REJECT_TEXT, wildAt } from './domain/world/state.ts';
 import type { Line } from './domain/narrative/story.ts';
-import { CAMERA_LIMITS, WorldView } from './render/view.ts';
+import { BUILD_RIG, CAMERA_LIMITS, WorldView } from './render/view.ts';
 import { ChallengePanel, renderGradeOptions, type GradeChoice } from './ui/challengePanel.ts';
 import { Creator } from './ui/creator.ts';
 import { makeMovable, watchViewport } from './ui/movable.ts';
@@ -184,7 +184,12 @@ async function boot(): Promise<void> {
   }
   const v = view;
   v.rig.yaw = game.avatar.heading + Math.PI; // start behind the avatar
+  v.collider = (x, y, z) => game.moveWorld.isSolid([x, y, z]);
   v.syncWorld(game.world);
+  /** when the player last turned or tilted the camera themselves (the follow camera leaves it alone for a while after) */
+  let manualCameraAt = -Infinity;
+  /** the exploring camera's angle and distance, kept while building (building looks from higher up) */
+  let exploreRig: { pitch: number; distance: number } | null = null;
 
   // ---------------------------------------------------------------- HUD wiring
   const hud = $('hud');
@@ -291,7 +296,21 @@ async function boot(): Promise<void> {
     v.setInsets(side ? Math.max(0, window.innerWidth - r.left) : 0, side ? 0 : Math.max(0, window.innerHeight - r.top));
   };
   const setBuild = (on: boolean) => {
+    if (on && !game.canBuildHere()) {
+      say('Building happens on your meadow and out in the open land. Walk there and the Build button appears.', 'info');
+      return;
+    }
     game.setBuildActive(on);
+    // building looks from higher up and further back; leaving it brings the follow camera back
+    if (on && !exploreRig) {
+      exploreRig = { pitch: v.rig.pitch, distance: v.rig.distance };
+      v.rig.pitch = BUILD_RIG.pitch;
+      v.rig.distance = window.innerWidth < window.innerHeight ? BUILD_RIG.portraitDistance : BUILD_RIG.distance;
+    } else if (!on && exploreRig) {
+      v.rig.pitch = exploreRig.pitch;
+      v.rig.distance = exploreRig.distance;
+      exploreRig = null;
+    }
     buildPanel.hidden = !on;
     document.body.classList.toggle('building', on);
     buildBtn.setAttribute('aria-pressed', String(on));
@@ -629,9 +648,8 @@ async function boot(): Promise<void> {
       game.setAppearance(a);
       v.setAppearance(a);
       // back behind the explorer
-      v.rig.yaw = game.avatar.heading + Math.PI;
-      v.rig.pitch = 0.55;
-      v.rig.distance = window.innerWidth < window.innerHeight ? 11 : 8.5;
+      v.resize(window.innerWidth, window.innerHeight);
+      v.resetFollow(game.avatar.heading);
       v.setInsets(0, 0);
       if (firstRun) showIntro();
       else canvas.focus({ preventScroll: true });
@@ -792,6 +810,7 @@ async function boot(): Promise<void> {
   const input = new InputController(canvas, $('joystick'), $('joystick-knob'), {
     onAction: handleAction,
     onOrbit: (dx, dy) => {
+      manualCameraAt = performance.now();
       v.rig.yaw -= dx * 0.008;
       v.rig.pitch = Math.min(CAMERA_LIMITS.maxPitch, Math.max(CAMERA_LIMITS.minPitch, v.rig.pitch + dy * 0.006));
     },
@@ -812,7 +831,6 @@ async function boot(): Promise<void> {
   buildBtn.addEventListener('click', () => setBuild(!game.build.active));
   $('btn-exit-build').addEventListener('click', () => setBuild(false));
   confirmBtn.addEventListener('click', doConfirm);
-  $('btn-jump').addEventListener('click', () => input.queueJump());
   interactBtn.addEventListener('click', () => handleAction('interact'));
   $('btn-speech-next').addEventListener('click', showLine);
   $('btn-speech-skip').addEventListener('click', () => { queue = []; showLine(); });
@@ -822,8 +840,8 @@ async function boot(): Promise<void> {
   $('btn-settings-close').addEventListener('click', closeSettings);
   $('btn-zoom-in').addEventListener('click', () => handleAction('zoomIn'));
   $('btn-zoom-out').addEventListener('click', () => handleAction('zoomOut'));
-  $('btn-cam-left').addEventListener('click', () => { v.rig.yaw += Math.PI / 4; });
-  $('btn-cam-right').addEventListener('click', () => { v.rig.yaw -= Math.PI / 4; });
+  $('btn-cam-left').addEventListener('click', () => { v.rig.yaw += Math.PI / 4; manualCameraAt = performance.now(); });
+  $('btn-cam-right').addEventListener('click', () => { v.rig.yaw -= Math.PI / 4; manualCameraAt = performance.now(); });
   for (const b of document.querySelectorAll<HTMLButtonElement>('[data-nudge]')) b.addEventListener('click', () => nudge(b.dataset.nudge!));
   reduced.addEventListener('change', () => game.setReducedMotion(reduced.checked));
 
@@ -832,10 +850,10 @@ async function boot(): Promise<void> {
     v.resize(window.innerWidth, window.innerHeight);
     if (game.build.active) refreshBuildUi();
   };
-  if (window.innerWidth < window.innerHeight) v.rig.distance = 11; // narrow portrait view needs more pull-back
   window.addEventListener('resize', resize);
   window.visualViewport?.addEventListener('resize', resize);
   resize();
+  v.resetFollow(game.avatar.heading); // a phone held upright sits a little further back
 
   let paused = false;
   let contextLost = false;
@@ -886,13 +904,26 @@ async function boot(): Promise<void> {
       const { forward, right } = v.cameraBasis();
       const mx = forward[0] * intent.forward + right[0] * intent.right;
       const mz = forward[1] * intent.forward + right[1] * intent.right;
-      game.tick({ x: mx, z: mz, jump: !blocked && input.consumeJump() }, dt);
-      v.rig.yaw -= input.cameraTurn() * dt * 2.2;
+      game.tick({ x: mx, z: mz, jump: false }, dt); // no jumping (the explorer steps up one block by itself)
+      const turn = input.cameraTurn();
+      if (turn) manualCameraAt = now;
+      v.rig.yaw -= turn * dt * 2.2;
+      // action follow: while walking, the camera swings round behind the explorer by itself, gently
+      // (not while walking towards the camera, not while building, and not just after the player turned it)
+      const walking = Math.hypot(mx, mz) > 0.2;
+      if (walking && !game.build.active && now - manualCameraAt > 1500) {
+        const behind = game.avatar.heading + Math.PI;
+        const off = Math.atan2(Math.sin(behind - v.rig.yaw), Math.cos(behind - v.rig.yaw));
+        if (Math.abs(off) < 2.4) v.rig.yaw += off * Math.min(1, dt * 1.1 * Math.min(1, Math.hypot(mx, mz)));
+      }
     }
     const sec = Math.min(0.25, elapsed / 1000);
     time += sec;
     const near = game.nearbyTarget();
     const nearKey = near ? `${near.id}|${near.label}` : null; // the label can change in place (the tank: "Share the water")
+    // the Build button shows only where the explorer may build (or while building)
+    const buildHidden = !game.build.active && !game.canBuildHere();
+    if (buildBtn.hidden !== buildHidden) buildBtn.hidden = buildHidden;
     if (nearKey !== lastPoi) {
       lastPoi = nearKey;
       interactBtn.hidden = !near;
@@ -968,6 +999,7 @@ async function boot(): Promise<void> {
       stack: game.stackCount(),
       rope: game.railActive(),
       portrait: creator.open,
+      talking: !speech.hidden,
       crossingOpen: game.crossingOpen(),
       walkers: [...game.walkers(), ...game.companionViews()],
       focus,
