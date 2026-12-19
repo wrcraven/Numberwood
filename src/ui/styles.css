@@ -646,3 +646,11 @@ body.creating #hud > *:not(.top-right) { visibility: hidden; }
 @keyframes bell-ring { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
 @media (orientation: landscape) and (max-height: 560px) { .board-bells { gap: 5px; padding: 6px; } .bell { min-height: 48px; } .bell .bell-icon { font-size: 1.05rem; } }
 @media (prefers-reduced-motion: reduce) { .bell.ring { animation: none; } }
+
+/* "Read it to me" speaker buttons beside written prompts (D94): 44 px targets, never covering the text */
+.read-btn { min-width: 44px; min-height: 44px; font-size: 1.1rem; border-radius: 12px; }
+.objective .read-btn { float: right; margin: -4px -8px 4px 8px; }
+.journal-objective .read-btn, .journal-list .read-btn { vertical-align: middle; margin-left: 6px; }
+.journal-list li { display: flex; align-items: center; gap: 6px; }
+.journal-list li .entry-text { flex: 1; }
+.speech .row .read-btn { margin-right: auto; }

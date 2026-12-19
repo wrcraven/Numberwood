@@ -9,7 +9,9 @@ description, see cast.py), and the model acts each line from its meaning.
 Every take is checked by ear before it is kept: an offline recogniser (Whisper
 small.en) must hear the right words (at most 10% wrong) at a plausible pace,
 else the line is acted again with another seed (up to TRIES times; the best
-take wins). Then the pace is capped for the child's grade (cast.wpm), silence
+take wins). Then the line is phrased (phrasing.py, D93): its words brought up to
+the character's natural articulation rate (never slowed) and a pause set at
+each comma and full stop, the way a narrator times a read; then silence
 trimmed, loudness set on speech only, and each line saved as a small AAC file.
 
 Setup (Python 3.12, about 9 GB disk for the model):
@@ -52,7 +54,9 @@ ENCODE = ['-c:a', 'aac', '-b:a', '64k', '-ac', '1', '-movflags', '+faststart', '
           '-fflags', '+bitexact', '-flags:a', '+bitexact']
 
 sys.path.insert(0, str(HERE))
-from cast import CAST, MAX_STRETCH, RETAKE, wpm  # noqa: E402
+import phrasing  # noqa: E402
+from align import Aligner  # noqa: E402
+from cast import CAST, RETAKE, pause_scale  # noqa: E402
 from check_clarity import norm  # noqa: E402
 
 DIGITS = 'zero one two three four five six seven eight nine'.split()
@@ -100,20 +104,6 @@ def tidy(audio: np.ndarray) -> np.ndarray:
     return audio.astype(np.float32)
 
 
-def slow_to(audio: np.ndarray, words: int, cap_wpm: int) -> tuple[np.ndarray, float]:
-    """Slow a take that runs faster than the cap (pitch unchanged), by at most MAX_STRETCH."""
-    pace = words / (len(audio) / RATE) * 60
-    ratio = min(MAX_STRETCH, pace / cap_wpm)
-    if ratio <= 1.02:
-        return audio, 1.0
-    with tempfile.TemporaryDirectory() as tmp:
-        a, b = Path(tmp) / 'a.wav', Path(tmp) / 'b.wav'
-        sf.write(a, audio, RATE, subtype='FLOAT')
-        subprocess.run(['rubberband', '-q', '--fine', '-t', f'{ratio:.4f}', str(a), str(b)], check=True)
-        out, _ = sf.read(b, dtype='float32')
-    return out, ratio
-
-
 def clip_id(key: str) -> str:
     """A stable file name for a line: the same line always lands in the same file."""
     return hashlib.sha1(key.encode('utf-8')).hexdigest()[:12]
@@ -125,15 +115,15 @@ def engine_hash() -> str:
     The text given to the voice, say(line), is part of each line's own recipe, so
     a change to say() records again only the lines whose reading it changes.
     """
-    src = MODEL + inspect.getsource(tidy) + inspect.getsource(slow_to) + FILTER + ' '.join(ENCODE)
+    src = MODEL + inspect.getsource(tidy) + inspect.getsource(phrasing) + FILTER + ' '.join(ENCODE)
     return hashlib.sha1(src.encode('utf-8')).hexdigest()[:12]
 
 
 def recipe(line: dict, engine: str) -> str:
     sp = line['speaker']
     ref = hashlib.sha1((HERE / 'refs' / f'{sp}.flac').read_bytes()).hexdigest()
-    blob = json.dumps({'key': line['key'], 'say': say(line['text']), 'cast': {k: v for k, v in CAST[sp].items() if k != 'wpm'}, 'ref': ref,
-                       'wpm': wpm(sp, line.get('grade')), 'engine': engine,
+    blob = json.dumps({'key': line['key'], 'say': say(line['text']), 'cast': CAST[sp], 'ref': ref,
+                       'pause': pause_scale(sp, line.get('grade')), 'engine': engine,
              **({'retake': RETAKE[line['text']]} if line['text'] in RETAKE else {})}, sort_keys=True, ensure_ascii=False)
     return hashlib.sha1(blob.encode('utf-8')).hexdigest()[:16]
 
@@ -158,6 +148,7 @@ class Studio:
         path = os.environ.get('QWEN_TTS_BASE', 'Qwen/Qwen3-TTS-12Hz-1.7B-Base')
         self.model = Qwen3TTSModel.from_pretrained(path, device_map='cpu', dtype=torch.bfloat16)
         self.ear = WhisperModel('small.en', device='cpu', compute_type='int8')
+        self.aligner = Aligner(self.ear)
         self.voices = {sp: self.model.create_voice_clone_prompt(ref_audio=str(HERE / 'refs' / f'{sp}.flac'),
                                                                 ref_text=c['ref_text'])[0] for sp, c in CAST.items()}
 
@@ -230,8 +221,10 @@ def main() -> None:
                 if best[i] is None or bad < best[i][0]:
                     best[i] = (bad, audio, heard)
         for (line, cid, how), (bad, audio, heard) in zip(group, best):
+            sp = line['speaker']
             audio = tidy(audio)
-            audio, ratio = slow_to(audio, len(line['text'].split()), wpm(line['speaker'], line.get('grade')))
+            audio, info = phrasing.phrase(audio, line['text'], CAST[sp]['rate'], pause_scale(sp, line.get('grade')), studio.aligner)
+            ratio = info['speedup']
             audio = tidy(audio)
             encode(audio, CLIPS / f'{cid}.m4a')
             clips[line['key']], made[line['key']] = [cid, round(len(audio) / RATE, 3)], how

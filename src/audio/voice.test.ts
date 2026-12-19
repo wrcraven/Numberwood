@@ -1,7 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { lineKey, UI_LINES } from './lines.ts';
-import { KEEP_SECONDS, ReadAloud } from './voice.ts';
+import { KEEP_SECONDS, LINE_GAP, ReadAloud } from './voice.ts';
 
 // The clip file is "decoded" by name: the fake audio clock below gives it the length the manifest records.
 vi.mock('./music.ts', () => ({ loadBytes: (url: string) => Promise.resolve(new TextEncoder().encode(url).buffer) }));
@@ -15,7 +15,9 @@ class FakeSource {
   buffer: { duration: number } | null = null;
   onended: (() => void) | null = null;
   connect(): void {}
-  start(): void {
+  at = 0;
+  start(at = 0): void {
+    this.at = at;
     started.push(this);
   }
   stop(): void {}
@@ -102,5 +104,38 @@ describe('recorded voices', () => {
     await settle();
     expect(decoded).toHaveLength(count);
     expect(voice.played.at(-1)?.key).toBe(keys[39]);
+  });
+
+  it('leaves a breath between lines said one after another, not before the first', async () => {
+    const voice = new ReadAloud();
+    const [a, b] = Object.keys(CLIPS).filter((k) => k.startsWith('narrator|'));
+    voice.sayAll([split(a!), split(b!)]);
+    await settle();
+    started[0]?.onended?.();
+    await settle();
+    expect(started.map((s) => s.at)).toEqual([0, LINE_GAP]);
+  });
+
+  it('a speaker button reads even when automatic reading is off; automatic lines stay quiet', async () => {
+    const voice = new ReadAloud();
+    voice.setEnabled(false);
+    voice.say(UI_LINES.intro);
+    await settle();
+    expect(voice.played).toHaveLength(0);
+    voice.readOut([{ text: UI_LINES.journalEmpty }]);
+    await settle();
+    expect(voice.played.map((p) => p.key)).toEqual([lineKey('narrator', UI_LINES.journalEmpty)]);
+  });
+
+  it('a notice is read only when nothing else is being said, and only when it is recorded', async () => {
+    const voice = new ReadAloud();
+    voice.sayIfQuiet('Plan ready! It is in your journal.');
+    await settle();
+    expect(voice.played.map((p) => p.key)).toEqual([lineKey('narrator', 'Plan ready! It is in your journal.')]);
+    voice.sayIfQuiet('Quest complete!'); // the first notice is still playing
+    voice.stop();
+    voice.sayIfQuiet('A notice nobody recorded.');
+    await settle();
+    expect(voice.played).toHaveLength(1);
   });
 });

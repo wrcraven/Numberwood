@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { expect, test } from '@playwright/test';
-import { place, readConversation, snap } from './helpers.ts';
+import { place, readConversation, snap, start } from './helpers.ts';
 
 /** line key -> [clip file, seconds], as recorded */
 const CLIPS = (JSON.parse(readFileSync(new URL('../../src/assets/voices/manifest.json', import.meta.url), 'utf8')) as { clips: Record<string, [string, number]> }).clips;
@@ -46,4 +46,28 @@ test('spoken lines play from the recorded voices, each character in their own vo
   expect(s.voice.loadedSeconds).toBeGreaterThan(0);
   expect(s.voice.loadedSeconds).toBeLessThanOrEqual(60);
   expect(errors).toEqual([]); // includes: no request left the game's own server
+});
+
+/**
+ * Every written prompt can be heard (D94): the speaker buttons on the goal card
+ * and in the journal read the goal out loud, even with automatic reading off.
+ */
+test('speaker buttons read the goal and the journal even with automatic reading off', async ({ page }) => {
+  const errors: string[] = [];
+  await start(page, errors);
+  await page.locator('#btn-settings').click();
+  await page.locator('#opt-read-aloud').uncheck();
+  await page.locator('#btn-settings-close').click();
+  const goal = (await page.locator('#objective-text').textContent())!;
+  const title = (await page.locator('#objective-title').textContent())!;
+  expect(CLIPS[`narrator|${goal}`], goal).toBeTruthy();
+  expect(CLIPS[`narrator|${title}`], title).toBeTruthy();
+  const before = (await snap(page)).voice.played.length;
+  await page.locator('#btn-objective-read').click();
+  await expect.poll(async () => (await snap(page)).voice.played.slice(before).map((p) => p.key), { timeout: 5000 }).toContain(`narrator|${goal}`);
+  expect((await snap(page)).voice.played.slice(before)[0]?.key).toBe(`narrator|${title}`);
+  await page.locator('#btn-journal').click();
+  await page.locator('#btn-journal-read').click();
+  await expect.poll(async () => (await snap(page)).voice.played.at(-1)?.key, { timeout: 5000 }).toBe(`narrator|${goal}`);
+  expect(errors).toEqual([]);
 });

@@ -15,7 +15,8 @@ export interface WaterPanelDeps {
   game: Game;
   /** read text aloud (no-op when read-aloud is off) */
   speak(text: string): void;
-  speakAll(texts: readonly string[]): void;
+  /** `asked`: the child tapped a speaker button (read even when automatic reading is off) */
+  speakAll(texts: readonly string[], asked?: boolean): void;
   reducedMotion(): boolean;
   onClosed(): void;
   /** the gates opened with a share that works: the tank's lines, and the reward */
@@ -38,7 +39,7 @@ export class WaterPanel {
     $('btn-water-open').addEventListener('click', () => this.openGates());
     $('btn-water-deal').addEventListener('click', () => void this.deal());
     $('btn-water-close').addEventListener('click', () => this.close());
-    $('btn-water-read').addEventListener('click', () => this.deps.speakAll([this.set.text.intro, ...($('water-feedback').textContent ? [$('water-feedback').textContent!] : [])]));
+    $('btn-water-read').addEventListener('click', () => this.deps.speakAll([this.set.text.intro, this.set.plan, ...($('water-feedback').textContent ? [$('water-feedback').textContent!] : [])], true));
     this.el.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();

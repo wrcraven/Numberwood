@@ -114,6 +114,7 @@ async function boot(): Promise<void> {
     toast.classList.add('show');
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2600);
+    voice.sayIfQuiet(text); // read out when recorded and nothing else is being said (D94)
   };
 
   // quest finished: a banner with the XP (it never takes taps); then the bridge's first crossing once the lines close,
@@ -131,6 +132,7 @@ async function boot(): Promise<void> {
     $('reward-head').textContent = r ? 'Quest complete!' : arc ? 'Chapter 5 complete!' : 'Chapter 1 complete!';
     $('reward-quest').textContent = r ? (STORY.quests.get(r.source)?.title ?? '') : arc ? `${ARC_TITLE}. The first story is complete!` : CHAPTER_TITLE;
     $('reward-xp').textContent = r ? `+${r.xp} XP` : `${game.progress.xp} XP`;
+    if (!voice.speaking) voice.sayAll([$('reward-head').textContent ?? '', $('reward-quest').textContent ?? ''].filter((t) => voice.has(t)).map((text) => ({ text })));
     rewardEl.hidden = false;
     rewardEl.classList.remove('pop');
     void rewardEl.offsetWidth; // restart the pop
@@ -202,6 +204,8 @@ async function boot(): Promise<void> {
   const targetEl = $('build-target');
   const interactBtn = $('btn-interact');
   const speech = $('speech');
+  /** the line in the speech bubble (its speaker button says it again) */
+  let speechLine: Line | null = null;
   const settings = $('settings');
   const reduced = $<HTMLInputElement>('opt-reduced-motion');
   reduced.checked = game.settings.reducedMotion;
@@ -390,6 +394,7 @@ async function boot(): Promise<void> {
       canvas.focus({ preventScroll: true });
       return;
     }
+    speechLine = l;
     $('speech-speaker').textContent = speakerName(l.speaker);
     $('speech-text').textContent = l.text;
     voice.say(l.text, l.speaker ?? 'narrator');
@@ -431,6 +436,16 @@ async function boot(): Promise<void> {
         : celebratingCrossing() ? STORY.quests.get(BRIDGE_QUEST)!.stages.at(-1)!.objective : game.objective();
     if (objectiveEl.textContent !== text) objectiveEl.textContent = text;
   };
+  /** A small speaker button that reads the given lines out loud when tapped (D94). */
+  const readButton = (texts: () => readonly string[]): HTMLButtonElement => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'icon-btn read-btn';
+    b.title = 'Read it to me';
+    b.innerHTML = '<span aria-hidden="true">🔊</span><span class="sr-only">Read it to me</span>';
+    b.addEventListener('click', () => voice.readOut(texts().map((text) => ({ text }))));
+    return b;
+  };
   const journal = $('journal');
   const openJournal = () => {
     lastFocus = document.activeElement as HTMLElement | null;
@@ -443,7 +458,11 @@ async function boot(): Promise<void> {
       const kind = document.createElement('span');
       kind.className = `kind kind-${e.kind}`;
       kind.textContent = e.kind === 'observation' ? 'I saw' : e.kind === 'report' ? 'I was told' : 'An idea';
-      li.append(kind, document.createTextNode(e.text));
+      const words = document.createElement('span');
+      words.className = 'entry-text';
+      words.textContent = e.text;
+      li.append(kind, words);
+      if (voice.has(e.text)) li.append(readButton(() => [e.text]));
       li.dataset.entry = id;
       return li;
     }));
@@ -528,7 +547,7 @@ async function boot(): Promise<void> {
     game,
     say,
     speak: (t) => voice.say(t, 'narrator'),
-    speakAll: (ts) => voice.sayAll(ts.map((text) => ({ text }))),
+    speakAll: (ts, asked) => voice.sayAll(ts.map((text) => ({ text })), asked),
     explainer,
     onClosed: () => {
       voice.stop();
@@ -557,7 +576,7 @@ async function boot(): Promise<void> {
   const water = new WaterPanel({
     game,
     speak: (t) => voice.say(t, 'narrator'),
-    speakAll: (ts) => voice.sayAll(ts.map((text) => ({ text }))),
+    speakAll: (ts, asked) => voice.sayAll(ts.map((text) => ({ text })), asked),
     reducedMotion: () => game.settings.reducedMotion,
     onClosed: () => {
       voice.stop();
@@ -572,7 +591,7 @@ async function boot(): Promise<void> {
   const board = new BeatPanel({
     game,
     speak: (t) => voice.say(t, 'narrator'),
-    speakAll: (ts) => voice.sayAll(ts.map((text) => ({ text }))),
+    speakAll: (ts, asked) => voice.sayAll(ts.map((text) => ({ text })), asked),
     ring: () => cues.play('chime'),
     reducedMotion: () => game.settings.reducedMotion,
     onClosed: () => {
@@ -589,7 +608,7 @@ async function boot(): Promise<void> {
     game,
     def: REGULATOR,
     text: REGULATOR_TEXT,
-    speakAll: (ts) => voice.sayAll(ts.map((text) => ({ text }))),
+    speakAll: (ts, asked) => voice.sayAll(ts.map((text) => ({ text })), asked),
     say: (t) => say(t),
     openDraw: () => {
       const ask = game.playableEncounter()?.story.drawChallenge;
@@ -817,6 +836,15 @@ async function boot(): Promise<void> {
   $('btn-speech-next').addEventListener('click', showLine);
   $('btn-speech-skip').addEventListener('click', () => { queue = []; showLine(); });
   $('btn-journal').addEventListener('click', openJournal);
+  // "Read it to me" buttons (D94): they read even when automatic reading is switched off
+  $('btn-objective-read').addEventListener('click', () => {
+    const shown = objectiveEl.textContent ?? '';
+    voice.readOut([objectiveTitleEl.textContent ?? '', voice.has(shown) ? shown : game.objective()].map((text) => ({ text })));
+  });
+  $('btn-journal-read').addEventListener('click', () => voice.readOut([{ text: game.objective() }]));
+  $('btn-speech-read').addEventListener('click', () => {
+    if (speechLine) voice.readOut([{ text: speechLine.text, speaker: speechLine.speaker ?? 'narrator' }]);
+  });
   $('btn-journal-close').addEventListener('click', closeJournal);
   $('btn-settings').addEventListener('click', openSettings);
   $('btn-settings-close').addEventListener('click', closeSettings);
