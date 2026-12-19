@@ -22,7 +22,40 @@ export interface SpokenLine {
 export const UI_LINES = {
   intro: 'Follow the golden arrow by your feet. It always points to your next goal. Just walk right up to it.',
   readAloudOn: 'I will read things out loud for you.',
+  journalEmpty: 'Nothing written yet. Talk to neighbours and look closely at things.',
 } as const;
+
+/**
+ * Short notices (toasts and banners) that are read out when nothing else is
+ * being said (D90). A notice whose text is not here is shown but not spoken.
+ */
+export const NOTICE_LINES: readonly string[] = [
+  'Quest complete!',
+  'Chapter 1 complete!',
+  'Chapter 5 complete!',
+  'Plan ready! It is in your journal.',
+  'Look! The otter is the first across your crossing.',
+  'This piece looks the same every way round.',
+  'Turning is for placing pieces.',
+  'Build mode: choose a piece, a material and a colour, tap a spot on your meadow or out in the open land, then press Place.',
+  'Your last save had a problem, so we loaded the one before it.',
+];
+
+/**
+ * Written prompts that are not said on their own but can be read out with a
+ * tap on a speaker button (D90): every quest's title and goals, and every
+ * journal entry.
+ */
+export function readOutLines(): string[] {
+  const out: string[] = [];
+  for (const q of STORY.quests.values()) {
+    out.push(q.title, q.doneTitle);
+    for (const st of q.stages) out.push(st.objective);
+  }
+  for (const e of STORY.journal.values()) out.push(e.text);
+  for (const g of GATE_SETS) out.push(g.plan);
+  return out;
+}
 
 /**
  * Symbols read as words, so recordings and captions agree. Reading a line
@@ -76,6 +109,8 @@ export function writtenLines(): SpokenLine[] {
   };
   for (const t of STORY.triggers) for (const l of t.lines) add(l.speaker ?? 'narrator', l.text);
   for (const text of Object.values(UI_LINES)) add('narrator', text);
+  for (const text of NOTICE_LINES) add('narrator', text);
+  for (const text of readOutLines()) add('narrator', text);
   for (const text of Object.values(FORMAT_TEXT)) add('narrator', text);
   for (const text of Object.values(TRY_AGAIN_TEXT)) add('narrator', text);
   for (const text of [...Object.values(WATER_TEXT), ...GATE_SETS.flatMap((g) => Object.values(g.text))]) add('narrator', text);

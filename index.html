@@ -14,6 +14,7 @@
     <div id="hud" hidden>
       <section class="card objective" id="objective" aria-labelledby="objective-title">
         <h1 id="objective-title">The broken crossing</h1>
+        <button type="button" class="icon-btn read-btn" id="btn-objective-read" title="Read it to me"><span aria-hidden="true">🔊</span><span class="sr-only">Read it to me</span></button>
         <p id="objective-text" aria-live="polite"></p>
       </section>
 
@@ -95,6 +96,7 @@
         <p class="speaker" id="speech-speaker"></p>
         <p id="speech-text" aria-live="polite"></p>
         <div class="row">
+          <button type="button" class="icon-btn read-btn" id="btn-speech-read" title="Read it to me"><span aria-hidden="true">🔊</span><span class="sr-only">Read it to me</span></button>
           <button class="action subtle" id="btn-speech-skip">Skip</button>
           <button class="action primary" id="btn-speech-next">Next</button>
         </div>
@@ -110,7 +112,7 @@
 
     <section class="card settings journal" id="journal" role="dialog" aria-modal="true" aria-labelledby="journal-title" hidden>
       <h2 id="journal-title">Journal</h2>
-      <p class="journal-objective"><strong>Now:</strong> <span id="journal-objective"></span></p>
+      <p class="journal-objective"><strong>Now:</strong> <span id="journal-objective"></span> <button type="button" class="icon-btn read-btn" id="btn-journal-read" title="Read it to me"><span aria-hidden="true">🔊</span><span class="sr-only">Read it to me</span></button></p>
       <div class="journal-done" id="journal-done" hidden>
         <p class="journal-xp"><span aria-hidden="true">⭐</span> <b id="journal-xp">0</b> XP earned</p>
         <ul class="journal-quests" id="journal-quests"></ul>

@@ -11,7 +11,8 @@ import { boardText, BOARD_TEXT } from '../domain/magic/rhythm.ts';
 export interface BeatPanelDeps {
   game: Game;
   speak(text: string): void;
-  speakAll(texts: readonly string[]): void;
+  /** `asked`: the child tapped a speaker button (read even when automatic reading is off) */
+  speakAll(texts: readonly string[], asked?: boolean): void;
   /** a bell rings (a sound cue; silent when sound effects are off) */
   ring(): void;
   reducedMotion(): boolean;
@@ -39,7 +40,7 @@ export class BeatPanel {
     $('btn-board-listen').addEventListener('click', () => void this.listen());
     $('btn-board-help').addEventListener('click', () => void this.help());
     $('btn-board-close').addEventListener('click', () => this.close());
-    $('btn-board-read').addEventListener('click', () => this.deps.speakAll([this.text.intro, ...($('board-feedback').textContent ? [$('board-feedback').textContent!] : [])]));
+    $('btn-board-read').addEventListener('click', () => this.deps.speakAll([this.text.intro, ...($('board-feedback').textContent ? [$('board-feedback').textContent!] : [])], true));
     this.el.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();

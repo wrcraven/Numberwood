@@ -13,11 +13,14 @@ To re-cast a character: change `design`, run design.py, listen, copy the take
 you like to refs/<speaker>.flac, and run record.py (every line of that
 character is recorded again, because the reference is part of each recipe).
 
-`wpm` is the most words a minute the character may speak in the game: a take
-that comes out faster is slowed (Rubber Band, pitch unchanged) to that pace,
-never by more than `max_stretch`. The guide's pace follows the grade of the
-question a line belongs to (younger children follow slower speech best, D46);
-None is for lines every child hears.
+Pace (D89, replacing the words-a-minute caps of D46/D67, which slowed takes by
+stretching every sound): `rate` is the character's articulation rate, in
+syllables a second while speaking (phrasing.articulation_rate): a take that
+speaks slower is brought up to it (pitch unchanged), a faster one is left
+alone. `pause` scales the punctuation pauses of phrasing.PAUSE. The guide's
+words keep one natural speed; for the youngest grades her pauses grow instead
+(phrasing.narrator_pause_scale), which is how a good reader slows down for a
+small child.
 """
 
 CAST: dict[str, dict] = {
@@ -30,7 +33,7 @@ CAST: dict[str, dict] = {
         'ref_text': ('Welcome to the woodland, little explorer. The old crossing is broken, and the stream is far '
                      'too wide to jump. Shall we see what we can build together?'),
         'seed': 3,
-        'wpm': {None: 135, 0: 120, 1: 124, 2: 130, 3: 136, 4: 142, 5: 148, 6: 152},
+        'rate': 3.7, 'pause': 1.0,
     },
     # THE INVENTOR (beaver): delighted, builds before he understands, jokes first;
     # his ideas run away with him; a dry, deadpan beat before a joke.
@@ -41,7 +44,7 @@ CAST: dict[str, dict] = {
         'ref_text': ('Oh! A new neighbor. Perfect timing, I need a fresh pair of eyes. My plank-launcher would '
                      'fling them across, but it keeps flinging them into the stream!'),
         'seed': 3,
-        'wpm': {None: 165},
+        'rate': 4.0, 'pause': 0.85,
     },
     # THE FIELD MOUSE: breathless curiosity, quick bursts, stops to listen,
     # confident wrong conclusions said with total seriousness.
@@ -53,19 +56,23 @@ CAST: dict[str, dict] = {
         'ref_text': ('Listen... do you hear that? Thump. Thump. That is my thrum! I have written it down in my '
                      'notebook, every single one.'),
         'seed': 3,
-        'wpm': {None: 160},
+        'rate': 3.9, 'pause': 0.85,
     },
-    # THE HEDGEHOG (D69): quiet and watchful, notices what others miss (three-note chimes,
-    # a carved mark); shy, never sure it is worth bothering you; a different register from
-    # the two female voices and the inventor's baritone.
+    # THE HEDGEHOG (D69, re-cast D89): quiet and watchful, notices what others miss (three-note chimes,
+    # a carved mark); shy, never sure it is worth bothering you, then lights up when he shares what he
+    # heard. The first voice (a husky, slow, hesitant man, about 120 Hz) was heard as robotic: rough
+    # and breathy (harmonics-to-noise about 12 dB in the game's lines) and dragged. Now a young man's
+    # warm, clear voice (seed 1 of 3: reference median pitch 171 Hz, harmonics-to-noise 15.2 dB, a
+    # livelier melody of about 15 semitones; lines about 150 Hz), calmer and lower than the bouncy
+    # inventor, at a natural conversational pace. Seed 2 was brighter but drifted in pitch from line to line.
     'npc_hedgehog': {
-        'design': ('A quiet, shy young man in his twenties, a cartoon hedgehog: a soft-spoken, gentle, calm '
-                   'male voice in a low-medium register, a little husky. He speaks slowly and a little hesitantly, '
-                   'thoughtful and kind, with small pauses as if listening for something far away.'),
+        'design': ('A kind, softly spoken young man in his early twenties, voicing a shy cartoon hedgehog in a family animated '
+                   'movie. A warm, clear, light baritone with a friendly, natural, conversational delivery and gentle '
+                   'enthusiasm when he notices something. Expressive, relaxed and sincere.'),
         'ref_text': ('Oh, hello. I hope I am not bothering you. Do you hear that little chime? Three notes, '
                      'then nothing. I always seem to notice the small things.'),
-        'seed': 8,
-        'wpm': {None: 140},
+        'seed': 1,
+        'rate': 3.8, 'pause': 1.0,
     },
     # THE CROW (chapter 2): collects oddments and builds grand theories, loves her favourite
     # explanation (the secret orchestra) a little too much; theatrical, never mean. An older,
@@ -77,7 +84,7 @@ CAST: dict[str, dict] = {
         'ref_text': ('Ah, you hear it too! A secret orchestra, right here in the meadow. I have not seen the '
                      'conductor yet, but mark my words, there is always a conductor.'),
         'seed': 2,
-        'wpm': {None: 150},
+        'rate': 3.6, 'pause': 1.1,
     },
     # THE OLD TURTLE (chapter 5, D85; seed 2 of 6: median pitch about 93 Hz, the lowest voice): the woods' oldest resident, who farmed the old
     # fields when young; knows a great deal and says plainly when he does not know.
@@ -89,16 +96,16 @@ CAST: dict[str, dict] = {
         'ref_text': ('Hello there, young one. I farmed these old fields when my shell was still shiny. '
                      'Some things I remember. Some things, I am afraid, I never knew.'),
         'seed': 2,
-        'wpm': {None: 130},
+        'rate': 3.3, 'pause': 1.25,
     },
 }
 
-MAX_STRETCH = 1.2
 
 
-def wpm(speaker: str, grade: int | None) -> int:
-    table = CAST[speaker]['wpm']
-    return table.get(grade, table[None])
+def pause_scale(speaker: str, grade: int | None) -> float:
+    """How long this line's pauses run (the guide's grow for the youngest grades)."""
+    from phrasing import narrator_pause_scale
+    return CAST[speaker]['pause'] * (narrator_pause_scale(grade) if speaker == 'narrator' else 1.0)
 
 # Lines acted again with fresh seeds after a listen-back found a word hard to
 # make out (line text -> retake number). Only these lines are recorded again.

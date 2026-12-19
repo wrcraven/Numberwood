@@ -21,7 +21,8 @@ export interface EncounterPanelDeps {
   def: EncounterDef;
   text: EncounterText;
   /** read text aloud (no-op when read-aloud is off) */
-  speakAll(texts: readonly string[]): void;
+  /** `asked`: the child tapped a speaker button (read even when automatic reading is off) */
+  speakAll(texts: readonly string[], asked?: boolean): void;
   /** a short message in the corner */
   say(text: string): void;
   /** a draw was chosen: ask the dial question (the panel is hidden meanwhile; call back() when it closes) */
@@ -72,7 +73,7 @@ export class EncounterPanel {
     $('btn-encounter-retry').addEventListener('click', () => this.retry());
     $('btn-encounter-leave').addEventListener('click', () => this.leave());
     $('btn-encounter-done').addEventListener('click', () => this.close());
-    $('btn-encounter-read').addEventListener('click', () => this.deps.speakAll(this.shown()));
+    $('btn-encounter-read').addEventListener('click', () => this.deps.speakAll(this.shown(), true));
     this.el.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
         e.preventDefault();

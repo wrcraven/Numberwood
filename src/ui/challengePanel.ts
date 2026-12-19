@@ -116,7 +116,8 @@ export interface ChallengePanelDeps {
   /** read text aloud (no-op when read-aloud is off) */
   speak(text: string): void;
   /** read several lines in turn */
-  speakAll(texts: readonly string[]): void;
+  /** `asked`: the child tapped a speaker button (read even when automatic reading is off) */
+  speakAll(texts: readonly string[], asked?: boolean): void;
   explainer: ExplainerView;
   onClosed(): void;
   /** called after the plan is used and the story has moved on */
@@ -149,7 +150,7 @@ export class ChallengePanel {
     $('btn-explain').addEventListener('click', () => this.explain());
     $('btn-read').addEventListener('click', () => {
       const v = this.view();
-      if (v) this.deps.speakAll([v.variant.prompt, ...v.hints.slice(-1)]);
+      if (v) this.deps.speakAll([v.variant.prompt, ...v.hints.slice(-1)], true);
     });
     this.el.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
