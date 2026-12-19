@@ -146,6 +146,10 @@ describe('stored rewards', () => {
       ['rcpt_q_map_02_v1', { source: 'q_map_02', xp: 40 }],
       ['rcpt_q_map_03_v1', { source: 'q_map_03', xp: 40 }],
       ['rcpt_q_map_04_v1', { source: 'q_map_04', xp: 40 }],
+      ['rcpt_q_fields_01_v1', { source: 'q_fields_01', xp: 40 }],
+      ['rcpt_q_fields_02_v1', { source: 'q_fields_02', xp: 40 }],
+      ['rcpt_q_fields_03_v1', { source: 'q_fields_03', xp: 40 }],
+      ['rcpt_q_fields_04_v1', { source: 'q_fields_04', xp: 40 }],
     ]);
   });
   it('accepts exactly what was paid and refuses anything else', () => {

@@ -168,6 +168,34 @@ export function ridgeFlagCells(): [number, number, number][] {
   return [[g.stumpX + g.ridgeStep + 1, g.y, g.flagZ]];
 }
 
+/**
+ * The old fields (chapter 5): low land past the grassland edge (ground y 3),
+ * where the old turtle farmed long ago. An abandoned barn stands at the
+ * stream's edge (x 78–85, z 19–21) with a cellar hatch in its floor at
+ * (81, 20) under a sagging beam. Two props, 3 blocks high, go either side of
+ * the hatch (x 80 and 82). Three old wooden flumes run south from the barn's
+ * front into the fields, 2, 4 and 6 steps long (x 79, 81, 83). Once lifted
+ * out of the cellar, the old counting stone stands on a plinth at the barn's
+ * east end. Nothing wild grows inside `clear`.
+ */
+export const OLD_FIELDS = {
+  y: 3,
+  barn: { min: [78, 19] as const, max: [85, 21] as const },
+  hatch: { x: 81, z: 20 },
+  propXs: [80, 82] as const,
+  propHeight: 3,
+  flumes: [{ x: 79, length: 2 }, { x: 81, length: 4 }, { x: 83, length: 6 }] as const,
+  flumeZ: 22,
+  plinth: { x: 84, z: 20 },
+  clear: { min: [76, 19] as const, max: [88, 28] as const },
+} as const;
+
+/** The two props under the barn's sagging beam (chapter 5, quest 1), each bottom block first. */
+export function barnPropCells(): [number, number, number][] {
+  const f = OLD_FIELDS;
+  return f.propXs.flatMap((x) => Array.from({ length: f.propHeight }, (_, y) => [x, f.y + y, f.hatch.z] as [number, number, number]));
+}
+
 /** Every cell of the second post, bottom layer first (row by row along x). */
 export function secondPostCells(): [number, number, number][] {
   const out: [number, number, number][] = [];
@@ -191,6 +219,9 @@ export const isBedColumn = (x: number, z: number): boolean =>
 /** the orchard, its sluice and the sapling terrace stay clear of wild things (one column of margin) */
 const inOrchardClearing = (x: number, z: number): boolean =>
   x >= ORCHARD.clear.min[0] - 1 && x <= ORCHARD.clear.max[0] + 1 && z >= ORCHARD.clear.min[1] - 1 && z <= ORCHARD_BEDS[1].z + 1;
+/** the old fields' barn, flumes and fields stay clear of wild things (one column of margin) */
+const inOldFieldsClearing = (x: number, z: number): boolean =>
+  x >= OLD_FIELDS.clear.min[0] - 1 && x <= OLD_FIELDS.clear.max[0] + 1 && z >= OLD_FIELDS.clear.min[1] - 1 && z <= OLD_FIELDS.clear.max[1] + 1;
 /** the grassland edge's path, markers and ridge stay clear of wild things (one column of margin) */
 const inGrassEdgeClearing = (x: number, z: number): boolean =>
   x >= GRASS_EDGE.clear.min[0] - 1 && x <= GRASS_EDGE.clear.max[0] + 1 && z >= GRASS_EDGE.clear.min[1] - 1 && z <= GRASS_EDGE.clear.max[1] + 1;
@@ -443,7 +474,7 @@ function wildTrees(): [number, number][] {
       const x = bx * B + Math.floor(cellNoise(bx, 1, bz, 41) * B);
       const z = bz * B + Math.floor(cellNoise(bx, 2, bz, 42) * B);
       if (x < ORIGIN_X || x > MAX_X || z < ORIGIN_Z || z > MAX_Z) continue;
-      if (inCore(x, z) || isStream(z) || inPond(x, z) || PATH_COLUMNS.has(columnKey(x, z)) || inWaterworksClearing(x, z) || inOrchardClearing(x, z) || inGrassEdgeClearing(x, z)) continue;
+      if (inCore(x, z) || isStream(z) || inPond(x, z) || PATH_COLUMNS.has(columnKey(x, z)) || inWaterworksClearing(x, z) || inOrchardClearing(x, z) || inGrassEdgeClearing(x, z) || inOldFieldsClearing(x, z)) continue;
       // the meadow stays open, with a little margin so nothing hangs over it
       if (x >= PLOT.min[0] - 1 && x <= PLOT.max[0] + 1 && z >= PLOT.min[2] - 1 && z <= PLOT.max[2] + 1) continue;
       // keep the near banks of the stream clear, so the view across stays open
@@ -501,7 +532,7 @@ function wildThings(): { rocks: [number, number][]; bushes: [number, number][] }
     for (let bx = Math.floor(ORIGIN_X / B); bx * B <= MAX_X; bx++) {
       const x = bx * B + Math.floor(cellNoise(bx, 4, bz, 51) * B);
       const z = bz * B + Math.floor(cellNoise(bx, 5, bz, 52) * B);
-      if (!isOpenLandColumn(x, z) || inOrchardClearing(x, z) || inGrassEdgeClearing(x, z) || inPond(x, z) || pondDistance(x, z) < 1.5 || PATH_COLUMNS.has(columnKey(x, z)) || TREE_COLUMNS.has(columnKey(x, z))) continue;
+      if (!isOpenLandColumn(x, z) || inOrchardClearing(x, z) || inGrassEdgeClearing(x, z) || inOldFieldsClearing(x, z) || inPond(x, z) || pondDistance(x, z) < 1.5 || PATH_COLUMNS.has(columnKey(x, z)) || TREE_COLUMNS.has(columnKey(x, z))) continue;
       if (x >= PLOT.min[0] - 1 && x <= PLOT.max[0] + 1 && z >= PLOT.min[2] - 1 && z <= PLOT.max[2] + 1) continue;
       const n = cellNoise(bx, 6, bz, 53);
       const woods = forestDensity(x, z);

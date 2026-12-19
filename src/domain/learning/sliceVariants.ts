@@ -93,6 +93,11 @@ export const MARKER_BLOCKS: Things = { one: 'block', many: 'blocks', all: 'block
 export const RIDGE_STEPS: Things = { one: 'step', many: 'steps', all: 'steps from the stump', group: 'morning', groups: 'mornings', topic: 'the ridge', look: 'beats' };
 
 /** The beats shared out to the chimes (for a rate: beats for each chime). */
+export const PROP_BLOCKS: Things = { one: 'block', many: 'blocks', all: 'blocks in the props', group: 'prop', groups: 'props', topic: 'the props', look: 'blocks' };
+export const FLUME_STEPS: Things = { one: 'step', many: 'steps', all: 'steps of flume', group: 'flume', groups: 'flumes', topic: 'the flumes', look: 'beats' };
+export const CELLAR_WATER: Things = { one: 'unit', many: 'units', all: 'units of water', group: 'flume', groups: 'flumes', topic: 'the cellar water', look: 'water' };
+export const HUM_BEATS: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'wait', groups: 'waits', topic: 'the hum', look: 'beats' };
+export const RING_BEATS: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'wait', groups: 'waits', topic: 'the rings', look: 'beats' };
 export const BEATS_PER_CHIME: Things = { one: 'beat', many: 'beats', all: 'beats', group: 'chime', groups: 'chimes', topic: 'the chimes', look: 'beats' };
 
 /** What the question panel draws. Counts come from the same parameters as the answer. */
@@ -1734,6 +1739,340 @@ export function ridgeVariants(p: RidgeParams): VariantInstance[] {
       hints: [`Put 5 in place of m.`, `5 + ${shift} = ?`],
       worked: `s = 5 + ${shift} = ${5 + shift}. On morning 5 the ridge will be at step ${5 + shift}.`, representation: line,
       misconceptions: [{ answer: said(5 * shift), tag: 'multiplied', feedback: `m + ${shift} means add, not multiply.` }],
+    },
+  ]);
+}
+
+export interface PropsParams {
+  /** props, one each side of the cellar hatch */
+  readonly props: number;
+  /** blocks in one prop (from the floor up to the sagging beam) */
+  readonly height: number;
+  /** blocks the explorer carries in (for the take-away question) */
+  readonly carried: number;
+  /** the barn's roof ridge is this many times as high as the beam */
+  readonly ridgeTimes: number;
+}
+
+/** Chapter 5, quest 1: two props, 3 blocks high, under the old barn's sagging beam. */
+export function propsVariants(p: PropsParams): VariantInstance[] {
+  if (p.props !== 2) throw new RangeError('the prop questions are written for 2 props');
+  const blocks = p.props * p.height;
+  const left = p.carried - blocks;
+  if (left <= 0) throw new RangeError('carry more blocks than the props need');
+  const ridge = p.ridgeTimes * p.height;
+  const array: Representation = { kind: 'array', rows: p.props, cols: p.height, things: PROP_BLOCKS };
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_prop_blocks', grade: 0, standard: 'K.CC.B.5',
+      prompt: `The picture shows both props, one in each row. Count every block. How many blocks do the ${p.props} props need?`,
+      schema: num, answer: one(blocks), fieldLabels: ['Blocks'],
+      hints: ['Touch each block once and say one number for it.', 'Count the first row, then keep counting into the second row.'],
+      worked: `${p.props} rows of ${p.height} blocks make ${blocks} blocks.`, representation: array,
+      misconceptions: [{ answer: said(p.height), tag: 'counted_one_prop', feedback: 'That is one prop. Keep counting the other prop too.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'prop_doubles', grade: 1, standard: '1.OA.C.6',
+      prompt: `Each prop is ${p.height} blocks tall, from the floor up to the beam. There is one on each side of the hatch. ${p.height} + ${p.height} = ?`,
+      schema: num, answer: one(blocks), fieldLabels: ['Blocks'],
+      hints: ['Adding a number to itself is a doubles fact.', `Start at ${p.height} and count on ${p.height} more.`],
+      worked: `${p.height} + ${p.height} = ${blocks}. The props need ${blocks} blocks.`, representation: array,
+      misconceptions: [{ answer: said(blocks - 1), tag: 'counted_on_from_start', feedback: `So close! When we count on from ${p.height}, the first number we say is ${p.height + 1}.` }],
+    },
+    {
+      skillId: 'two_step_problem', templateId: 'blocks_left_after_props', grade: 2, standard: '2.OA.A.1',
+      prompt: `You carry ${p.carried} blocks into the barn. The first prop takes ${p.height} blocks, and the second prop takes ${p.height} more. How many blocks are left in your arms?`,
+      schema: num, answer: one(left), fieldLabels: ['Blocks left'],
+      hints: [`Step 1: ${p.carried} − ${p.height} = ? That is after the first prop.`, `Step 2: take away ${p.height} more for the second prop.`],
+      worked: `Step 1: ${p.carried} − ${p.height} = ${p.carried - p.height}. Step 2: ${p.carried - p.height} − ${p.height} = ${left}. ${left} blocks are left.`,
+      representation: array,
+      misconceptions: [
+        { answer: said(p.carried - p.height), tag: 'stopped_after_step_one', feedback: 'That is after the first prop. Take away the second prop too.' },
+        { answer: said(blocks), tag: 'found_blocks_used', feedback: 'That is how many blocks the props use. The question asks how many are left in your arms.' },
+      ],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'props_equal_groups', grade: 3, standard: '3.OA.A.3',
+      prompt: `There are ${p.props} props, and each one is ${p.height} blocks tall. ${p.props} × ${p.height} = ? How many blocks in all?`,
+      schema: num, answer: one(blocks), fieldLabels: ['Blocks'],
+      hints: [`${p.props} groups of ${p.height}: ${repeat(p.props, p.height).join(' + ')}.`, `Or skip-count by ${p.height}s, ${p.props} times.`],
+      worked: `${p.props} × ${p.height} = ${blocks}. The props need ${blocks} blocks.`, representation: array,
+      misconceptions: [{ answer: said(p.props + p.height), tag: 'added_not_multiplied', feedback: `There are ${p.props} props of ${p.height} blocks each. Multiply, or add ${p.height} again and again.` }],
+    },
+    {
+      skillId: 'multiplicative_compare', templateId: 'ridge_times_as_high', grade: 4, standard: '4.OA.A.2',
+      prompt: `The props hold the beam ${p.height} blocks above the floor. The barn's roof ridge is ${p.ridgeTimes} times as high as the beam. How many blocks high is the ridge?`,
+      schema: num, answer: one(ridge), fieldLabels: ['Blocks high'],
+      hints: [`"${p.ridgeTimes} times as high" means ${p.ridgeTimes} × ${p.height}.`, `Multiply: ${p.ridgeTimes} × ${p.height} = ?`],
+      worked: `${p.ridgeTimes} × ${p.height} = ${ridge}. The ridge is ${ridge} blocks high.`, representation: array,
+      misconceptions: [{ answer: said(p.ridgeTimes + p.height), tag: 'added_times', feedback: '"Times as high" means multiply, not add.' }],
+    },
+    {
+      skillId: 'volume_rect', templateId: 'props_volume', grade: 5, standard: '5.MD.C.5',
+      prompt: `Each prop is a tower of cubes, 1 block long, 1 block wide and ${p.height} blocks tall. What is the volume of both props together, in cubic blocks?`,
+      schema: num, answer: one(blocks), fieldLabels: ['Cubic blocks'],
+      hints: [`Volume of one prop: length × width × height = 1 × 1 × ${p.height}.`, `Then add the volume of the second prop.`],
+      worked: `One prop: 1 × 1 × ${p.height} = ${p.height} cubic blocks. Two props: ${p.height} + ${p.height} = ${blocks} cubic blocks.`, representation: array,
+      misconceptions: [{ answer: said(p.height), tag: 'one_prop_only', feedback: 'That is the volume of one prop. There are two.' }],
+    },
+    {
+      skillId: 'one_step_equation', templateId: 'prop_height_equation', grade: 6, standard: '6.EE.B.7',
+      prompt: `The two props are the same height, h, and together they use ${blocks} blocks: ${p.props}h = ${blocks}. Solve for h. How many blocks tall is each prop?`,
+      schema: num, answer: one(p.height), fieldLabels: ['h'],
+      hints: [`${p.props}h means ${p.props} × h.`, `Undo the multiplying: divide both sides by ${p.props}.`],
+      worked: `${p.props}h = ${blocks}, so h = ${blocks} ÷ ${p.props} = ${p.height}. Each prop is ${p.height} blocks tall.`, representation: array,
+      misconceptions: [
+        { answer: said(blocks - p.props), tag: 'subtracted_coefficient', feedback: `${p.props}h means ${p.props} times h. Undo it by dividing, not by taking away.` },
+        { answer: said(blocks * p.props), tag: 'multiplied_back', feedback: `Each prop must be shorter than both together. Divide by ${p.props}.` },
+      ],
+    },
+  ]);
+}
+
+export interface FlumeParams {
+  /** units of water in the flooded cellar */
+  readonly source: number;
+  /** steps in each flume, shortest first (each step holds 1 unit) */
+  readonly lengths: readonly [number, number, number];
+}
+
+/** Chapter 5, quest 2: 12 units of cellar water for flumes 2, 4 and 6 steps long. */
+export function flumeVariants(p: FlumeParams): VariantInstance[] {
+  const [short, middle, long] = p.lengths;
+  if (short + middle + long !== p.source) throw new RangeError('the flumes must hold all the cellar water');
+  if (middle !== 2 * short || long !== 3 * short) throw new RangeError('the flume questions are written for lengths in the ratio 1 : 2 : 3');
+  const third = exactDiv(p.source, 3, 'a third of the cellar water');
+  if (third !== middle) throw new RangeError('the middle flume must take a third of the water');
+  const steps: Representation = { kind: 'line', step: 1, jumps: long, things: FLUME_STEPS };
+  const water: Representation = { kind: 'array', rows: 2, cols: p.source / 2, things: CELLAR_WATER };
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_long_flume', grade: 0, standard: 'K.CC.B.5',
+      prompt: 'Every jump on the line is one step of the long flume, and every step holds 1 unit of water. Count the jumps. How many units does the long flume hold?',
+      schema: num, answer: one(long), fieldLabels: ['Units'],
+      hints: ['Touch each jump once and say one number for it.', 'Count the arches, not the numbers under them.'],
+      worked: `There are ${long} jumps, so the long flume holds ${long} units.`, representation: steps,
+      misconceptions: [{ answer: said(long + 1), tag: 'counted_numbers', feedback: 'Count the jumps, not the numbers. The line starts at 0, at the barn.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'short_and_middle', grade: 1, standard: '1.OA.C.6',
+      prompt: `The short flume holds ${short} units and the middle flume holds ${middle}. ${short} + ${middle} = ? How much do they hold together?`,
+      schema: num, answer: one(short + middle), fieldLabels: ['Units'],
+      hints: [`Start at the bigger number, ${middle}.`, `Count on ${short} more: ${middle + 1}, …`],
+      worked: `${short} + ${middle} = ${short + middle}. Together they hold ${short + middle} units.`, representation: water,
+      misconceptions: [{ answer: said(middle - short), tag: 'subtracted', feedback: 'Together means adding the two amounts.' }],
+    },
+    {
+      skillId: 'two_step_problem', templateId: 'left_for_long_flume', grade: 2, standard: '2.OA.A.1',
+      prompt: `The cellar holds ${p.source} units of water. The short flume takes ${short} and the middle flume takes ${middle}. How many units are left for the long flume?`,
+      schema: num, answer: one(long), fieldLabels: ['Units left'],
+      hints: [`Step 1: ${p.source} − ${short} = ?`, `Step 2: take away the middle flume's ${middle}.`],
+      worked: `Step 1: ${p.source} − ${short} = ${p.source - short}. Step 2: ${p.source - short} − ${middle} = ${long}. The long flume gets ${long} units.`,
+      representation: water,
+      misconceptions: [
+        { answer: said(p.source - short), tag: 'stopped_after_step_one', feedback: `That is after the short flume. Take away the middle flume's ${middle} too.` },
+        { answer: said(p.source - middle), tag: 'took_away_once', feedback: 'The short flume takes its water too. Take away both.' },
+      ],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'long_flume_groups', grade: 3, standard: '3.OA.A.3',
+      prompt: `The long flume is as long as ${long / short} short flumes laid end to end, and the short flume holds ${short} units. ${long / short} × ${short} = ? How many units does the long flume hold?`,
+      schema: num, answer: one(long), fieldLabels: ['Units'],
+      hints: [`${long / short} groups of ${short}: ${repeat(long / short, short).join(' + ')}.`, `Or skip-count by ${short}s, ${long / short} times.`],
+      worked: `${long / short} × ${short} = ${long}. The long flume holds ${long} units.`, representation: water,
+      misconceptions: [{ answer: said(long / short + short), tag: 'added_not_multiplied', feedback: `That is ${long / short} groups of ${short}. Multiply, or add ${short} again and again.` }],
+    },
+    {
+      skillId: 'fraction_of_quantity', templateId: 'middle_flume_third', grade: 4, standard: '4.NF.B.4',
+      prompt: `The middle flume takes 1/3 of the cellar's ${p.source} units. 1/3 × ${p.source} = ? How many units is that?`,
+      schema: num, answer: one(middle), fieldLabels: ['Units'],
+      hints: [`1/3 of ${p.source} means ${p.source} shared into 3 equal parts.`, `${p.source} ÷ 3 = ?`],
+      worked: `1/3 × ${p.source} = ${p.source} ÷ 3 = ${middle}. The middle flume takes ${middle} units.`, representation: water,
+      misconceptions: [{ answer: said(p.source * 3), tag: 'multiplied_by_denominator', feedback: 'A third of something is smaller than the whole. Divide by 3.' }],
+    },
+    {
+      skillId: 'fraction_equivalence', templateId: 'middle_flume_fraction', grade: 5, standard: '5.NF.B.3',
+      prompt: `The middle flume takes ${middle} of the cellar's ${p.source} units: ${middle}/${p.source} of the water. Write that fraction in simplest form.`,
+      schema: { kind: 'number', requireSimplified: true }, answer: [rational(middle, p.source)], fieldLabels: ['Fraction of the water'],
+      hints: [`Find a number that divides both ${middle} and ${p.source}.`, `Divide the top and the bottom by ${middle}.`],
+      worked: `${middle}/${p.source}: divide the top and the bottom by ${middle}. ${middle} ÷ ${middle} = 1 and ${p.source} ÷ ${middle} = 3, so it is 1/3 of the water.`,
+      representation: water,
+      misconceptions: [{ answer: said(rational(p.source, middle)), tag: 'fraction_upside_down', feedback: `The flume gets less than all the water, so the fraction is less than 1. Put ${middle} on top.` }],
+    },
+    {
+      skillId: 'ratio_share', templateId: 'flumes_ratio_share', grade: 6, standard: '6.RP.A.3',
+      prompt: `The flumes' lengths are in the ratio 1 : 2 : 3. Share the cellar's ${p.source} units in that ratio. How many units go to the short, the middle and the long flume?`,
+      schema: { kind: 'number_tuple', length: 3 }, answer: [rational(short), rational(middle), rational(long)], fieldLabels: ['Short', 'Middle', 'Long'],
+      hints: [`1 + 2 + 3 = 6 parts in all. One part is ${p.source} ÷ 6.`, `Then the short flume gets 1 part, the middle 2 parts, the long 3 parts.`],
+      worked: `1 + 2 + 3 = 6 parts, and ${p.source} ÷ 6 = ${short}, so one part is ${short} units. Short: ${short}, middle: ${middle}, long: ${long}.`,
+      representation: water,
+      misconceptions: [
+        { answer: said(4, 4, 4), tag: 'shared_equally', feedback: 'Equal shares would spill the short flume. Share in the ratio 1 : 2 : 3: count the parts first.' },
+        { answer: said(1, 2, 3), tag: 'wrote_the_ratio', feedback: 'That is the ratio itself, and it only uses 6 units. Find how many units are in one part.' },
+      ],
+    },
+  ]);
+}
+
+export interface HumParams {
+  readonly beats: number;
+  readonly every: number;
+  /** the chime-wings' rhythm and the roots', to compare */
+  readonly chimeEvery: number;
+  readonly rootEvery: number;
+}
+
+/** Chapter 5, quest 3: something under the barn hums every 6 beats (12-beat board). */
+export function humVariants(p: HumParams): VariantInstance[] {
+  const hums = exactDiv(p.beats, p.every, 'hums on the board');
+  if (hums !== 2) throw new RangeError('the hum questions are written for 2 hums');
+  const perChime = exactDiv(p.every, p.chimeEvery, 'chimes in one hum');
+  const line: Representation = { kind: 'line', step: p.every, jumps: hums, things: HUM_BEATS };
+  let together = p.every;
+  while (together % p.rootEvery !== 0) together += p.every;
+  const longer = 2 * p.beats;
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_hums', grade: 0, standard: 'K.CC.B.5',
+      prompt: `The hum comes every ${p.every} beats. On the number line, every jump ends in a hum. Count the jumps to beat ${p.beats}. How many hums are there?`,
+      schema: num, answer: one(hums), fieldLabels: ['Hums'],
+      hints: ['Touch each jump once and say one number for it.', 'Count the arches, not the numbers under them.'],
+      worked: `There are ${hums} jumps to beat ${p.beats}, so it hums ${hums} times.`, representation: line,
+      misconceptions: [{ answer: said(p.beats), tag: 'counted_beats', feedback: 'That is the number of beats. Count the jumps: one for each hum.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'next_hum', grade: 1, standard: '1.OA.C.6',
+      prompt: `The first hum is on beat ${p.every}. The next one comes ${p.every} beats later. ${p.every} + ${p.every} = ?`,
+      schema: num, answer: one(2 * p.every), fieldLabels: ['Beat'],
+      hints: [`Start at ${p.every}. Count on ${p.every} more.`, `${p.every + 1}, ${p.every + 2}, …`],
+      worked: `${p.every} + ${p.every} = ${2 * p.every}. The next hum is on beat ${2 * p.every}.`, representation: line,
+      misconceptions: [{ answer: said(p.every + 1), tag: 'next_beat', feedback: `That is the very next beat. The hum waits ${p.every} beats, so count on ${p.every}.` }],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'hum_every_other_chime', grade: 2, standard: '2.OA.C.4',
+      prompt: `The chime-wings chime every ${p.chimeEvery} beats: ${[1, 2, 3, 4].map((k) => k * p.chimeEvery).join(', ')}. The hum comes on every second chime. Skip-count by ${p.every}s: on which beat is the second hum?`,
+      schema: num, answer: one(2 * p.every), fieldLabels: ['Beat'],
+      hints: [`The first hum is on the second chime, beat ${p.every}.`, `Jump ${p.every} more: ${p.every} + ${p.every} = ?`],
+      worked: `Every second chime: ${p.every}, then ${2 * p.every}. The second hum is on beat ${2 * p.every}.`,
+      representation: line,
+      misconceptions: [{ answer: said(2 * p.chimeEvery), tag: 'second_chime', feedback: `That is the second chime, where the first hum is. The second hum is ${p.every} beats later.` }],
+    },
+    {
+      skillId: 'divide_equal', templateId: 'hums_on_board', grade: 3, standard: '3.OA.A.2',
+      prompt: `The board has ${p.beats} beats and the hum comes every ${p.every} beats. ${p.beats} ÷ ${p.every} = ? How many hums does the board catch?`,
+      schema: num, answer: one(hums), fieldLabels: ['Hums'],
+      hints: [`How many jumps of ${p.every} fit into ${p.beats}?`, `Think: ${p.every} × ? = ${p.beats}.`],
+      worked: `${p.every} × ${hums} = ${p.beats}, so ${p.beats} ÷ ${p.every} = ${hums}. The board catches ${hums} hums.`, representation: line,
+      misconceptions: [{ answer: said(p.beats - p.every), tag: 'subtracted', feedback: 'Dividing asks how many equal jumps fit, not what is left after one.' }],
+    },
+    {
+      skillId: 'factors_multiples', templateId: 'hum_meets_roots', grade: 4, standard: '4.OA.B.4',
+      prompt: `The hum comes every ${p.every} beats and the roots creak every ${p.rootEvery} beats. On which beat do they first sound together?`,
+      schema: num, answer: one(together), fieldLabels: ['Beat'],
+      hints: [`List the multiples of ${p.every}: ${p.every}, ${2 * p.every}, …`, `List the multiples of ${p.rootEvery}. Which number is in both lists first?`],
+      worked: `Multiples of ${p.every}: ${p.every}, ${2 * p.every}. Multiples of ${p.rootEvery}: ${p.rootEvery}, ${2 * p.rootEvery}, ${3 * p.rootEvery}. The first in both is ${together}.`,
+      representation: line,
+      misconceptions: [{ answer: said(p.every * p.rootEvery), tag: 'multiplied_numbers', feedback: `They meet before that. List the multiples of each and find the first one in both lists.` }],
+    },
+    {
+      skillId: 'numerical_patterns', templateId: 'hum_and_chime_rule', grade: 5, standard: '5.OA.B.3',
+      prompt: `Chime number n comes on beat ${p.chimeEvery} × n. Hum number n comes on beat ${p.every} × n. Each hum's beat is how many times the beat of the chime with the same number?`,
+      schema: num, answer: one(perChime), fieldLabels: ['Times'],
+      hints: [`Chime 1 is on beat ${p.chimeEvery} and hum 1 on beat ${p.every}.`, `Divide: ${p.every} ÷ ${p.chimeEvery} = ? Check it with number 2.`],
+      worked: `Chime 1: ${p.chimeEvery}, hum 1: ${p.every}. Chime 2: ${2 * p.chimeEvery}, hum 2: ${2 * p.every}. Each hum's beat is ${perChime} times the chime's.`,
+      representation: line,
+      misconceptions: [{ answer: said(p.every - p.chimeEvery), tag: 'difference_not_ratio', feedback: 'That is how much bigger, not how many times as big. Divide the hum beat by the chime beat.' }],
+    },
+    {
+      skillId: 'unit_rate', templateId: 'beats_per_hum', grade: 6, standard: '6.RP.A.2',
+      prompt: `The hedgehog listened for ${longer} beats and heard the hum ${2 * hums} times, evenly spaced. How many beats are there for each hum?`,
+      schema: num, answer: one(p.every), fieldLabels: ['Beats per hum'],
+      hints: ['A rate per hum means divide by the number of hums.', `${longer} ÷ ${2 * hums} = ?`],
+      worked: `${longer} ÷ ${2 * hums} = ${p.every}. There are ${p.every} beats for each hum.`, representation: line,
+      misconceptions: [{ answer: said(rational(2 * hums, longer)), tag: 'rate_inverted', feedback: 'That is hums per beat. The question asks how many beats for each hum.' }],
+    },
+  ]);
+}
+
+export interface StoneParams {
+  readonly beats: number;
+  /** the beats each ring marks, in gate order (3, 4, 6) */
+  readonly rings: readonly [number, number, number];
+}
+
+/** Chapter 5, quest 4: the counting stone's rings mark every 3, 4 and 6 beats of 12; one unit of water for each cup. */
+export function stoneVariants(p: StoneParams): VariantInstance[] {
+  const [a, b, c] = p.rings;
+  const cups = p.rings.map((r) => exactDiv(p.beats, r, 'cups on a ring')) as [number, number, number];
+  const total = cups[0] + cups[1] + cups[2];
+  if (total !== 9) throw new RangeError('the counting stone questions are written for 9 cups');
+  const ringLine = (every: number, jumps: number): Representation => ({ kind: 'line', step: every, jumps, things: RING_BEATS });
+  const g = cups[0] / cups[2];
+  if (!Number.isInteger(g)) throw new RangeError('the ratio question wants whole numbers');
+  return distinctFeedback([
+    {
+      skillId: 'count_objects', templateId: 'count_ring_cups', grade: 0, standard: 'K.CC.B.5',
+      prompt: `The first ring has a cup on every ${a}rd beat. On the number line, every jump ends at a cup. Count the jumps to beat ${p.beats}. How many cups does the ring have?`,
+      schema: num, answer: one(cups[0]), fieldLabels: ['Cups'],
+      hints: ['Touch each jump once and say one number for it.', 'Count the arches, not the numbers under them.'],
+      worked: `There are ${cups[0]} jumps to beat ${p.beats}, so the ring has ${cups[0]} cups.`, representation: ringLine(a, cups[0]),
+      misconceptions: [{ answer: said(p.beats), tag: 'counted_beats', feedback: 'That is the number of beats. Count the jumps: one for each cup.' }],
+    },
+    {
+      skillId: 'add_within_20', templateId: 'cups_in_all', grade: 1, standard: '1.OA.A.2',
+      prompt: `The three rings have ${cups[0]} cups, ${cups[1]} cups and ${cups[2]} cups. Each cup takes 1 unit of water. ${cups[0]} + ${cups[1]} + ${cups[2]} = ?`,
+      schema: num, answer: one(total), fieldLabels: ['Units'],
+      hints: [`Add two numbers first: ${cups[0]} + ${cups[1]} = ?`, `Then count on ${cups[2]} more.`],
+      worked: `${cups[0]} + ${cups[1]} = ${cups[0] + cups[1]}, and ${cups[0] + cups[1]} + ${cups[2]} = ${total}. The basin must hold ${total} units.`,
+      representation: ringLine(a, cups[0]),
+      misconceptions: [{ answer: said(cups[0] + cups[1]), tag: 'added_two', feedback: `Add all three rings. Do not forget the ring with ${cups[2]} cups.` }],
+    },
+    {
+      skillId: 'equal_groups', templateId: 'cups_on_four_ring', grade: 2, standard: '2.OA.C.4',
+      prompt: `The second ring has a cup on every ${b}th beat. Skip-count by ${b}s up to ${p.beats}: ${b}, ${2 * b}, … How many cups does that ring have?`,
+      schema: num, answer: one(cups[1]), fieldLabels: ['Cups'],
+      hints: [`Say the numbers: ${b}, ${2 * b}, then one more jump of ${b}.`, 'Count how many numbers you said.'],
+      worked: `${Array.from({ length: cups[1] }, (_, k) => (k + 1) * b).join(', ')}. That is ${cups[1]} numbers, so the ring has ${cups[1]} cups.`,
+      representation: ringLine(b, cups[1]),
+      misconceptions: [{ answer: said(p.beats), tag: 'last_number_said', feedback: `That is the last beat you said. Count how many numbers you said instead.` }],
+    },
+    {
+      skillId: 'divide_equal', templateId: 'cups_on_six_ring', grade: 3, standard: '3.OA.A.2',
+      prompt: `The third ring has a cup on every ${c}th beat of ${p.beats}. ${p.beats} ÷ ${c} = ? How many cups does it have?`,
+      schema: num, answer: one(cups[2]), fieldLabels: ['Cups'],
+      hints: [`How many jumps of ${c} fit into ${p.beats}?`, `Think: ${c} × ? = ${p.beats}.`],
+      worked: `${c} × ${cups[2]} = ${p.beats}, so ${p.beats} ÷ ${c} = ${cups[2]}. The ring has ${cups[2]} cups.`, representation: ringLine(c, cups[2]),
+      misconceptions: [{ answer: said(p.beats - c), tag: 'subtracted', feedback: 'Dividing asks how many equal jumps fit, not what is left after one.' }],
+    },
+    {
+      skillId: 'two_step_problem', templateId: 'water_for_stone', grade: 4, standard: '4.OA.A.3',
+      prompt: `The rings mark every ${a}, every ${b} and every ${c} beats, up to beat ${p.beats}, with one cup on each mark. Each cup takes 1 unit. How many units must the basin hold? ${p.beats} ÷ ${a} + ${p.beats} ÷ ${b} + ${p.beats} ÷ ${c} = ?`,
+      schema: num, answer: one(total), fieldLabels: ['Units'],
+      hints: ['Divide first: find the cups on each ring.', 'Then add the three numbers.'],
+      worked: `${p.beats} ÷ ${a} = ${cups[0]}, ${p.beats} ÷ ${b} = ${cups[1]}, ${p.beats} ÷ ${c} = ${cups[2]}. ${cups[0]} + ${cups[1]} + ${cups[2]} = ${total} units.`,
+      representation: ringLine(a, cups[0]),
+      misconceptions: [{ answer: said(a + b + c), tag: 'added_the_rings', feedback: `That adds the ring numbers. First find how many cups each ring has: divide ${p.beats} by each.` }],
+    },
+    {
+      skillId: 'divide_equal', templateId: 'cups_on_each_ring', grade: 5, standard: '5.OA.A.2',
+      prompt: `Up to beat ${p.beats}, the rings mark every ${a}, every ${b} and every ${c} beats. Work out ${p.beats} ÷ ${a}, ${p.beats} ÷ ${b} and ${p.beats} ÷ ${c}. How many cups does each ring have?`,
+      schema: { kind: 'number_tuple', length: 3 }, answer: cups.map((n) => rational(n)), fieldLabels: [`Ring of ${a}`, `Ring of ${b}`, `Ring of ${c}`],
+      hints: ['A ring with a longer wait has fewer cups.', `Think: ${a} × ? = ${p.beats}, ${b} × ? = ${p.beats}, ${c} × ? = ${p.beats}.`],
+      worked: `${p.beats} ÷ ${a} = ${cups[0]}, ${p.beats} ÷ ${b} = ${cups[1]}, ${p.beats} ÷ ${c} = ${cups[2]}. The rings have ${cups.join(', ')} cups.`,
+      representation: ringLine(a, cups[0]),
+      misconceptions: [{ answer: said(a, b, c), tag: 'copied_the_waits', feedback: 'Those are the waits between cups. Divide the 12 beats by each wait to find the cups.' }],
+    },
+    {
+      skillId: 'ratio_share', templateId: 'ring_cups_ratio', grade: 6, standard: '6.RP.A.1',
+      prompt: `The ring of ${a} beats has ${cups[0]} cups and the ring of ${c} beats has ${cups[2]}. Write the ratio of the ring of ${a}'s cups to the ring of ${c}'s cups in simplest form, ? : ?.`,
+      schema: { kind: 'number_tuple', length: 2 }, answer: [rational(g), rational(1)], fieldLabels: [`Ring of ${a}`, `Ring of ${c}`],
+      hints: [`The ratio is ${cups[0]} : ${cups[2]}. Keep that order.`, `Divide both numbers by ${cups[2]}.`],
+      worked: `${cups[0]} : ${cups[2]}. Divide both by ${cups[2]}: ${g} : 1. The ring of ${a} tips ${g} times for every tip of the ring of ${c}.`,
+      representation: ringLine(a, cups[0]),
+      misconceptions: [
+        { answer: said(1, g), tag: 'ratio_reversed', feedback: `The order matters in a ratio. The ring of ${a} comes first.` },
+        { answer: said(cups[0], cups[2]), tag: 'not_simplified', feedback: 'That is the right ratio! Now write it in simplest form: divide both numbers by the same number.' },
+      ],
     },
   ]);
 }

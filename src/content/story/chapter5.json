@@ -1,0 +1,1913 @@
+{
+  "schema_version": 1,
+  "chapter": "ch5_fields",
+  "status": "proposed story data (role labels only, not approved canon)",
+  "npcs": [
+    {
+      "id": "npc_turtle",
+      "role_label": "Old turtle",
+      "species": "turtle",
+      "position": [
+        77.4,
+        3,
+        22.2
+      ],
+      "facing": 2.12,
+      "talk_radius": 2.0,
+      "fallback_lines": [
+        "Hello there, young one. These old fields have been dry for a long, long time."
+      ],
+      "stations": []
+    }
+  ],
+  "npc_stations": [
+    {
+      "npc": "npc_hedgehog",
+      "flag": "fields_started",
+      "position": [
+        76.3,
+        3,
+        19.6
+      ],
+      "facing": 1.6
+    },
+    {
+      "npc": "npc_field_mouse",
+      "flag": "fields_started",
+      "position": [
+        77.6,
+        3,
+        24.4
+      ],
+      "facing": 2.36
+    },
+    {
+      "npc": "npc_crow",
+      "flag": "fields_started",
+      "position": [
+        86.6,
+        3,
+        20.6
+      ],
+      "facing": -1.57
+    },
+    {
+      "npc": "npc_inventor",
+      "flag": "barn_propped",
+      "position": [
+        86.2,
+        3,
+        23.4
+      ],
+      "facing": -2.08
+    }
+  ],
+  "inspectables": [
+    {
+      "id": "poi_cellar_hatch",
+      "position": [
+        81.5,
+        3,
+        20.5
+      ],
+      "radius": 1.6,
+      "action_label": "Look at the cellar hatch"
+    },
+    {
+      "id": "poi_old_fields",
+      "position": [
+        84.5,
+        3,
+        25.5
+      ],
+      "radius": 2.0,
+      "action_label": "Look at the old fields"
+    },
+    {
+      "id": "poi_counting_stone",
+      "position": [
+        84.5,
+        3,
+        20.5
+      ],
+      "radius": 1.4,
+      "action_label": "Look at the stone plinth"
+    }
+  ],
+  "journal_entries": [
+    {
+      "id": "j_marks_map",
+      "kind": "observation",
+      "text": "The hedgehog's map of the five marks: the flat stone, the regulator's flap, the station, the sluice and the boundary stone. Each one is further east than the one before."
+    },
+    {
+      "id": "j_marks_line",
+      "kind": "theory",
+      "text": "If the marks keep going east, the next one could be in the old fields past the tall grass."
+    },
+    {
+      "id": "j_turtle_barn",
+      "kind": "report",
+      "text": "The old turtle farmed the old fields long ago. Nothing has grown there since the water stopped coming, and lately the old barn hums at night."
+    },
+    {
+      "id": "j_crow_snoring",
+      "kind": "report",
+      "text": "The crow says the barn hums because it is snoring. Old barns do that, she says."
+    },
+    {
+      "id": "j_sagging_beam",
+      "kind": "observation",
+      "text": "A heavy hatch is set in the barn floor, and something under it hums. The roof beam above it sags and creaks."
+    },
+    {
+      "id": "j_cellar_flooded",
+      "kind": "observation",
+      "text": "Two props, 3 blocks tall, now hold the beam. Under the hatch, stone steps go down into a cellar full of dark water."
+    },
+    {
+      "id": "j_three_flumes",
+      "kind": "observation",
+      "text": "Three old wooden flumes run from the barn to the dry fields: 2, 4 and 6 steps long. Each step holds 1 unit of water."
+    },
+    {
+      "id": "j_fields_green",
+      "kind": "observation",
+      "text": "The cellar's 12 units went down the flumes, 2, 4 and 6, and the old fields are turning green. Something big and round lies at the bottom of the cellar."
+    },
+    {
+      "id": "j_hum",
+      "kind": "observation",
+      "text": "The round thing in the cellar is a stone wheel. Its edge shivers each time it hums."
+    },
+    {
+      "id": "j_three_rhythms",
+      "kind": "theory",
+      "text": "The hum comes every 6 beats, every second chime. The chime-wings keep 3, the roots 4, the hum 6, and all three meet on beat 12."
+    },
+    {
+      "id": "j_counting_stone",
+      "kind": "observation",
+      "text": "The stone wheel has three rings of little cups, marked 3, 4 and 6, a dry basin on top, and the ring with three dots in the middle: the sixth mark."
+    },
+    {
+      "id": "j_turtle_story",
+      "kind": "report",
+      "text": "The turtle's grandmother called it the counting stone. It was old even when she was young. Water in its basin makes it run, one unit for every cup."
+    },
+    {
+      "id": "j_stone_runs",
+      "kind": "observation",
+      "text": "With water in every cup, the counting stone runs. Its rings tip on every 3rd, 4th and 6th beat, in time with the chime-wings and the roots."
+    },
+    {
+      "id": "j_beyond_hills",
+      "kind": "theory",
+      "text": "Long ago, somebody heard the same beats and built a stone to count them. Nobody here knows why the beats come. Perhaps somebody past the hills remembers."
+    }
+  ],
+  "flags": [
+    "fields_started",
+    "marks_mapped",
+    "turtle_met",
+    "beam_seen",
+    "props_plan_requested",
+    "props_plan_resolved",
+    "barn_propped",
+    "cellar_seen",
+    "flumes_seen",
+    "flume_plan_requested",
+    "flume_plan_resolved",
+    "cellar_drained",
+    "hum_started",
+    "hum_felt",
+    "hum_plan_requested",
+    "hum_plan_resolved",
+    "hum_heard",
+    "stone_lifted",
+    "stone_seen",
+    "turtle_story",
+    "stone_plan_requested",
+    "stone_plan_resolved",
+    "stone_woken",
+    "chapter5_complete"
+  ],
+  "quests": [
+    {
+      "id": "q_fields_01",
+      "title": "The barn that hums",
+      "done_title": "A safe barn",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "chapter4_complete",
+      "why_the_child_cares": "The marks have led east to an old barn that hums at night, and nobody can look inside until its sagging beam is safe.",
+      "stages": [
+        {
+          "id": "hedgehog",
+          "objective": "The hedgehog has put all five marks on a map. Go and see it.",
+          "target": "npc_hedgehog"
+        },
+        {
+          "id": "turtle",
+          "objective": "Find the old turtle by the barn in the old fields, past the tall grass.",
+          "target": "npc_turtle"
+        },
+        {
+          "id": "hatch",
+          "objective": "Look at the hatch in the barn floor.",
+          "target": "poi_cellar_hatch"
+        },
+        {
+          "id": "plan",
+          "objective": "Work out the props at the cellar hatch.",
+          "target": "poi_cellar_hatch"
+        },
+        {
+          "id": "build",
+          "objective": "Build the props: fill the outlined spots with blocks. Then look at the hatch.",
+          "target": "poi_cellar_hatch"
+        },
+        {
+          "id": "done",
+          "objective": "The barn is safe. But its cellar is full of water.",
+          "target": null
+        }
+      ],
+      "initial_stage": "hedgehog",
+      "reward_receipt_id": "rcpt_q_fields_01_v1",
+      "completion": {
+        "stage": "build",
+        "project": "barn_props_01",
+        "challenge": "props_plan",
+        "event": "ev_barn_propped",
+        "reward_xp": 40,
+        "requires": [
+          "learning_resolution",
+          "site_built"
+        ]
+      }
+    },
+    {
+      "id": "q_fields_02",
+      "title": "Water in the cellar",
+      "done_title": "Green fields",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "barn_propped",
+      "why_the_child_cares": "The cellar is flooded and the turtle's old fields are dry; the old flumes could fix both at once.",
+      "stages": [
+        {
+          "id": "inventor",
+          "objective": "The inventor has come to see the flooded cellar. Hear his idea.",
+          "target": "npc_inventor"
+        },
+        {
+          "id": "fields",
+          "objective": "Look at the old fields and their flumes.",
+          "target": "poi_old_fields"
+        },
+        {
+          "id": "plan",
+          "objective": "Work out the cellar water at the hatch.",
+          "target": "poi_cellar_hatch"
+        },
+        {
+          "id": "share",
+          "objective": "Set the cellar's gates: send the water down the three flumes.",
+          "target": "poi_cellar_hatch"
+        },
+        {
+          "id": "done",
+          "objective": "The cellar is drained and the fields are green. Something hums down there.",
+          "target": null
+        }
+      ],
+      "initial_stage": "inventor",
+      "reward_receipt_id": "rcpt_q_fields_02_v1",
+      "completion": {
+        "stage": "share",
+        "project": "cellar_flumes_01",
+        "challenge": "flume_plan",
+        "event": "ev_cellar_drained",
+        "reward_xp": 40,
+        "requires": [
+          "learning_resolution",
+          "allocation_matched"
+        ]
+      }
+    },
+    {
+      "id": "q_fields_03",
+      "title": "The hum beneath",
+      "done_title": "A third rhythm",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "cellar_drained",
+      "why_the_child_cares": "Something at the bottom of the cellar hums, and the hedgehog wants to know whose time it keeps.",
+      "stages": [
+        {
+          "id": "hedgehog",
+          "objective": "The hedgehog can hear the hum better now. Go and talk to it.",
+          "target": "npc_hedgehog"
+        },
+        {
+          "id": "hatch",
+          "objective": "Listen at the cellar hatch.",
+          "target": "poi_cellar_hatch"
+        },
+        {
+          "id": "plan",
+          "objective": "Work out the hum at the cellar hatch.",
+          "target": "poi_cellar_hatch"
+        },
+        {
+          "id": "cups",
+          "objective": "Hang cups on the beats when it hums, then listen.",
+          "target": "poi_cellar_hatch"
+        },
+        {
+          "id": "done",
+          "objective": "The hum keeps time every 6 beats. The inventor wants to lift the stone wheel out.",
+          "target": null
+        }
+      ],
+      "initial_stage": "hedgehog",
+      "reward_receipt_id": "rcpt_q_fields_03_v1",
+      "completion": {
+        "stage": "cups",
+        "project": "hum_board_01",
+        "challenge": "hum_plan",
+        "event": "ev_hum_heard",
+        "reward_xp": 40,
+        "requires": [
+          "learning_resolution",
+          "pattern_matched"
+        ]
+      }
+    },
+    {
+      "id": "q_fields_04",
+      "title": "What the old ones measured",
+      "done_title": "Chapter 5 complete",
+      "version": 1,
+      "location": "woodland_hub",
+      "opens_with": "hum_heard",
+      "why_the_child_cares": "An ancient stone wheel lies under the barn, marked with the same rhythms and the same mark the explorer has followed all along.",
+      "stages": [
+        {
+          "id": "inventor",
+          "objective": "The inventor has a machine to lift the stone wheel. Go and watch.",
+          "target": "npc_inventor"
+        },
+        {
+          "id": "stone",
+          "objective": "Look at the stone wheel on its plinth.",
+          "target": "poi_counting_stone"
+        },
+        {
+          "id": "turtle",
+          "objective": "Ask the old turtle what it is.",
+          "target": "npc_turtle"
+        },
+        {
+          "id": "plan",
+          "objective": "Work out the water for the counting stone.",
+          "target": "poi_counting_stone"
+        },
+        {
+          "id": "share",
+          "objective": "Fill the counting stone's rings: set its gates, then open them.",
+          "target": "poi_counting_stone"
+        },
+        {
+          "id": "end",
+          "objective": "The counting stone is running. Talk to the old turtle.",
+          "target": "npc_turtle"
+        },
+        {
+          "id": "done",
+          "objective": "Chapter 5 is complete, and so is the first story! Build on your meadow, visit the counting stone, and wonder what lies past the hills. More adventures are on the way.",
+          "target": null
+        }
+      ],
+      "initial_stage": "inventor",
+      "reward_receipt_id": "rcpt_q_fields_04_v1",
+      "completion": {
+        "stage": "share",
+        "project": "counting_stone_01",
+        "challenge": "stone_plan",
+        "event": "ev_stone_woken",
+        "reward_xp": 40,
+        "requires": [
+          "learning_resolution",
+          "allocation_matched"
+        ]
+      }
+    }
+  ],
+  "triggers": [
+    {
+      "id": "t_fields_hedgehog",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_fields_01",
+        "stage_in": [
+          "hedgehog"
+        ],
+        "flags_all": [
+          "chapter4_complete"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "I put all five marks on my map. The flat stone, the regulator's flap, the station, the sluice and the boundary stone."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Look. Each one is a little further east than the one before. The next would be past the tall grass, in the old fields."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "There is an old barn out there, by the stream, and an old turtle who lives beside it."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "fields_started",
+          "marks_mapped"
+        ],
+        "add_journal": [
+          "j_marks_map",
+          "j_marks_line"
+        ],
+        "advance_if": {
+          "quest": "q_fields_01",
+          "from": [
+            "hedgehog"
+          ],
+          "to": "turtle"
+        }
+      }
+    },
+    {
+      "id": "t_fields_hedgehog_wait",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_fields_01",
+        "stage_in": [
+          "turtle",
+          "hatch",
+          "plan",
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "The old fields. I wonder what the turtle remembers."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_fields_turtle",
+      "target": "npc_turtle",
+      "when": {
+        "quest": "q_fields_01",
+        "stage_in": [
+          "turtle"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_turtle",
+          "text": "Hello there, young one. I farmed these old fields when my shell was still shiny."
+        },
+        {
+          "speaker": "npc_turtle",
+          "text": "Nothing has grown here since the water stopped coming. And lately, my old barn hums at night."
+        },
+        {
+          "speaker": "npc_turtle",
+          "text": "Come and see. But mind that beam."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "turtle_met"
+        ],
+        "add_journal": [
+          "j_turtle_barn"
+        ],
+        "advance_if": {
+          "quest": "q_fields_01",
+          "from": [
+            "turtle"
+          ],
+          "to": "hatch"
+        }
+      }
+    },
+    {
+      "id": "t_fields_turtle_wait",
+      "target": "npc_turtle",
+      "when": {
+        "quest": "q_fields_01",
+        "stage_in": [
+          "hatch",
+          "plan",
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_turtle",
+          "text": "One prop on each side, from the floor to the beam. Mind your head."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_fields_hatch",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "quest": "q_fields_01",
+        "stage_in": [
+          "hatch"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "In the barn floor is a heavy wooden hatch. Something under it hums, low and slow, then stops."
+        },
+        {
+          "speaker": null,
+          "text": "Right above it, the old roof beam sags and creaks."
+        },
+        {
+          "speaker": "npc_turtle",
+          "text": "Do not lift that hatch while the beam sags. Prop it first: one prop on each side, 3 blocks tall."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "beam_seen"
+        ],
+        "add_journal": [
+          "j_sagging_beam"
+        ],
+        "advance_if": {
+          "quest": "q_fields_01",
+          "from": [
+            "hatch"
+          ],
+          "to": "plan"
+        }
+      }
+    },
+    {
+      "id": "t_props_plan",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "quest": "q_fields_01",
+        "stage_in": [
+          "plan"
+        ],
+        "flags_none": [
+          "props_plan_requested"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_turtle",
+          "text": "Two props, each 3 blocks tall. How many blocks is that?"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "props_plan_requested"
+        ],
+        "request_challenge": "props_plan"
+      }
+    },
+    {
+      "id": "t_props_plan_again",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "quest": "q_fields_01",
+        "stage_in": [
+          "plan"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_turtle",
+          "text": "One prop on each side of the hatch, 3 blocks tall."
+        }
+      ],
+      "effects": {
+        "request_challenge": "props_plan"
+      }
+    },
+    {
+      "id": "t_props_check",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "quest": "q_fields_01",
+        "stage_in": [
+          "build"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Both props stand firm. The beam rests on them and stops creaking."
+        },
+        {
+          "speaker": "npc_turtle",
+          "text": "Well built. Now we can lift the hatch."
+        },
+        {
+          "speaker": null,
+          "text": "Under it, stone steps go down into a cellar full of dark water."
+        }
+      ],
+      "effects": {
+        "complete_quest": "q_fields_01"
+      }
+    },
+    {
+      "id": "t_fields_crow",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_fields_01",
+        "stage_in": [
+          "turtle",
+          "hatch",
+          "plan",
+          "build"
+        ],
+        "flags_all": [
+          "fields_started"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "A humming barn? It is snoring, of course. Old barns snore, everybody knows that."
+        }
+      ],
+      "effects": {
+        "add_journal": [
+          "j_crow_snoring"
+        ]
+      }
+    },
+    {
+      "id": "t_fields_mouse",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_fields_01",
+        "stage_in": [
+          "turtle",
+          "hatch",
+          "plan",
+          "build"
+        ],
+        "flags_all": [
+          "fields_started"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "The old fields! I have never been this far from home before."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_fields_inventor",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_fields_01",
+        "stage_in": [
+          "hedgehog",
+          "turtle",
+          "hatch",
+          "plan",
+          "build"
+        ],
+        "flags_all": [
+          "chapter4_complete"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "A humming barn? Fascinating. I will come and look once somebody makes it safe."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_cellar_inventor",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_fields_02",
+        "stage_in": [
+          "inventor"
+        ],
+        "flags_all": [
+          "barn_propped"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "A cellar full of water, with dry fields all around it! That is a terribly inefficient arrangement."
+        },
+        {
+          "speaker": "npc_inventor",
+          "text": "Those old wooden flumes once carried water from the barn out to the fields. Let us look at them."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "cellar_seen"
+        ],
+        "advance_if": {
+          "quest": "q_fields_02",
+          "from": [
+            "inventor"
+          ],
+          "to": "fields"
+        }
+      }
+    },
+    {
+      "id": "t_cellar_inventor_wait",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_fields_02",
+        "stage_in": [
+          "fields",
+          "plan",
+          "share"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "The short flume is small, but it matters just as much as the long one."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_cellar_fields",
+      "target": "poi_old_fields",
+      "when": {
+        "quest": "q_fields_02",
+        "stage_in": [
+          "fields"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The fields are dry and cracked. Three old wooden flumes run out to them from the barn."
+        },
+        {
+          "speaker": null,
+          "text": "The short flume is 2 steps long, the middle one is 4 steps, and the long one is 6 steps."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Each step of flume holds 1 unit of water. Any more, and it spills over the side!"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "flumes_seen"
+        ],
+        "add_journal": [
+          "j_three_flumes"
+        ],
+        "advance_if": {
+          "quest": "q_fields_02",
+          "from": [
+            "fields"
+          ],
+          "to": "plan"
+        }
+      }
+    },
+    {
+      "id": "t_flume_plan",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "quest": "q_fields_02",
+        "stage_in": [
+          "plan"
+        ],
+        "flags_none": [
+          "flume_plan_requested"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The cellar holds 12 units of water. The flumes are 2, 4 and 6 steps long."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "flume_plan_requested"
+        ],
+        "request_challenge": "flume_plan"
+      }
+    },
+    {
+      "id": "t_flume_plan_again",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "quest": "q_fields_02",
+        "stage_in": [
+          "plan"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "12 units of water, and three flumes: 2, 4 and 6 steps long."
+        }
+      ],
+      "effects": {
+        "request_challenge": "flume_plan"
+      }
+    },
+    {
+      "id": "t_flume_share",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "quest": "q_fields_02",
+        "stage_in": [
+          "share"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Water pours down all three flumes, and each one fills right to its end."
+        },
+        {
+          "speaker": null,
+          "text": "The old fields drink it up. Green shoots are already poking through."
+        },
+        {
+          "speaker": null,
+          "text": "The cellar is empty now. At the bottom of the steps, something big and round lies in the mud."
+        },
+        {
+          "speaker": "npc_inventor",
+          "text": "Hmm. Equal shares would have spilled the short flume. The right share is not always the same share."
+        }
+      ],
+      "effects": {
+        "complete_quest": "q_fields_02"
+      }
+    },
+    {
+      "id": "t_cellar_mouse",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_fields_02",
+        "stage_in": [
+          "inventor",
+          "fields",
+          "plan",
+          "share"
+        ],
+        "flags_all": [
+          "barn_propped"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Water for the old fields! The turtle will be so happy."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_cellar_turtle",
+      "target": "npc_turtle",
+      "when": {
+        "quest": "q_fields_02",
+        "stage_in": [
+          "inventor",
+          "fields",
+          "plan",
+          "share"
+        ],
+        "flags_all": [
+          "barn_propped"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_turtle",
+          "text": "We used those flumes when I was young. One unit a step, my mother always said."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_cellar_hedgehog",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_fields_02",
+        "stage_in": [
+          "inventor",
+          "fields",
+          "plan",
+          "share"
+        ],
+        "flags_all": [
+          "barn_propped"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "The hum is quieter under all that water. But it is still there."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_cellar_crow",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_fields_02",
+        "stage_in": [
+          "inventor",
+          "fields",
+          "plan",
+          "share"
+        ],
+        "flags_all": [
+          "barn_propped"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "A flooded cellar. Clearly the barn was taking a bath."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_hum_hedgehog",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_fields_03",
+        "stage_in": [
+          "hedgehog"
+        ],
+        "flags_all": [
+          "cellar_drained"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Did you hear it? With the water gone, the hum is louder."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "The chime-wings keep 3 beats, and the roots keep 4. Let us find out what this one keeps."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "hum_started"
+        ],
+        "advance_if": {
+          "quest": "q_fields_03",
+          "from": [
+            "hedgehog"
+          ],
+          "to": "hatch"
+        }
+      }
+    },
+    {
+      "id": "t_hum_hedgehog_wait",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_fields_03",
+        "stage_in": [
+          "hatch",
+          "plan",
+          "cups"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Hmmm, and quiet. Hmmm, and quiet. Let us count the beats."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_hum_hatch",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "quest": "q_fields_03",
+        "stage_in": [
+          "hatch"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "From the bottom of the steps comes the hum: hmmm, then quiet, then hmmm again."
+        },
+        {
+          "speaker": null,
+          "text": "The round thing in the mud is a wheel of old stone, as big as the hedgehog. Its edge shivers with every hum."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "hum_felt"
+        ],
+        "add_journal": [
+          "j_hum"
+        ],
+        "advance_if": {
+          "quest": "q_fields_03",
+          "from": [
+            "hatch"
+          ],
+          "to": "plan"
+        }
+      }
+    },
+    {
+      "id": "t_hum_plan",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "quest": "q_fields_03",
+        "stage_in": [
+          "plan"
+        ],
+        "flags_none": [
+          "hum_plan_requested"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "I set my beat board by the hatch. 12 bells, one for each beat. When does it hum?"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "hum_plan_requested"
+        ],
+        "request_challenge": "hum_plan"
+      }
+    },
+    {
+      "id": "t_hum_plan_again",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "quest": "q_fields_03",
+        "stage_in": [
+          "plan"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "12 beats on the board. Count the waits between the hums."
+        }
+      ],
+      "effects": {
+        "request_challenge": "hum_plan"
+      }
+    },
+    {
+      "id": "t_hum_listen",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "quest": "q_fields_03",
+        "stage_in": [
+          "cups"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Beat 6, beat 12: the cups ring with every hum.",
+          "cue": "chime"
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Every 6 beats. That is every second chime of the chime-wings."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "So now we know three rhythms: 3, 4 and 6. And all three meet on beat 12."
+        }
+      ],
+      "effects": {
+        "complete_quest": "q_fields_03"
+      }
+    },
+    {
+      "id": "t_hum_turtle",
+      "target": "npc_turtle",
+      "when": {
+        "quest": "q_fields_03",
+        "stage_in": [
+          "hedgehog",
+          "hatch",
+          "plan",
+          "cups"
+        ],
+        "flags_all": [
+          "cellar_drained"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_turtle",
+          "text": "My grandmother used to say the fields had a heartbeat. I always thought it was just a story."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_hum_mouse",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_fields_03",
+        "stage_in": [
+          "hedgehog",
+          "hatch",
+          "plan",
+          "cups"
+        ],
+        "flags_all": [
+          "cellar_drained"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Look at the fields! Green, right up to the flumes."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_hum_crow",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_fields_03",
+        "stage_in": [
+          "hedgehog",
+          "hatch",
+          "plan",
+          "cups"
+        ],
+        "flags_all": [
+          "cellar_drained"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "That is not a hum. That is the barn's tummy rumbling. Somebody feed it."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_hum_inventor",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_fields_03",
+        "stage_in": [
+          "hedgehog",
+          "hatch",
+          "plan",
+          "cups"
+        ],
+        "flags_all": [
+          "cellar_drained"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "A stone wheel down there? I have just the machine to lift it. Well, nearly."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_stone_inventor",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_fields_04",
+        "stage_in": [
+          "inventor"
+        ],
+        "flags_all": [
+          "hum_heard"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "Stand back, everyone! My Lifting Machine will bring that stone wheel up the steps."
+        },
+        {
+          "speaker": "npc_inventor",
+          "text": "And this time, I measured the steps and the stone first."
+        },
+        {
+          "speaker": null,
+          "text": "Ropes creak, pulleys squeak, and up it comes. The inventor sets it on the old plinth at the end of the barn."
+        },
+        {
+          "speaker": "npc_inventor",
+          "text": "It worked! It actually worked the very first time!"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "stone_lifted"
+        ],
+        "advance_if": {
+          "quest": "q_fields_04",
+          "from": [
+            "inventor"
+          ],
+          "to": "stone"
+        }
+      }
+    },
+    {
+      "id": "t_stone_inventor_wait",
+      "target": "npc_inventor",
+      "when": {
+        "quest": "q_fields_04",
+        "stage_in": [
+          "stone",
+          "turtle",
+          "plan",
+          "share",
+          "end"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "Do not look at me. I only lifted it. I did not make it!"
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_stone_look",
+      "target": "poi_counting_stone",
+      "when": {
+        "quest": "q_fields_04",
+        "stage_in": [
+          "stone"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "It is a wheel of old stone, with three rings of tiny stone cups. A dry basin sits on top."
+        },
+        {
+          "speaker": null,
+          "text": "One ring is marked with a 3, one with a 4, and one with a 6. In the middle is a ring with three dots."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "The same mark again. And 3, 4 and 6: the very rhythms we found!"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "stone_seen"
+        ],
+        "add_journal": [
+          "j_counting_stone"
+        ],
+        "advance_if": {
+          "quest": "q_fields_04",
+          "from": [
+            "stone"
+          ],
+          "to": "turtle"
+        }
+      }
+    },
+    {
+      "id": "t_stone_turtle",
+      "target": "npc_turtle",
+      "when": {
+        "quest": "q_fields_04",
+        "stage_in": [
+          "turtle"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_turtle",
+          "text": "So that is what was humming. My grandmother called it the counting stone. It was old even when she was young."
+        },
+        {
+          "speaker": "npc_turtle",
+          "text": "She said water in its basin made it run. One unit for every cup."
+        },
+        {
+          "speaker": "npc_turtle",
+          "text": "Each ring has a cup on its own beats, all the way up to beat 12."
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "turtle_story"
+        ],
+        "add_journal": [
+          "j_turtle_story"
+        ],
+        "advance_if": {
+          "quest": "q_fields_04",
+          "from": [
+            "turtle"
+          ],
+          "to": "plan"
+        }
+      }
+    },
+    {
+      "id": "t_stone_turtle_wait",
+      "target": "npc_turtle",
+      "when": {
+        "quest": "q_fields_04",
+        "stage_in": [
+          "plan",
+          "share"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_turtle",
+          "text": "One unit for every cup. Each ring has a cup on its own beats, up to 12."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_stone_plan",
+      "target": "poi_counting_stone",
+      "when": {
+        "quest": "q_fields_04",
+        "stage_in": [
+          "plan"
+        ],
+        "flags_none": [
+          "stone_plan_requested"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_turtle",
+          "text": "How much water does each ring need?"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "stone_plan_requested"
+        ],
+        "request_challenge": "stone_plan"
+      }
+    },
+    {
+      "id": "t_stone_plan_again",
+      "target": "poi_counting_stone",
+      "when": {
+        "quest": "q_fields_04",
+        "stage_in": [
+          "plan"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_turtle",
+          "text": "One unit for every cup. The rings mark every 3, every 4 and every 6 beats, up to 12."
+        }
+      ],
+      "effects": {
+        "request_challenge": "stone_plan"
+      }
+    },
+    {
+      "id": "t_stone_share",
+      "target": "poi_counting_stone",
+      "when": {
+        "quest": "q_fields_04",
+        "stage_in": [
+          "share"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Water trickles from the basin into every cup, and the rings begin to turn."
+        },
+        {
+          "speaker": null,
+          "text": "The ring of 3 tips a cup on every 3rd beat. The ring of 4 on every 4th. The ring of 6 on every 6th."
+        },
+        {
+          "speaker": null,
+          "text": "Outside, the chime-wings flash and the roots creak, right in time with it."
+        }
+      ],
+      "effects": {
+        "complete_quest": "q_fields_04"
+      }
+    },
+    {
+      "id": "t_stone_end",
+      "target": "npc_turtle",
+      "when": {
+        "quest": "q_fields_04",
+        "stage_in": [
+          "end"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_turtle",
+          "text": "So. Long ago, somebody heard the same beats you did. And they built this stone to count them."
+        },
+        {
+          "speaker": "npc_hedgehog",
+          "text": "But why do the beats come at all? Who keeps the time?"
+        },
+        {
+          "speaker": "npc_turtle",
+          "text": "That, I do not know. Nobody here does. But past the hills there are other old places, and perhaps somebody there remembers."
+        },
+        {
+          "speaker": "npc_field_mouse",
+          "text": "Past the hills? Then that is where we look next!"
+        }
+      ],
+      "effects": {
+        "add_flags": [
+          "chapter5_complete"
+        ],
+        "add_journal": [
+          "j_beyond_hills"
+        ],
+        "advance_if": {
+          "quest": "q_fields_04",
+          "from": [
+            "end"
+          ],
+          "to": "done"
+        }
+      }
+    },
+    {
+      "id": "t_stone_hedgehog",
+      "target": "npc_hedgehog",
+      "when": {
+        "quest": "q_fields_04",
+        "stage_in": [
+          "inventor",
+          "stone",
+          "turtle",
+          "plan",
+          "share",
+          "end"
+        ],
+        "flags_all": [
+          "hum_heard"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "3, 4 and 6. Our rhythms, carved in stone."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_stone_mouse",
+      "target": "npc_field_mouse",
+      "when": {
+        "quest": "q_fields_04",
+        "stage_in": [
+          "inventor",
+          "stone",
+          "turtle",
+          "plan",
+          "share",
+          "end"
+        ],
+        "flags_all": [
+          "hum_heard"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "It is like a clock, but for the whole woods!"
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_stone_crow",
+      "target": "npc_crow",
+      "when": {
+        "quest": "q_fields_04",
+        "stage_in": [
+          "inventor",
+          "stone",
+          "turtle",
+          "plan",
+          "share",
+          "end"
+        ],
+        "flags_all": [
+          "hum_heard"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "A stone covered in little cups. I knew it. It is for tea."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_ch5_turtle_done",
+      "target": "npc_turtle",
+      "when": {
+        "flags_all": [
+          "chapter5_complete"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_turtle",
+          "text": "Come and sit with me any time. The fields are green again, thanks to you."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_ch5_hedgehog_done",
+      "target": "npc_hedgehog",
+      "when": {
+        "flags_all": [
+          "chapter5_complete"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_hedgehog",
+          "text": "Six marks now, and a stone that counts. I wonder what is past the hills."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_ch5_mouse_done",
+      "target": "npc_field_mouse",
+      "when": {
+        "flags_all": [
+          "chapter5_complete"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_field_mouse",
+          "text": "I am packing my notebook. And a snack. Two snacks."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_ch5_crow_done",
+      "target": "npc_crow",
+      "when": {
+        "flags_all": [
+          "chapter5_complete"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_crow",
+          "text": "Past the hills? I have been there, probably. There is definitely an orchestra."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_ch5_inventor_done",
+      "target": "npc_inventor",
+      "when": {
+        "flags_all": [
+          "chapter5_complete"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": "npc_inventor",
+          "text": "My Lifting Machine worked because I measured first. Who knew?"
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_stone_done",
+      "target": "poi_counting_stone",
+      "when": {
+        "flags_all": [
+          "stone_woken"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The counting stone turns slowly, tipping its cups in time with the woods."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_stone_resting",
+      "target": "poi_counting_stone",
+      "when": {
+        "flags_all": [
+          "stone_lifted"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The counting stone sits on its plinth, its basin dry."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_plinth_empty",
+      "target": "poi_counting_stone",
+      "when": {},
+      "lines": [
+        {
+          "speaker": null,
+          "text": "An empty stone plinth stands at the end of the old barn."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_hatch_after_drained",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "flags_all": [
+          "cellar_drained"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The cellar is empty. Stone steps lead down where the counting stone lay."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_hatch_after_props",
+      "target": "poi_cellar_hatch",
+      "when": {
+        "flags_all": [
+          "barn_propped"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "The props hold the beam. Under the hatch, dark water fills the cellar."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_hatch_before",
+      "target": "poi_cellar_hatch",
+      "when": {},
+      "lines": [
+        {
+          "speaker": null,
+          "text": "An old barn, empty and quiet. A heavy wooden hatch is set in its floor."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_fields_after",
+      "target": "poi_old_fields",
+      "when": {
+        "flags_all": [
+          "cellar_drained"
+        ]
+      },
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Green shoots fill the old fields, and the flumes run with water."
+        }
+      ],
+      "effects": {}
+    },
+    {
+      "id": "t_fields_before",
+      "target": "poi_old_fields",
+      "when": {},
+      "lines": [
+        {
+          "speaker": null,
+          "text": "Old fields, dry and cracked. Nothing has grown here for a long time."
+        }
+      ],
+      "effects": {}
+    }
+  ],
+  "challenges": [
+    {
+      "id": "props_plan",
+      "quest": "q_fields_01",
+      "stage": "plan",
+      "resolved_event": "ev_props_plan_resolved"
+    },
+    {
+      "id": "flume_plan",
+      "quest": "q_fields_02",
+      "stage": "plan",
+      "resolved_event": "ev_flume_plan_resolved"
+    },
+    {
+      "id": "hum_plan",
+      "quest": "q_fields_03",
+      "stage": "plan",
+      "resolved_event": "ev_hum_plan_resolved"
+    },
+    {
+      "id": "stone_plan",
+      "quest": "q_fields_04",
+      "stage": "plan",
+      "resolved_event": "ev_stone_plan_resolved"
+    }
+  ],
+  "encounters": [],
+  "events": [
+    {
+      "id": "ev_props_plan_resolved",
+      "effects": {
+        "set_stage": {
+          "quest": "q_fields_01",
+          "stage": "build"
+        },
+        "add_flags": [
+          "props_plan_resolved"
+        ]
+      }
+    },
+    {
+      "id": "ev_barn_propped",
+      "effects": {
+        "set_stage": {
+          "quest": "q_fields_01",
+          "stage": "done"
+        },
+        "add_flags": [
+          "barn_propped"
+        ],
+        "add_journal": [
+          "j_cellar_flooded"
+        ]
+      }
+    },
+    {
+      "id": "ev_flume_plan_resolved",
+      "effects": {
+        "set_stage": {
+          "quest": "q_fields_02",
+          "stage": "share"
+        },
+        "add_flags": [
+          "flume_plan_resolved"
+        ]
+      }
+    },
+    {
+      "id": "ev_cellar_drained",
+      "effects": {
+        "set_stage": {
+          "quest": "q_fields_02",
+          "stage": "done"
+        },
+        "add_flags": [
+          "cellar_drained"
+        ],
+        "add_journal": [
+          "j_fields_green"
+        ]
+      }
+    },
+    {
+      "id": "ev_hum_plan_resolved",
+      "effects": {
+        "set_stage": {
+          "quest": "q_fields_03",
+          "stage": "cups"
+        },
+        "add_flags": [
+          "hum_plan_resolved"
+        ]
+      }
+    },
+    {
+      "id": "ev_hum_heard",
+      "effects": {
+        "set_stage": {
+          "quest": "q_fields_03",
+          "stage": "done"
+        },
+        "add_flags": [
+          "hum_heard"
+        ],
+        "add_journal": [
+          "j_three_rhythms"
+        ]
+      }
+    },
+    {
+      "id": "ev_stone_plan_resolved",
+      "effects": {
+        "set_stage": {
+          "quest": "q_fields_04",
+          "stage": "share"
+        },
+        "add_flags": [
+          "stone_plan_resolved"
+        ]
+      }
+    },
+    {
+      "id": "ev_stone_woken",
+      "effects": {
+        "set_stage": {
+          "quest": "q_fields_04",
+          "stage": "end"
+        },
+        "add_flags": [
+          "stone_woken"
+        ],
+        "add_journal": [
+          "j_stone_runs"
+        ]
+      }
+    }
+  ],
+  "walkers": [],
+  "companions": []
+}

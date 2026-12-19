@@ -151,7 +151,8 @@ test.describe('M5 chapter 4: a map that won\'t stay still', () => {
     s = await snap(page);
     expect(s.story.flags).toContain('chapter4_complete');
     expect(s.grass.drawn).toMatchObject({ boundary: true, ridgeX: 69.5 });
-    await expect(page.locator('#objective-title')).toHaveText('Chapter 4 complete');
+    // chapter 5 opens straight after: the hedgehog's map of the marks
+    await expect(page.locator('#objective-title')).toHaveText('The barn that hums');
     await page.waitForTimeout(800);
     await page.screenshot({ path: `/home/user/shots/${info.project.name}-g4-done.png` });
 

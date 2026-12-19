@@ -23,6 +23,7 @@ import { buildRegulator, type Regulator } from './regulator.ts';
 import { buildStation, type Station } from './station.ts';
 import { buildOrchard, type Orchard } from './orchard.ts';
 import { buildGrassland, type Grassland } from './grassland.ts';
+import { buildOldFields, type OldFields } from './oldFields.ts';
 import { carvedMark } from './mark.ts';
 
 const std = (color: number, extra: Partial<THREE.MeshStandardMaterialParameters> = {}) =>
@@ -889,6 +890,8 @@ export interface Scenery {
   orchard: Orchard;
   /** the edge of the wandering grasslands: the path, the root ridge, the wildflowers (chapter 4) */
   grassland: Grassland;
+  /** the old fields: the barn, its cellar hatch, the flumes and the counting stone (chapter 5) */
+  oldFields: OldFields;
   gear: THREE.Object3D | undefined;
   poiMarkers: Map<string, THREE.Object3D>;
   crossing: Crossing;
@@ -917,6 +920,8 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
   group.add(orchard.group);
   const grassland = buildGrassland();
   group.add(grassland.group);
+  const oldFields = buildOldFields();
+  group.add(oldFields.group);
   const poiMarkers = new Map<string, THREE.Object3D>();
   const markerMat = std(0xffe08a, { emissive: 0xffc84a, emissiveIntensity: 0.9 });
   for (const p of [...story.npcs.map((n) => ({ id: n.id, at: n.position, h: 1.55 })), ...story.inspectables.map((i) => ({ id: i.id, at: i.position, h: 1.8 }))]) {
@@ -927,7 +932,7 @@ export function buildScenery(region: Region, story: StoryDefs): Scenery {
     poiMarkers.set(p.id, m);
     group.add(m);
   }
-  return { group, forest, wild, details, waterworks, regulator, station, orchard, grassland, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
+  return { group, forest, wild, details, waterworks, regulator, station, orchard, grassland, oldFields, gear: ws.getObjectByName('workshop-gear'), poiMarkers, crossing: cross, gathering };
 }
 
 // ---------------------------------------------------------------------------
@@ -1431,6 +1436,104 @@ function crow(): { root: THREE.Group; body: THREE.Group } {
   return { root, body };
 }
 
+/** The old turtle (chapter 5): a domed, mossy shell with darker plates, a wrinkled head on a long neck, a battered straw hat and a walking stick. */
+function turtle(): { root: THREE.Group; body: THREE.Group } {
+  const root = new THREE.Group();
+  const body = new THREE.Group();
+  root.add(body);
+  const skin = std(0x8a9a5b, { roughness: 0.9 });
+  const shellMat = std(0x5e6b3a, { roughness: 0.75 });
+  const plateMat = std(0x7a6a3e, { roughness: 0.8 });
+  const rim = std(0xc9b27a, { roughness: 0.85 });
+  // the shell: a low dome on a pale rim, with plates in two rings round a top plate
+  const shell = new THREE.Mesh(new THREE.SphereGeometry(0.42, 18, 10, 0, Math.PI * 2, 0, Math.PI / 2), shellMat);
+  shell.scale.set(1, 0.85, 1.15);
+  shell.position.y = 0.3;
+  shell.castShadow = true;
+  body.add(shell);
+  const edge = new THREE.Mesh(new THREE.CylinderGeometry(0.44, 0.42, 0.08, 18), rim);
+  edge.scale.z = 1.15;
+  edge.position.y = 0.29;
+  body.add(edge);
+  const plateGeo = new THREE.CylinderGeometry(0.1, 0.11, 0.03, 6);
+  const top = new THREE.Mesh(plateGeo, plateMat);
+  top.position.y = 0.66;
+  body.add(top);
+  // six plates round the top one, each lying flat on the dome (its axis along the dome's normal there)
+  const up = new THREE.Vector3(0, 1, 0);
+  for (let i = 0; i < 6; i++) {
+    const a = (i * Math.PI * 2) / 6, polar = 0.78;
+    const n = new THREE.Vector3(Math.sin(polar) * Math.sin(a) / 1, Math.cos(polar) / 0.85, Math.sin(polar) * Math.cos(a) / 1.15).normalize();
+    const pl = new THREE.Mesh(plateGeo, plateMat);
+    pl.position.set(0.42 * Math.sin(polar) * Math.sin(a), 0.3 + 0.42 * 0.85 * Math.cos(polar), 0.42 * 1.15 * Math.sin(polar) * Math.cos(a));
+    pl.quaternion.setFromUnitVectors(up, n);
+    pl.scale.set(1.2, 1, 1.2);
+    body.add(pl);
+  }
+  // a little moss on top (it has sat by these fields a long time)
+  const moss = new THREE.Mesh(new THREE.SphereGeometry(0.09, 8, 6), std(0x6f9a46, { roughness: 1 }));
+  moss.scale.set(1.4, 0.4, 1);
+  moss.position.set(-0.12, 0.66, -0.1);
+  body.add(moss);
+  // stubby legs
+  for (const [lx, lz] of [[-0.3, 0.28], [0.3, 0.28], [-0.3, -0.3], [0.3, -0.3]] as const) {
+    const leg = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.09, 0.3, 8), skin);
+    leg.position.set(lx, 0.15, lz);
+    leg.castShadow = true;
+    body.add(leg);
+  }
+  const tail = new THREE.Mesh(new THREE.ConeGeometry(0.05, 0.14, 6), skin);
+  tail.rotation.x = -Math.PI / 2 - 0.4;
+  tail.position.set(0, 0.26, -0.5);
+  body.add(tail);
+  // the neck and head, held up to look at you
+  const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.1, 0.3, 8), skin);
+  neck.position.set(0, 0.48, 0.48);
+  neck.rotation.x = 0.5;
+  body.add(neck);
+  const head = new THREE.Group();
+  head.position.set(0, 0.68, 0.6);
+  head.name = 'head';
+  body.add(head);
+  const skull = new THREE.Mesh(new THREE.SphereGeometry(0.15, 14, 10), skin);
+  skull.scale.set(1, 0.9, 1.15);
+  skull.castShadow = true;
+  head.add(skull);
+  const beak = new THREE.Mesh(new THREE.SphereGeometry(0.07, 8, 6), std(0x6b7a45, { roughness: 0.8 }));
+  beak.scale.set(1.2, 0.6, 0.8);
+  beak.position.set(0, -0.05, 0.14);
+  head.add(beak);
+  eyes(head, 0.07, 0.04, 0.12, 0.028);
+  // heavy, kind eyelids
+  for (const sx of [-1, 1]) {
+    const lid = new THREE.Mesh(new THREE.SphereGeometry(0.035, 8, 6, 0, Math.PI * 2, 0, Math.PI / 2), skin);
+    lid.position.set(0.07 * sx, 0.055, 0.125);
+    lid.rotation.x = 0.35;
+    head.add(lid);
+  }
+  // a battered straw hat from his farming days
+  const straw = std(0xd9b866, { roughness: 0.95 });
+  const brim = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.02, 14), straw);
+  brim.position.y = 0.12;
+  brim.rotation.z = 0.12;
+  head.add(brim);
+  const crown = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.12, 0.1, 12), straw);
+  crown.position.y = 0.18;
+  crown.rotation.z = 0.12;
+  head.add(crown);
+  const band = new THREE.Mesh(new THREE.CylinderGeometry(0.122, 0.122, 0.025, 12), std(0xa0522d));
+  band.position.y = 0.15;
+  band.rotation.z = 0.12;
+  head.add(band);
+  // the walking stick, leaning by his front leg
+  const stick = new THREE.Mesh(new THREE.CylinderGeometry(0.02, 0.025, 0.9, 6), std(0x7a5634, { roughness: 0.9 }));
+  stick.position.set(0.42, 0.42, 0.34);
+  stick.rotation.z = -0.15;
+  body.add(stick);
+  root.scale.setScalar(1.15);
+  return { root, body };
+}
+
 /** The model for a resident who walks a route, or a companion that follows (the otter for anything else). */
 export function buildWalker(species: string): WalkerModel {
   return species === 'moss_carrier' ? mossCarrier() : otter();
@@ -1438,7 +1541,7 @@ export function buildWalker(species: string): WalkerModel {
 
 export function buildNpcs(story: StoryDefs): NpcModel[] {
   return story.npcs.map((def) => {
-    const m = def.species === 'beaver' ? beaver() : def.species === 'hedgehog' ? hedgehog() : def.species === 'crow' ? crow() : fieldMouse();
+    const m = def.species === 'beaver' ? beaver() : def.species === 'hedgehog' ? hedgehog() : def.species === 'crow' ? crow() : def.species === 'turtle' ? turtle() : fieldMouse();
     m.root.position.set(def.position[0], def.position[1], def.position[2]);
     m.root.rotation.y = def.facing;
     m.root.name = def.id;

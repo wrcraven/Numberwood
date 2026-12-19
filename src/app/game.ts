@@ -7,7 +7,7 @@ import { paintName, PALETTE_IDS } from '../content/palette.ts';
 import { PIECE_BY_ID } from '../content/catalog.ts';
 import type { CompanionDef } from '../domain/narrative/story.ts';
 import { BANK, GRASS_EDGE, NORTH_BANK_Z, PLANK_STACK, PLOT, orchardBedCells, secondPostCells } from '../content/woodland.ts';
-import { BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, LISTENING_STATION, REGULATOR_QUEST, STORY, WHEEL_QUEST } from '../content/story.ts';
+import { BANNER_FLAGS, BRIDGE_QUEST, CHAPTER_COMPLETE_FLAG, LISTENING_STATION, REGULATOR_QUEST, STORY, WHEEL_QUEST } from '../content/story.ts';
 import {
   applyEvent, currentObjective, currentTarget, hasNews, initialStory, interact as storyInteract, npcPlace, questOpen,
   type EncounterStoryDef, type Line, type StoryState, type WalkerDef,
@@ -15,7 +15,7 @@ import {
 import { activeQuest, completeQuest, encounterAllowed, questDone, type CompletionFacts, type CompletionResult, type Missing } from '../domain/narrative/completion.ts';
 import { initialProgress, type ProgressState, type Receipt } from '../domain/progress/progress.ts';
 import { BRIDGE_PLAN, BRIDGE_SOURCE_ENERGY, CHALLENGE_CONTEXTS, LISTEN_PLAN, WHEEL_PLAN } from '../content/challenges.ts';
-import { BOARDS, BUILD_SITES, GATE_SETS, type GateSetDef, CHIME_RHYTHM, END_MARKER_PROJECT, PATH_MARKERS_PROJECT, RIDGE_FLAG_PROJECT, ROOT_RHYTHM, ORCHARD_BEDS_PROJECT, ORCHARD_FAIR, SLUICE_RHYTHM, SECOND_POST_PROJECT, SHUTTER_RHYTHM, WHEEL_DEVICE, type BoardDef, type BuildSiteDef } from '../content/devices.ts';
+import { BARN_PROPS_PROJECT, CELLAR_FLUMES, BOARDS, BUILD_SITES, GATE_SETS, HUM_RHYTHM, type GateSetDef, CHIME_RHYTHM, END_MARKER_PROJECT, PATH_MARKERS_PROJECT, RIDGE_FLAG_PROJECT, ROOT_RHYTHM, ORCHARD_BEDS_PROJECT, ORCHARD_FAIR, SLUICE_RHYTHM, SECOND_POST_PROJECT, SHUTTER_RHYTHM, WHEEL_DEVICE, type BoardDef, type BuildSiteDef } from '../content/devices.ts';
 import { boardFeedback, checkBoard, chimeBeats, cupSteps, emptyBoard, toggleBeat, type BoardCheck } from '../domain/magic/rhythm.ts';
 import { ENCOUNTERS, REGULATOR } from '../content/encounters.ts';
 import {
@@ -84,7 +84,8 @@ export interface GameEvents {
   /** a quest was finished and its reward paid (exactly once) */
   rewarded?(receipt: Receipt): void;
   /** the chapter's last conversation has just been had (once) */
-  chapterComplete?(): void;
+  /** a chapter ending with a banner was reached (chapter1_complete, or chapter5_complete: the end of the first story) */
+  chapterComplete?(flag: string): void;
 }
 
 /** A resident out on an authored route, as the view draws it. */
@@ -180,6 +181,22 @@ export interface GrassView {
   readonly outline: readonly boolean[];
   readonly pennant: boolean;
   readonly boundary: boolean;
+}
+
+/** The old fields as the view draws them (chapter 5). */
+export interface FieldsView {
+  /** the cellar hatch: shut under the sagging beam, open over dark water once propped, open over dry steps once drained */
+  readonly hatch: 'shut' | 'flooded' | 'drained';
+  /** the two props: for each cell, whether it still needs a block (all false when no outline) */
+  readonly outline: readonly boolean[];
+  /** units in each flume (short, middle, long): empty until the cellar is let out */
+  readonly flumes: readonly number[];
+  /** the fields are green */
+  readonly green: boolean;
+  /** the hum comes every this many beats (once felt), or never */
+  readonly humEvery: number | null;
+  /** the counting stone: in the cellar, on its plinth (dry), or running with water in every cup */
+  readonly stone: 'cellar' | 'plinth' | 'running';
 }
 
 /** The second listening post as the view draws it (chapter 2, quest 3). */
@@ -935,6 +952,41 @@ export class Game {
     return this.story.flags.includes('chapter4_complete');
   }
 
+  /** Test builds only: chapter 5's first quest (after chapter 4): the hedgehog's map, the turtle, the hatch, question, the two props. */
+  finishBarnForTest(): boolean {
+    this.visitForTest([[66.5, 23.2, 'npc_hedgehog'], [77.4, 23.0, 'npc_turtle'], [81.5, 21.8, 'poi_cellar_hatch'], [81.5, 21.8, 'poi_cellar_hatch']]);
+    this.answerForTest(BARN_PROPS_PROJECT.challenge);
+    if (!this.buildSiteForTest(BARN_PROPS_PROJECT, 81.5, 22.4)) return false;
+    this.placeAvatarForTest(81.5, 21.8);
+    return this.interact('poi_cellar_hatch')?.completed != null && questDone(STORY, this, BARN_PROPS_PROJECT.quest);
+  }
+
+  /** Test builds only: chapter 5's second quest (after finishBarn): the inventor, the fields, question, the three flumes' gates. */
+  finishFlumesForTest(): boolean {
+    this.visitForTest([[86.2, 24.2, 'npc_inventor'], [84.5, 24.6, 'poi_old_fields'], [81.5, 21.8, 'poi_cellar_hatch']]);
+    this.answerForTest('flume_plan');
+    this.dealGates();
+    return this.openGates()?.kind === 'shared' && this.story.flags.includes('cellar_drained');
+  }
+
+  /** Test builds only: chapter 5's third quest (after finishFlumes): the hedgehog, the hatch, question, the hum row. */
+  finishHumForTest(): boolean {
+    this.visitForTest([[76.3, 20.4, 'npc_hedgehog'], [81.5, 21.8, 'poi_cellar_hatch'], [81.5, 21.8, 'poi_cellar_hatch']]);
+    this.answerForTest('hum_plan');
+    this.helpCups();
+    return this.listen()?.kind === 'listening' && this.story.flags.includes('hum_heard');
+  }
+
+  /** Test builds only: chapter 5's last quest (after finishHum): the lift, the stone, the turtle, question, the rings' gates, the ending. */
+  finishStoneForTest(): boolean {
+    this.visitForTest([[86.2, 24.2, 'npc_inventor'], [84.5, 21.6, 'poi_counting_stone'], [77.4, 23.0, 'npc_turtle'], [84.5, 21.6, 'poi_counting_stone']]);
+    this.answerForTest('stone_plan');
+    this.dealGates();
+    if (this.openGates()?.kind !== 'shared') return false;
+    this.visitForTest([[77.4, 23.0, 'npc_turtle']]);
+    return this.story.flags.includes('chapter5_complete');
+  }
+
   tryEditForTest(cmd: { type: 'remove'; cell: Vec3i } | { type: 'place'; cell: Vec3i; material: string }): CommandResult {
     const full: EditCommand = cmd.type === 'remove'
       ? { type: 'remove', cell: cmd.cell, commandId: `test:${++this.commandCounter}`, expectedRevision: this.world.revision }
@@ -1107,11 +1159,11 @@ export class Game {
     const trig = c.triggerId ? STORY.triggers.find((x) => x.id === c.triggerId) : undefined;
     if (c.changed) {
       const joined = STORY.companions.filter((m) => !this.story.flags.includes(m.joinsWithFlag) && c.state.flags.includes(m.joinsWithFlag));
-      const chapterDone = !this.story.flags.includes(CHAPTER_COMPLETE_FLAG) && c.state.flags.includes(CHAPTER_COMPLETE_FLAG);
+      const chapterDone = BANNER_FLAGS.find((f) => !this.story.flags.includes(f) && c.state.flags.includes(f));
       this.story = c.state;
       this.refreshNpcs();
       this.persist();
-      if (chapterDone) this.events.chapterComplete?.();
+      if (chapterDone) this.events.chapterComplete?.(chapterDone);
       for (const m of joined) this.events.message(`New in your builder's kit: the ${PIECE_BY_ID.get(m.habitat.piece as ShapeId)?.label ?? m.habitat.piece}, on the Home shelf.`, 'info');
     }
     const challenge = trig?.effects.requestChallenge ?? null;
@@ -1422,6 +1474,21 @@ export class Game {
       surgeEvery: f.includes('surges_seen') ? SLUICE_RHYTHM.every : null,
       mark: f.includes('mark_on_sluice'),
       outline: this.siteOutline(ORCHARD_BEDS_PROJECT),
+    };
+  }
+
+  /** The old fields as the view draws them: the hatch, the props still to build, the flumes, the hum and the counting stone. */
+  fieldsView(): FieldsView {
+    const f = this.story.flags;
+    const outline = this.siteOutline(BARN_PROPS_PROJECT);
+    const drained = f.includes('cellar_drained');
+    return {
+      hatch: drained ? 'drained' : f.includes('barn_propped') ? 'flooded' : 'shut',
+      outline: outline.length ? outline : BARN_PROPS_PROJECT.cells().map(() => false),
+      flumes: drained ? sharedFlow(CELLAR_FLUMES).branches : CELLAR_FLUMES.shares.map(() => 0),
+      green: drained,
+      humEvery: f.includes('hum_felt') ? HUM_RHYTHM.every : null,
+      stone: f.includes('stone_woken') ? 'running' : f.includes('stone_lifted') ? 'plinth' : 'cellar',
     };
   }
 
