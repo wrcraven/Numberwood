@@ -13,7 +13,7 @@ To re-cast a character: change `design`, run design.py, listen, copy the take
 you like to refs/<speaker>.flac, and run record.py (every line of that
 character is recorded again, because the reference is part of each recipe).
 
-Pace (D89, replacing the words-a-minute caps of D46/D67, which slowed takes by
+Pace (D93, replacing the words-a-minute caps of D46/D67, which slowed takes by
 stretching every sound): `rate` is the character's articulation rate, in
 syllables a second while speaking (phrasing.articulation_rate): a take that
 speaks slower is brought up to it (pitch unchanged), a faster one is left
@@ -58,7 +58,7 @@ CAST: dict[str, dict] = {
         'seed': 3,
         'rate': 3.9, 'pause': 0.85,
     },
-    # THE HEDGEHOG (D69, re-cast D89): quiet and watchful, notices what others miss (three-note chimes,
+    # THE HEDGEHOG (D69, re-cast D93): quiet and watchful, notices what others miss (three-note chimes,
     # a carved mark); shy, never sure it is worth bothering you, then lights up when he shares what he
     # heard. The first voice (a husky, slow, hesitant man, about 120 Hz) was heard as robotic: rough
     # and breathy (harmonics-to-noise about 12 dB in the game's lines) and dragged. Now a young man's

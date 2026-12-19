@@ -9,7 +9,7 @@ description, see cast.py), and the model acts each line from its meaning.
 Every take is checked by ear before it is kept: an offline recogniser (Whisper
 small.en) must hear the right words (at most 10% wrong) at a plausible pace,
 else the line is acted again with another seed (up to TRIES times; the best
-take wins). Then the line is phrased (phrasing.py, D89): its words brought up to
+take wins). Then the line is phrased (phrasing.py, D93): its words brought up to
 the character's natural articulation rate (never slowed) and a pause set at
 each comma and full stop, the way a narrator times a read; then silence
 trimmed, loudness set on speech only, and each line saved as a small AAC file.

@@ -1,6 +1,6 @@
 """
 Phrasing: the pace and the pauses of every line, set the way a professional
-narrator times a read (D89). Used by record.py on every new take and once by
+narrator times a read (D93). Used by record.py on every new take and once by
 pace.py on the takes already recorded.
 
 What the research says, and what this does with it (see design/VOICE_PACING.md):

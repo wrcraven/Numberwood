@@ -1,4 +1,4 @@
-# Voice pacing and read-aloud (D89, D90)
+# Voice pacing and read-aloud (D93, D94)
 
 The person's playtest (2026-12-19): the guide "speaks too slowly", every line
 should "pause appropriately for commas", timed like the best narrators, and the
@@ -51,7 +51,7 @@ hedgehog "sounds robotic". Every prompt that is not already spoken should have a
 - Result for the guide: story lines about 157 words a minute (was about 135),
   question lines a little slower for the youngest grades through longer pauses.
 
-## Read aloud (D90)
+## Read aloud (D94)
 - Every written prompt has its voice: quest titles and goals, journal entries,
   the gates panels' plans, short notices (toasts) and the quest banner.
 - Speaker buttons ("Read it to me") on the goal card, the journal, the speech

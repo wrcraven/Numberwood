@@ -49,7 +49,7 @@ test('spoken lines play from the recorded voices, each character in their own vo
 });
 
 /**
- * Every written prompt can be heard (D90): the speaker buttons on the goal card
+ * Every written prompt can be heard (D94): the speaker buttons on the goal card
  * and in the journal read the goal out loud, even with automatic reading off.
  */
 test('speaker buttons read the goal and the journal even with automatic reading off', async ({ page }) => {

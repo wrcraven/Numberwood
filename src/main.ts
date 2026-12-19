@@ -114,7 +114,7 @@ async function boot(): Promise<void> {
     toast.classList.add('show');
     window.clearTimeout(toastTimer);
     toastTimer = window.setTimeout(() => toast.classList.remove('show'), 2600);
-    voice.sayIfQuiet(text); // read out when recorded and nothing else is being said (D90)
+    voice.sayIfQuiet(text); // read out when recorded and nothing else is being said (D94)
   };
 
   // quest finished: a banner with the XP (it never takes taps); then the bridge's first crossing once the lines close,
@@ -436,7 +436,7 @@ async function boot(): Promise<void> {
         : celebratingCrossing() ? STORY.quests.get(BRIDGE_QUEST)!.stages.at(-1)!.objective : game.objective();
     if (objectiveEl.textContent !== text) objectiveEl.textContent = text;
   };
-  /** A small speaker button that reads the given lines out loud when tapped (D90). */
+  /** A small speaker button that reads the given lines out loud when tapped (D94). */
   const readButton = (texts: () => readonly string[]): HTMLButtonElement => {
     const b = document.createElement('button');
     b.type = 'button';
@@ -836,7 +836,7 @@ async function boot(): Promise<void> {
   $('btn-speech-next').addEventListener('click', showLine);
   $('btn-speech-skip').addEventListener('click', () => { queue = []; showLine(); });
   $('btn-journal').addEventListener('click', openJournal);
-  // "Read it to me" buttons (D90): they read even when automatic reading is switched off
+  // "Read it to me" buttons (D94): they read even when automatic reading is switched off
   $('btn-objective-read').addEventListener('click', () => {
     const shown = objectiveEl.textContent ?? '';
     voice.readOut([objectiveTitleEl.textContent ?? '', voice.has(shown) ? shown : game.objective()].map((text) => ({ text })));

@@ -1,5 +1,5 @@
 """
-Set the pace and the pauses of recorded lines (phrasing.py, D89).
+Set the pace and the pauses of recorded lines (phrasing.py, D93).
 
   python scripts/voices/pace.py --measure [--speaker S] [--limit N]   report only, change nothing
   python scripts/voices/pace.py [--speaker S]                         re-phrase clips in place

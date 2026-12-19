@@ -17,7 +17,7 @@ device. Lines come from `src/audio/lines.ts` (listed by `list-lines.ts`).
 | Guide (narrator) | warm, kind woman in her thirties, clear gentle American voice, reading a picture book to a five-year-old, unhurried, smiling | 3.7, pauses x1 (K x1.2, g1 x1.15, g2 x1.1, g3 x1.05) |
 | Inventor (beaver) | cheerful, scatterbrained middle-aged man, warm medium-low baritone, quick and bouncy, words tumbling out, dry deadpan wit | 4.0, x0.85 |
 | Field mouse | small, curious: light, bright, youthful female voice, a little higher than an adult woman's, soft and sweet, never shrill; breathless bursts, then listening | 3.9, x0.85 |
-| Hedgehog (D69, re-cast D89) | kind, softly spoken young man voicing a shy cartoon hedgehog: warm, clear, friendly and conversational, gentle enthusiasm when he notices something | 3.8, x1 |
+| Hedgehog (D69, re-cast D93) | kind, softly spoken young man voicing a shy cartoon hedgehog: warm, clear, friendly and conversational, gentle enthusiasm when he notices something | 3.8, x1 |
 | Crow (D73) | older woman, deep husky low alto, dramatic storyteller who savours her theories; never shrill (seed 2 of 4, median pitch about 156 Hz) | 3.6, x1.1 |
 | Old turtle (D85) | very old, kind man, warm, deep, slightly creaky, slow and wise (seed 2 of 6, about 93 Hz) | 3.3, x1.25 |
 
@@ -35,8 +35,8 @@ QWEN_TTS_BASE=models/base python scripts/voices/record.py
 ```
 - Incremental: only lines whose text, character voice or recording code changed are acted again (`takes.json`). It can be stopped and resumed. The whole game takes about 1.5 to 2 hours on 4 CPU cores with AMX (bfloat16, 8 lines at a time: about 2 s per second of speech); a few new lines take minutes.
 - Each take is listened to by Whisper small.en before it is kept; a take with more than 10% of words wrong, or an implausible pace, is acted again with another seed (up to 4 tries, best kept). The run prints any line still unclear.
-- Then the line is phrased (`phrasing.py`, D89, design/VOICE_PACING.md): words brought up to the character's articulation rate (Rubber Band, pitch unchanged, at most 25% faster, never slowed) and a pause set at each comma, colon, full stop and ellipsis (word times from Whisper, the gap itself from the audio's energy); then silence trimmed, loudness set on speech only, gentle EQ, AAC 64 kb/s mono.
-- `pace.py` re-phrases clips already recorded (used once, 2026-12-19, on every line recorded before D89; `--measure` only reports pace and pauses).
+- Then the line is phrased (`phrasing.py`, D93, design/VOICE_PACING.md): words brought up to the character's articulation rate (Rubber Band, pitch unchanged, at most 25% faster, never slowed) and a pause set at each comma, colon, full stop and ellipsis (word times from Whisper, the gap itself from the audio's energy); then silence trimmed, loudness set on speech only, gentle EQ, AAC 64 kb/s mono.
+- `pace.py` re-phrases clips already recorded (used once, 2026-12-19, on every line recorded before D93; `--measure` only reports pace and pauses).
 - Text the voice reads differs from the screen only in `say()`: "=" is read "equals", "0.25" is read "zero point two five".
 
 ## Checks

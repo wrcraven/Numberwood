@@ -28,7 +28,7 @@ const CLIP_URLS = new Map(Object.entries(files).map(([path, url]) => [path.slice
 /** Seconds of decoded speech kept for lines said again soon; older lines are let go. */
 export const KEEP_SECONDS = 60;
 /**
- * Silence between two lines said one after another (D89). Each clip already
+ * Silence between two lines said one after another (D93). Each clip already
  * starts and ends with a little room (about 0.2 s together), so lines are
  * about half a second apart: a narrator's breath between sentences.
  */
@@ -100,7 +100,7 @@ export class ReadAloud {
   /**
    * Speak several lines one after another (replacing anything being spoken).
    * `asked`: the child tapped a speaker button, so the lines are read even when
-   * automatic reading is switched off (D90).
+   * automatic reading is switched off (D94).
    */
   sayAll(lines: readonly { text: string; speaker?: string }[], asked = false): void {
     this.halt();

@@ -27,7 +27,7 @@ export const UI_LINES = {
 
 /**
  * Short notices (toasts and banners) that are read out when nothing else is
- * being said (D90). A notice whose text is not here is shown but not spoken.
+ * being said (D94). A notice whose text is not here is shown but not spoken.
  */
 export const NOTICE_LINES: readonly string[] = [
   'Quest complete!',
@@ -43,7 +43,7 @@ export const NOTICE_LINES: readonly string[] = [
 
 /**
  * Written prompts that are not said on their own but can be read out with a
- * tap on a speaker button (D90): every quest's title and goals, and every
+ * tap on a speaker button (D94): every quest's title and goals, and every
  * journal entry.
  */
 export function readOutLines(): string[] {
