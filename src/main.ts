@@ -2,7 +2,9 @@
  * Bootstrap: capability check → open local save → game controller → view →
  * input/HUD → fixed-step loop. Exposes a read-only test hook only in test builds.
  */
-import { progressReport } from './domain/learning/report.ts';
+import { parentReport } from './domain/learning/evidence.ts';
+import { PARENT_GUIDE, type SkillGuide } from './content/parentGuide.ts';
+import { exportJson, localDay, renderParentView, type ParentViewData } from './ui/parentView.ts';
 import { Cues } from './audio/cues.ts';
 import { SKILL_LABEL } from './content/skills.ts';
 import { createFixedStep } from './app/loop.ts';
@@ -475,40 +477,42 @@ async function boot(): Promise<void> {
     settings.hidden = true;
     lastFocus?.focus({ preventScroll: true });
   };
-  // the private progress view (D70): opened from Settings, Back returns there
+  // the parent view (D70, D95): opened from Settings, Back returns there, built fresh from the records each time
   const progressEl = $('progress');
-  const dayText = (at: number) => {
-    const days = Math.round((at - Date.now()) / 86_400_000);
-    return days <= 0 ? 'now' : days === 1 ? 'tomorrow' : `in ${days} days`;
-  };
+  const placeName = (id: string) => CHALLENGE_CONTEXTS.find((x) => x.id === id)?.title ?? id;
+  const slipSaid = new Map<string, string>();
+  for (const c of CHALLENGE_CONTEXTS) {
+    for (const v of [...c.tiers, ...c.alternates]) {
+      for (const m of v.misconceptions) {
+        if (!slipSaid.has(`${c.id}:${v.skillId}:${m.tag}`)) slipSaid.set(`${c.id}:${v.skillId}:${m.tag}`, m.feedback);
+        if (!slipSaid.has(`${v.skillId}:${m.tag}`)) slipSaid.set(`${v.skillId}:${m.tag}`, m.feedback);
+      }
+    }
+  }
+  const parentData = (): ParentViewData => ({
+    learning: game.learning,
+    now: Date.now(),
+    skillLabel: (id) => (PARENT_GUIDE as Record<string, SkillGuide | undefined>)[id]?.name ?? SKILL_LABEL.get(id) ?? id,
+    placeName,
+    slipText: (skill, tag, ctx) => slipSaid.get(`${ctx}:${skill}:${tag}`) ?? slipSaid.get(`${skill}:${tag}`) ?? null,
+    guide: (id) => (PARENT_GUIDE as Record<string, SkillGuide | undefined>)[id] ?? null,
+    quests: { done: game.progress.receipts.length, total: STORY.quests.size, chapters: game.story.flags.filter((f) => /^chapter\d+_complete$/.test(f)).length },
+  });
   const openProgress = () => {
     settings.hidden = true;
-    const r = progressReport(game.learning, (id) => SKILL_LABEL.get(id) ?? id);
-    $('progress-summary').textContent = r.finished
-      ? `${r.finished} puzzle${r.finished === 1 ? '' : 's'} finished, ${r.independent} of them on their own.`
-      : '';
-    $('progress-rows').replaceChildren(...r.rows.map((row) => {
-      const tr = document.createElement('tr');
-      tr.dataset.skill = row.skillId;
-      const name = document.createElement('td');
-      name.textContent = row.label;
-      const used = document.createElement('span');
-      used.className = 'used';
-      used.textContent = `Used in: ${row.contexts.map((c) => CHALLENGE_CONTEXTS.find((x) => x.id === c)?.title ?? c).join(', ') || 'not finished yet'}`;
-      name.append(used);
-      // each figure carries its column's name, so a narrow screen can show a row as a small card
-      const cell = (label: string, t: string) => { const td = document.createElement('td'); td.dataset.label = label; td.textContent = t; return td; };
-      tr.append(name, cell('Done', String(row.finished)), cell('On their own', String(row.independent)), cell('With help', String(row.assisted)),
-        cell('Answer shown', String(row.revealed)), cell('Another go', row.finished ? dayText(row.reviewAt) : '-'));
-      return tr;
-    }));
-    $('progress-table').hidden = r.rows.length === 0;
-    $('progress-empty').hidden = r.rows.length > 0;
-    const next = $('progress-next');
-    next.hidden = r.practise.length === 0;
-    next.textContent = r.practise.length ? `Worth another go together: ${r.practise.map((s) => (SKILL_LABEL.get(s) ?? s).toLowerCase()).join('; ')}.` : '';
+    renderParentView($('progress-body'), parentData());
     progressEl.hidden = false;
-    $('btn-progress-close').focus();
+    progressEl.scrollTop = 0;
+    $('btn-progress-close').focus({ preventScroll: true });
+  };
+  const saveProgressCopy = () => {
+    const d = parentData();
+    const blob = new Blob([exportJson(d, parentReport(d.learning, d.now, localDay))], { type: 'application/json' });
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob);
+    a.download = `numberwood-progress-${new Date(d.now).toISOString().slice(0, 10)}.json`;
+    a.click();
+    window.setTimeout(() => URL.revokeObjectURL(a.href), 10_000);
   };
   const closeProgress = () => {
     progressEl.hidden = true;
@@ -662,6 +666,15 @@ async function boot(): Promise<void> {
   $('btn-show-intro').addEventListener('click', () => { closeSettings(); showIntro(); });
   $('btn-progress').addEventListener('click', openProgress);
   $('btn-progress-close').addEventListener('click', closeProgress);
+  $('btn-progress-done').addEventListener('click', () => { progressEl.hidden = true; lastFocus?.focus({ preventScroll: true }); });
+  $('btn-progress-save').addEventListener('click', saveProgressCopy);
+  // print: every folded part opens for the page, then folds back as it was
+  $('btn-progress-print').addEventListener('click', () => {
+    const closed = [...progressEl.querySelectorAll('details:not([open])')] as HTMLDetailsElement[];
+    for (const d of closed) d.open = true;
+    window.addEventListener('afterprint', () => { for (const d of closed) d.open = false; }, { once: true });
+    window.print();
+  });
 
   // sound: read-aloud and music, both changeable in Settings and saved
   const readAloudBox = $<HTMLInputElement>('opt-read-aloud');
