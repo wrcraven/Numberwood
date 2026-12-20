@@ -151,21 +151,52 @@ body.building .objective { display: none; }
   max-height: calc(100dvh - 24px); overflow-y: auto; padding: 18px; z-index: 10;
 }
 .settings h2 { margin-top: 0; }
-.progress { width: min(640px, calc(100vw - 24px)); }
-.progress-summary { font-weight: 700; margin: 6px 0; }
-.progress-table-wrap { overflow-x: auto; margin: 0 0 8px; }
-.progress-table { border-collapse: collapse; width: 100%; font-size: 0.9rem; }
-.progress-table th, .progress-table td { padding: 6px 6px; border-bottom: 1px solid var(--edge); text-align: center; vertical-align: top; }
-.progress-table th:first-child, .progress-table td:first-child { text-align: left; }
-.progress-table .used { display: block; font-size: 0.78rem; opacity: 0.8; }
-.progress-next { background: #fff3cf; border-radius: 12px; padding: 8px 10px; }
+/* the parent view (D95): a full page for grown-ups, cards on any width */
+.progress { width: min(760px, calc(100vw - 16px)); max-height: calc(100dvh - 16px); padding: 0 18px 18px; }
+.pv-head { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--paper); padding: 14px 0 8px; border-bottom: 2px solid var(--edge); margin-bottom: 8px; }
+.pv-head h2 { margin: 0; font-size: 1.3rem; }
+.progress h3 { margin: 18px 0 8px; }
+.pv-tiles { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 10px 0 6px; }
+.pv-tile { background: var(--paper-2); border-radius: 12px; padding: 10px; text-align: center; }
+.pv-tile b { display: block; font-size: 1.6rem; line-height: 1.1; }
+.pv-tile span { font-size: 0.85rem; }
+.pv-sub { margin: 4px 0; font-size: 0.92rem; }
+.pv-together { background: #fff3cf; border-radius: 12px; padding: 2px 14px 8px; margin-top: 12px; }
+.pv-together h3 { margin: 10px 0 4px; }
+.pv-together ul { margin: 0; padding-left: 18px; line-height: 1.45; }
+.pv-together li { margin: 4px 0; }
+.pv-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.pv-skill { background: var(--paper-2); border-radius: 12px; padding: 10px 12px; }
+.pv-skill-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
+.pv-skill h4 { margin: 0; font-size: 1rem; }
+.pv-status { flex: none; border-radius: 999px; padding: 2px 10px; font-size: 0.8rem; font-weight: 700; background: #e7dcc2; white-space: nowrap; }
+.pv-developing, .pv-revisit { background: #fbe0c4; }
+.pv-practising { background: #dcebd4; }
+.pv-mastery_candidate, .pv-review_confirmed { background: #bfe3d9; }
+.pv-facts { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; margin: 8px 0 0; font-size: 0.88rem; }
+.pv-facts dt { font-weight: 600; }
+.pv-facts dd { margin: 0; }
+.pv-note { font-size: 0.8rem; opacity: 0.8; margin: 6px 0 0; }
+.pv-slips { margin-top: 6px; font-size: 0.88rem; }
+.pv-slips summary, .pv-key summary { cursor: pointer; font-weight: 700; min-height: 32px; display: flex; align-items: center; }
+.pv-slips ul { margin: 4px 0; padding-left: 18px; }
+.pv-recent { list-style: none; padding: 0; margin: 0; font-size: 0.9rem; }
+.pv-recent li { display: grid; grid-template-columns: 11em 1fr auto; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--edge); }
+.pv-when { opacity: 0.8; }
+.pv-result { font-weight: 600; text-align: right; }
+.pv-key { margin-top: 16px; font-size: 0.9rem; }
+.pv-key dt { font-weight: 700; margin-top: 6px; }
+.pv-key dd { margin: 0 0 0 12px; }
+.pv-empty { background: var(--paper-2); border-radius: 12px; padding: 12px; }
+.pv-actions { display: flex; flex-wrap: wrap; gap: 10px; justify-content: flex-end; margin-top: 16px; }
 @media (max-width: 560px) {
-  /* a narrow screen: each skill is a small card, every figure named beside it */
-  .progress-table thead { display: none; }
-  .progress-table tr { display: block; background: var(--paper-2); border-radius: 12px; padding: 8px 10px; margin: 0 0 8px; }
-  .progress-table td { display: flex; justify-content: space-between; gap: 12px; border: 0; padding: 2px 0; text-align: right; }
-  .progress-table td:first-child { display: block; font-weight: 700; padding-bottom: 4px; }
-  .progress-table td[data-label]::before { content: attr(data-label); font-weight: 600; text-align: left; }
+  .progress { padding: 0 12px 12px; }
+  .pv-head h2 { font-size: 1.1rem; }
+  .pv-tiles { grid-template-columns: repeat(2, 1fr); }
+  .pv-skills { grid-template-columns: 1fr; }
+  .pv-recent li { grid-template-columns: 1fr auto; }
+  .pv-when { grid-column: 1 / -1; font-size: 0.8rem; }
+  .pv-actions .action { flex: 1; }
 }
 .toggle { display: flex; gap: 10px; align-items: center; min-height: 48px; font-weight: 600; }
 .toggle input { width: 26px; height: 26px; }

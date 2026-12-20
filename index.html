@@ -121,19 +121,16 @@
     </section>
 
     <section class="card settings progress" id="progress" role="dialog" aria-modal="true" aria-labelledby="progress-title" hidden>
-      <h2 id="progress-title">Progress (for grown-ups)</h2>
-      <p class="small">What the number puzzles in this browser show so far. These are early estimates from a few questions, not a test score. This page is not locked: anyone using this device can open it. Nothing here leaves this browser.</p>
-      <p class="progress-summary" id="progress-summary"></p>
-      <div class="progress-table-wrap">
-        <table class="progress-table" id="progress-table">
-          <thead><tr><th scope="col">Skill</th><th scope="col">Done</th><th scope="col">On their own</th><th scope="col">With help</th><th scope="col">Answer shown</th><th scope="col">Another go</th></tr></thead>
-          <tbody id="progress-rows"></tbody>
-        </table>
+      <div class="pv-head">
+        <h2 id="progress-title">Progress (for grown-ups)</h2>
+        <button class="action" id="btn-progress-close">Back</button>
       </div>
-      <p class="small" id="progress-empty">No number puzzles finished yet.</p>
-      <p class="progress-next" id="progress-next" hidden></p>
-      <p class="small">"On their own": right on the first answer, before any hint. "Another go": when coming back to it would help most (sooner for skills that needed help). Used in: the places in the woods where each skill came up.</p>
-      <button class="action" id="btn-progress-close">Back</button>
+      <p class="small pv-privacy">What the number puzzles in this browser show so far: early estimates, not a test score. This page is not locked, so anyone using this device can open it. Nothing here leaves this browser unless you save a copy.</p>
+      <div id="progress-body"></div>
+      <div class="pv-actions">
+        <button class="action" id="btn-progress-save">Save a copy</button>
+        <button class="action primary" id="btn-progress-done">Back to the game</button>
+      </div>
     </section>
 
     <section class="card challenge" id="challenge" role="dialog" aria-modal="true" aria-labelledby="challenge-title" hidden>

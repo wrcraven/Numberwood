@@ -59,13 +59,13 @@ test.describe('M2 the chapter ending', () => {
     expect(s.goal?.id).toBe('npc_hedgehog');
     await expect(page.locator('#btn-build')).toBeVisible();
 
-    // the private progress view (D70): from Settings, plain counts per skill, no grade shown, Back returns to Settings
+    // the parent view (D70, D95): from Settings, evidence per skill, no grade shown, Back returns to Settings
     await page.locator('#btn-settings').click();
     await page.locator('#btn-progress').click();
     await expect(page.locator('#progress')).toBeVisible();
-    await expect(page.locator('#progress-summary')).toContainText('puzzles finished');
-    expect(await page.locator('#progress-rows tr').count()).toBeGreaterThanOrEqual(2);
-    await expect(page.locator('#progress-rows')).toContainText('Used in: The deck plan');
+    await expect(page.locator('#progress-body .pv-tile').first()).toContainText('puzzles finished');
+    expect(await page.locator('#progress-body .pv-skill').count()).toBeGreaterThanOrEqual(2);
+    await expect(page.locator('#progress-body .pv-skills')).toContainText('The deck plan');
     await expect(page.locator('#progress')).not.toContainText(/grade/i);
     await page.waitForTimeout(300);
     await page.screenshot({ path: `/home/user/shots/${info.project.name}-h-progress.png` });
