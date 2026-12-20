@@ -57,6 +57,31 @@ export interface SkillEvidence {
   readonly needsSupport: boolean;
   /** when it first met the "looks secure" bar, if it has */
   readonly candidateAt: number | null;
+  /** what is still missing for "looks secure", in concrete steps (null once it has looked secure) */
+  readonly toSecure: ToSecure | null;
+  /** first time this skill came up */
+  readonly firstAt: number;
+}
+
+/** The concrete steps still missing for the bar (each 0 when met). */
+export interface ToSecure {
+  /** the fewest more right first tries that would make 12 in all with 11 of the latest 12 right */
+  readonly rightTries: number;
+  readonly visits: number;
+  readonly days: number;
+  readonly places: number;
+}
+
+/** The last 7 days: moments that show effort and strategy, worth praising (design/PARENT_VIEW.md, finding 4). */
+export interface Week {
+  readonly finished: number;
+  readonly visits: number;
+  /** solved after at least one wrong answer, without the answer shown */
+  readonly persisted: number;
+  /** solved after a hint, without the answer shown */
+  readonly hintThenSolved: number;
+  /** skills met for the first time this week */
+  readonly newSkills: readonly string[];
 }
 
 export interface Activity {
@@ -85,6 +110,9 @@ export interface ParentReport {
   readonly recent: readonly Activity[];
   /** skill ids worth doing together (more help than not, building, or worth revisiting), most recent first */
   readonly support: readonly string[];
+  readonly week: Week;
+  /** skill ids that are practising or better, most recent first */
+  readonly strengths: readonly string[];
   /** skill ids whose suggested next go has come, soonest first (skills needing support left out: they are listed already) */
   readonly due: readonly string[];
 }
@@ -192,6 +220,20 @@ export function skillStatus(rs: readonly FirstResponse[], slipTagsByTime: readon
   return { status: share >= EVIDENCE.practisingFrom ? 'practising' : 'developing', candidateAt: null };
 }
 
+/** What is still missing for the bar, counted the same way the bar is checked. */
+export function toSecure(rs: readonly FirstResponse[], day: (at: number) => string): ToSecure {
+  const results = rs.map((r) => r.correct);
+  let rightTries = 0;
+  const met = () => results.length >= EVIDENCE.candidateResponses && results.slice(-EVIDENCE.window).filter(Boolean).length >= EVIDENCE.candidateRight;
+  while (!met()) { results.push(true); rightTries += 1; }
+  return {
+    rightTries,
+    visits: Math.max(0, EVIDENCE.candidateSessions - countVisits(rs.map((r) => r.at))),
+    days: Math.max(0, EVIDENCE.candidateDays - new Set(rs.map((r) => day(r.at))).size),
+    places: Math.max(0, EVIDENCE.candidateContexts - new Set(rs.map((r) => r.contextId)).size),
+  };
+}
+
 export function parentReport(ls: Pick<LearningState, 'attempts' | 'resolutions'>, now: number, day: (at: number) => string): ParentReport {
   const first = firstResponses(ls.attempts, ls.resolutions);
   const skillIds = new Set<string>([...ls.attempts.map((a) => a.skillId), ...ls.resolutions.map((r) => r.skillId)]);
@@ -225,6 +267,8 @@ export function parentReport(ls: Pick<LearningState, 'attempts' | 'resolutions'>
       firstTryRight: latest.filter((r) => r.correct).length, firstTryOf: latest.length, sample: rs.length, lastAt,
       reviewAt: lastAt + REVIEW_DAYS[Math.min(streak, REVIEW_DAYS.length - 1)]! * DAY,
       contexts: [...new Set(res.filter((r) => r.result !== 'abandoned').map((r) => r.contextId))].sort(),
+      toSecure: candidateAt === null ? toSecure(rs, day) : null,
+      firstAt: Math.min(...res.map((r) => r.at), ...atts.map((a) => a.at)),
       slips, needsSupport: (finished > 0 && assisted + revealed > independent) || status === 'developing' || status === 'revisit', candidateAt,
     };
   });
@@ -236,7 +280,21 @@ export function parentReport(ls: Pick<LearningState, 'attempts' | 'resolutions'>
   const sum = (k: 'finished' | 'independent' | 'assisted' | 'revealed') => skills.reduce((n, s) => n + s[k], 0);
   const support = skills.filter((s) => s.needsSupport).map((s) => s.skillId);
   const due = skills.filter((s) => !s.needsSupport && s.finished > 0 && s.reviewAt <= now).sort((x, y) => x.reviewAt - y.reviewAt).map((s) => s.skillId);
+  const weekFrom = now - 7 * DAY;
+  const attemptsOf = new Map<string, AttemptRecord[]>();
+  for (const a of ls.attempts) attemptsOf.set(a.instanceId, [...(attemptsOf.get(a.instanceId) ?? []), a]);
+  const weekRes = ls.resolutions.filter((r) => r.at >= weekFrom && r.at <= now);
+  const solvedWith = (pred: (a: AttemptRecord) => boolean) => weekRes.filter((r) => r.result === 'assisted' && (attemptsOf.get(r.instanceId) ?? []).some(pred)).length;
+  const week: Week = {
+    finished: weekRes.filter((r) => r.result !== 'abandoned').length,
+    visits: countVisits(times.filter((t) => t >= weekFrom && t <= now)),
+    persisted: solvedWith((a) => !a.correct),
+    hintThenSolved: solvedWith((a) => a.hintsShown > 0),
+    newSkills: skills.filter((s) => s.firstAt >= weekFrom && s.firstAt <= now).map((s) => s.skillId),
+  };
+  const strengths = skills.filter((s) => s.status === 'practising' || s.status === 'mastery_candidate' || s.status === 'review_confirmed').map((s) => s.skillId);
   return {
+    week, strengths,
     skills, visits: countVisits(times), days: new Set(times.map(day)).size,
     finished: sum('finished'), independent: sum('independent'), assisted: sum('assisted'), revealed: sum('revealed'),
     firstAt: times.length ? Math.min(...times) : null, lastAt: times.length ? Math.max(...times) : null,

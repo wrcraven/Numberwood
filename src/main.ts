@@ -3,6 +3,7 @@
  * input/HUD → fixed-step loop. Exposes a read-only test hook only in test builds.
  */
 import { parentReport } from './domain/learning/evidence.ts';
+import { PARENT_GUIDE, type SkillGuide } from './content/parentGuide.ts';
 import { exportJson, localDay, renderParentView, type ParentViewData } from './ui/parentView.ts';
 import { Cues } from './audio/cues.ts';
 import { SKILL_LABEL } from './content/skills.ts';
@@ -491,9 +492,10 @@ async function boot(): Promise<void> {
   const parentData = (): ParentViewData => ({
     learning: game.learning,
     now: Date.now(),
-    skillLabel: (id) => SKILL_LABEL.get(id) ?? id,
+    skillLabel: (id) => (PARENT_GUIDE as Record<string, SkillGuide | undefined>)[id]?.name ?? SKILL_LABEL.get(id) ?? id,
     placeName,
     slipText: (skill, tag, ctx) => slipSaid.get(`${ctx}:${skill}:${tag}`) ?? slipSaid.get(`${skill}:${tag}`) ?? null,
+    guide: (id) => (PARENT_GUIDE as Record<string, SkillGuide | undefined>)[id] ?? null,
     quests: { done: game.progress.receipts.length, total: STORY.quests.size, chapters: game.story.flags.filter((f) => /^chapter\d+_complete$/.test(f)).length },
   });
   const openProgress = () => {
@@ -666,6 +668,13 @@ async function boot(): Promise<void> {
   $('btn-progress-close').addEventListener('click', closeProgress);
   $('btn-progress-done').addEventListener('click', () => { progressEl.hidden = true; lastFocus?.focus({ preventScroll: true }); });
   $('btn-progress-save').addEventListener('click', saveProgressCopy);
+  // print: every folded part opens for the page, then folds back as it was
+  $('btn-progress-print').addEventListener('click', () => {
+    const closed = [...progressEl.querySelectorAll('details:not([open])')] as HTMLDetailsElement[];
+    for (const d of closed) d.open = true;
+    window.addEventListener('afterprint', () => { for (const d of closed) d.open = false; }, { once: true });
+    window.print();
+  });
 
   // sound: read-aloud and music, both changeable in Settings and saved
   const readAloudBox = $<HTMLInputElement>('opt-read-aloud');

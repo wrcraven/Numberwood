@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countVisits, EVIDENCE, firstResponses, parentReport, skillStatus, type FirstResponse } from './evidence.ts';
+import { countVisits, EVIDENCE, firstResponses, parentReport, skillStatus, toSecure, type FirstResponse } from './evidence.ts';
 import type { AttemptRecord, ResolutionRecord } from './challenge.ts';
 
 const MIN = 60_000;
@@ -138,5 +138,38 @@ describe('the parent report', () => {
     const r = parentReport(join(...many), 0, day);
     expect(r.recent).toHaveLength(EVIDENCE.recent);
     expect(r.recent[0]!.at).toBeGreaterThan(r.recent[11]!.at);
+  });
+});
+
+describe('the steps still missing for "looks secure"', () => {
+  it('counts the fewest right first tries, and the visits, days and places still needed', () => {
+    expect(toSecure([], day)).toEqual({ rightTries: 12, visits: 3, days: 2, places: 3 });
+    // 7 first tries, 3 wrong: 5 more right make 12 in all but only 9 of 12 right; 9 more push the first two wrong ones out of the latest 12
+    const seven = [true, false, true, false, true, false, true].map((c, i) => fr(i * MIN, c, 'a'));
+    expect(toSecure(seven, day)).toEqual({ rightTries: 9, visits: 2, days: 1, places: 2 });
+    // once everything else is met, nothing is left but the slip rule
+    expect(toSecure(secure(), day)).toEqual({ rightTries: 0, visits: 0, days: 0, places: 0 });
+    // the report carries it until the bar is met, then drops it
+    const d = join(q({ at: 0 }));
+    expect(parentReport(d, 0, day).skills[0]!.toSecure).toEqual({ rightTries: 11, visits: 2, days: 1, places: 2 });
+  });
+});
+
+describe('the last 7 days', () => {
+  it('counts effort worth praising: solved after a wrong answer, solved after a hint, new skills; older puzzles and shown answers left out', () => {
+    const now = 20 * DAY;
+    const d = join(
+      q({ skill: 'area_rect', at: 2 * DAY }), // old: not this week, and makes area not new
+      q({ skill: 'area_rect', at: now - DAY, answers: [{ correct: false }, { correct: true }] }), // persisted
+      q({ skill: 'divide_equal', at: now - 2 * DAY, answers: [{ correct: true, hints: 1 }] }), // hint then solved, new
+      q({ skill: 'divide_equal', at: now - 2 * DAY + HOUR, answers: [{ correct: false }, { correct: false, hints: 2 }], result: 'revealed' }), // shown: neither
+    );
+    const r = parentReport(d, now, day);
+    expect(r.week).toEqual({ finished: 3, visits: 3, persisted: 1, hintThenSolved: 1, newSkills: ['divide_equal'] });
+  });
+
+  it('lists skills practising or better as going well', () => {
+    const r = parentReport(join(...Array.from({ length: 4 }, (_, i) => q({ skill: 'sequence_pattern', at: i * HOUR }))), 0, day);
+    expect(r.strengths).toEqual(['sequence_pattern']);
   });
 });

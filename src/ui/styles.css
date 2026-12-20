@@ -161,14 +161,38 @@ body.building .objective { display: none; }
 .pv-tile b { display: block; font-size: 1.6rem; line-height: 1.1; }
 .pv-tile span { font-size: 0.85rem; }
 .pv-sub { margin: 4px 0; font-size: 0.92rem; }
-.pv-together { background: #fff3cf; border-radius: 12px; padding: 2px 14px 8px; margin-top: 12px; }
-.pv-together h3 { margin: 10px 0 4px; }
-.pv-together ul { margin: 0; padding-left: 18px; line-height: 1.45; }
-.pv-together li { margin: 4px 0; }
-.pv-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; }
+.pv-headline { font-size: 1.08rem; font-weight: 600; line-height: 1.45; margin: 6px 0 8px; }
+.pv-moments { background: #e6f3ee; border-radius: 12px; padding: 2px 14px 10px; margin-top: 12px; }
+.pv-moments h3 { margin: 10px 0 4px; }
+.pv-moments ul { margin: 0; padding-left: 18px; line-height: 1.45; }
+.pv-moments li { margin: 6px 0; }
+.pv-say { display: block; font-style: italic; opacity: 0.9; }
+.pv-together { margin-top: 12px; }
+.pv-together h3 { margin: 14px 0 2px; }
+.pv-ideas { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 10px; margin-top: 8px; }
+.pv-idea { background: #fff3cf; border-radius: 12px; padding: 10px 12px; font-size: 0.93rem; line-height: 1.4; }
+.pv-idea p { margin: 6px 0 0; }
+.pv-why { opacity: 0.85; }
+.pv-where { font-size: 0.88rem; }
+.pv-means { margin: 6px 0 0; font-size: 0.88rem; opacity: 0.9; }
+.pv-steps { margin: 8px 0 0; font-size: 0.86rem; background: var(--paper); border-radius: 8px; padding: 6px 8px; }
+.pv-help { margin-top: 12px; background: var(--paper-2); border-radius: 12px; padding: 4px 14px; font-size: 0.92rem; }
+.pv-help ul { margin: 4px 0; padding-left: 18px; line-height: 1.45; }
+.pv-recent-box { margin-top: 16px; }
+.pv-recent-box summary { cursor: pointer; font-weight: 700; font-size: 1.1rem; min-height: 40px; display: flex; align-items: center; }
+.pv-help summary { cursor: pointer; font-weight: 700; min-height: 40px; display: flex; align-items: center; }
+.pv-child { margin-top: 12px; }
+.pv-skills { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 10px; align-items: start; }
 .pv-skill { background: var(--paper-2); border-radius: 12px; padding: 10px 12px; }
+.pv-skill > summary { list-style: none; cursor: pointer; min-height: 44px; }
+.progress details > summary { list-style: none; }
+.progress details > summary::-webkit-details-marker { display: none; }
+.progress details > summary::after { content: '\25B8'; margin-left: 8px; opacity: 0.6; }
+.progress details[open] > summary::after { content: '\25BE'; }
+.pv-skill-title { flex: 1; min-width: 0; }
+.pv-skill-line { display: block; font-size: 0.85rem; opacity: 0.85; margin-top: 2px; }
 .pv-skill-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 8px; }
-.pv-skill h4 { margin: 0; font-size: 1rem; }
+.pv-skill-head h4 { margin: 0; font-size: 1rem; }
 .pv-status { flex: none; border-radius: 999px; padding: 2px 10px; font-size: 0.8rem; font-weight: 700; background: #e7dcc2; white-space: nowrap; }
 .pv-developing, .pv-revisit { background: #fbe0c4; }
 .pv-practising { background: #dcebd4; }
@@ -677,3 +701,22 @@ body.creating #hud > *:not(.top-right) { visibility: hidden; }
 @keyframes bell-ring { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(-10deg); } 75% { transform: rotate(10deg); } }
 @media (orientation: landscape) and (max-height: 560px) { .board-bells { gap: 5px; padding: 6px; } .bell { min-height: 48px; } .bell .bell-icon { font-size: 1.05rem; } }
 @media (prefers-reduced-motion: reduce) { .bell.ring { animation: none; } }
+
+/* a phone held sideways: a slimmer heading and tiles so the summary shows at once */
+@media (max-height: 500px) {
+  .pv-head { padding: 6px 0 4px; }
+  .pv-head h2 { font-size: 1.05rem; }
+  .pv-privacy { font-size: 0.78rem; margin: 4px 0; }
+  .pv-headline { font-size: 0.98rem; margin: 4px 0 6px; }
+  .pv-tile { padding: 6px; }
+  .pv-tile b { font-size: 1.25rem; }
+}
+/* printing the parent view (D96): only the page itself, unfolded, on white */
+@media print {
+  body > *:not(#progress) { display: none !important; }
+  body { background: #fff; }
+  #progress { position: static; transform: none; width: auto; max-height: none; overflow: visible; border: 0; box-shadow: none; padding: 0; }
+  #progress .pv-head { position: static; }
+  #progress .action, #progress summary::after { display: none !important; }
+  .pv-idea, .pv-skill, .pv-moments { break-inside: avoid; }
+}
